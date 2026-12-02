@@ -497,7 +497,10 @@ Son los mismos pasos que ejecuta el CI ([`.github/workflows/plataforma-barberias
 - **Variable nueva** (`.env.example`): `CUENTA_RESPUESTA_MINIMA_MS` (400; de 100 a 2000), el tiempo mínimo de las
   respuestas neutras.
 - **Pantallas nuevas:** `/verificar`, `/recuperar`, `/restablecer`, `/terminos` y `/privacidad`. Los correos llegan a
-  Mailpit (<http://localhost:8025>); la semilla verifica a sus clientes leyendo ese buzón.
+  Mailpit (<http://localhost:8025>); la semilla verifica a sus clientes leyendo ese buzón. Las pantallas del cliente
+  (`/mis-citas`, `/asistente`, `/mis-avisos`, `/mis-datos`, `/mi-cuenta` y el pago del adelanto) muestran, sin sesión,
+  cómo ingresar desde su barbería (`ClienteSinSesion`) en vez de llevar a `/ingresar`. `/mi-cuenta` (rediseño del
+  2026-11-24) reúne "Mis datos" y "Cómo recibo mis avisos".
 - **Guía:** [quickstart de 010](../../specs/010-acceso-verificado/quickstart.md); pruebas en
   [pruebas §2.10](../../docs/05-gestion/04-pruebas.md).
 
@@ -534,6 +537,7 @@ y pruebas:
 | `MEDIR_DB_SUPERUSUARIO`                           | superusuario de desarrollo de Compose            | Scripts de demostración y medición (`demo:*`, `medir:horarios`)                             |
 | `SIMULADOR_URL`, `WHATSAPP_SIMULADO_URL`          | `http://localhost:3100`, `http://localhost:3200` | `npm run simulador:modo` y `npm run whatsapp:modo`                                          |
 | `PUERTO`                                          | 3100 y 3200                                      | Puerto de los simuladores de pagos y de WhatsApp                                            |
+| `POSTGRES_SUPERUSER_PASSWORD`                     | `postgres_dev` (solo desarrollo)                 | Contraseña del superusuario `postgres` del servicio `db` de Compose (no la lee el backend)  |
 
 Y al revés, `DB_PUERTO`, `VITE_SONDEO`, `REDIS_PUERTO`, `RED_SUBRED` y las `IP_*` no las lee el backend: son de
 `docker-compose.yml`.

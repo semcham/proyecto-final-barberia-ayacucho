@@ -9,7 +9,7 @@
 ![Estilo](https://img.shields.io/badge/estilo-monolito%20modular-2da44e)
 ![Multi-tenancy](https://img.shields.io/badge/multi--tenancy-tenant__id%20%2B%20RLS-d29922)
 ![Modelo](<https://img.shields.io/badge/modelo-C4%20(4%20niveles)-0969da>)
-![Estado](<https://img.shields.io/badge/estado-001%20a%20008%20implementadas%20(007%20en%20parte)-2da44e>)
+![Estado](<https://img.shields.io/badge/estado-001%20a%20008%2C%20010%20y%20011%20implementadas%20(007%20en%20parte%2C%20009%20por%20fases)-2da44e>)
 
 _Una sola plataforma web para que muchas barberías administren sus servicios, barberos, horarios y citas, con datos aislados por barbería._
 
@@ -176,7 +176,14 @@ proyecto-final-barberia-ayacucho/
 │   ├── 001-registro-acceso-barberia/          spec, plan, tareas, contratos, guía rápida
 │   ├── 002-catalogo-citas-cliente/
 │   ├── 003-suscripciones-pagos/
-│   └── 006-escalado-cache-balanceo/
+│   ├── 004-notificaciones-reprogramacion/
+│   ├── 005-asistente-ia-reportes/
+│   ├── 006-escalado-cache-balanceo/
+│   ├── 007-indicadores-datos-personales/
+│   ├── 008-adelanto-reserva-qr/
+│   ├── 009-evidencia-calidad/
+│   ├── 010-acceso-verificado/
+│   └── 011-carga-masiva-catalogo/
 │
 ├── .github/workflows/                         integración continua (formato, lint, build y pruebas)
 │
@@ -184,7 +191,8 @@ proyecto-final-barberia-ayacucho/
     └── plataforma-barberias/                  ← la aplicación (se construye con SDD y Spec Kit)
         ├── README.md                          qué contiene y cómo ejecutarla
         ├── docker-compose.yml                 entorno local: db, redis, preparar-backend, backend-1, backend-2,
-        │                                      nginx, pasarela-simulada y frontend
+        │                                      nginx, pasarela-simulada, mailpit, whatsapp-simulado, frontend
+        │                                      y semilla (perfil herramientas)
         ├── db/init/                           roles de PostgreSQL
         ├── nginx/                             balanceador local
         ├── backend/                           NestJS: M01 a M06 (ver estructura del backend)
@@ -271,7 +279,7 @@ Aplicación web en <http://localhost:5173>, API (por Nginx) en <http://localhost
 
 - Cada dato de Perú o Ayacucho lleva fuente, nivel (nacional o regional) y estado de verificación. Ninguna cifra nacional se atribuye a Ayacucho.
 - Los umbrales numéricos son **metas propuestas por validar** con pruebas. Los precios de planes son **ejemplos hipotéticos**.
-- Cada componente se etiqueta como **implementado, prototipado, planificado o futuro**. Hoy están **implementadas** las funcionalidades 001 (registro, acceso con roles y aislamiento), 002 (catálogo, citas y cuenta de cliente), 003 (suscripciones y pagos, con la pasarela simulada) 006 (balanceador, dos réplicas y Redis), 004 (notificaciones y reprogramación, con correo contra Mailpit y WhatsApp simulado), 008 (adelanto de reserva, con verificación manual del pago) 005 (asistente de IA y reportes, con el proveedor de IA falso) y 007 (indicadores de la plataforma y solicitudes sobre datos personales, sin las partes que su especificación deja como no construidas). De 009 (evidencia de calidad y despliegue) está construida la fase 1: arranque reproducible y semilla de demostración. Sus otras fases (carga con k6, E2E, interfaz de producción, cobertura, base de datos y publicación) están **planificadas**. Últimos totales en local (2026-11-18): backend, unitarias 1 148, integración 2 190 de 2 202 (3 omitidas sin credenciales y 9 fallas de tiempo y carga que pasan al repetirlas solas) y arquitectura 50; frontend 263; detalle en [pruebas §2.4](docs/05-gestion/04-pruebas.md). Nada está desplegado en la nube. El estado de cada componente está en la [trazabilidad](docs/trazabilidad.md).
+- Cada componente se etiqueta como **implementado, prototipado, planificado o futuro**. Hoy están **implementadas** las funcionalidades 001 (registro, acceso con roles y aislamiento), 002 (catálogo, citas y cuenta de cliente), 003 (suscripciones y pagos, con la pasarela simulada), 006 (balanceador, dos réplicas y Redis), 004 (notificaciones y reprogramación, con correo contra Mailpit y WhatsApp simulado), 008 (adelanto de reserva, con verificación manual del pago), 005 (asistente de IA y reportes, con el proveedor de IA falso), 007 (indicadores de la plataforma y solicitudes sobre datos personales, sin las partes que su especificación deja como no construidas), 010 (correo verificado del cliente, recuperación de la contraseña y textos legales publicados) y 011 (carga masiva de servicios y barberos). De 009 (evidencia de calidad y despliegue) está construida la fase 1: arranque reproducible y semilla de demostración. Sus otras fases (carga con k6, E2E, interfaz de producción, cobertura, base de datos y publicación) están **planificadas**. Últimos totales completos en local (2026-11-24, cierre de 010): backend, unitarias 1 190, integración 2 303 de 2 306 (3 omitidas sin credenciales ni llave, sin fallos) y arquitectura 52; frontend 332; detalle en [pruebas §2.10](docs/05-gestion/04-pruebas.md). 011 no registró totales de una corrida completa ([pruebas §2.11](docs/05-gestion/04-pruebas.md)). Nada está desplegado en la nube. El estado de cada componente está en la [trazabilidad](docs/trazabilidad.md).
 - Diagramas en Mermaid (compatibles con GitHub). Citas en APA 7.
 
 ## 🏷️ 6. Convenciones

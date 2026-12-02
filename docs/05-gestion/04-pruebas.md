@@ -1,6 +1,6 @@
 # Estrategia de pruebas
 
-La columna **Estado** dice qué pruebas ya se ejecutaron en local con las funcionalidades 001 a 008 y cuáles siguen **planificadas** (entre ellas, PR21 y las de nube). Los criterios son **metas propuestas**; los resultados medidos se registran en la [trazabilidad](../trazabilidad.md) y en las guías rápidas de cada funcionalidad. Totales de la última ejecución completa en §2.4.
+La columna **Estado** dice qué pruebas ya se ejecutaron en local con las funcionalidades 001 a 011 y cuáles siguen **planificadas** (entre ellas, PR21 y las de nube). Los criterios son **metas propuestas**; los resultados medidos se registran en la [trazabilidad](../trazabilidad.md) y en las guías rápidas de cada funcionalidad. Totales de la última ejecución completa en §2.4.
 
 ## 1. Niveles de prueba
 
