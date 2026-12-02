@@ -9,7 +9,7 @@
 ![Estilo](https://img.shields.io/badge/estilo-monolito%20modular-2da44e)
 ![Multi-tenancy](https://img.shields.io/badge/multi--tenancy-tenant__id%20%2B%20RLS-d29922)
 ![Modelo](<https://img.shields.io/badge/modelo-C4%20(4%20niveles)-0969da>)
-![Estado](https://img.shields.io/badge/estado-001%20a%20008%20implementadas%20(007%20en%20parte)-2da44e)
+![Estado](<https://img.shields.io/badge/estado-001%20a%20008%20implementadas%20(007%20en%20parte)-2da44e>)
 
 _Una sola plataforma web para que muchas barberías administren sus servicios, barberos, horarios y citas, con datos aislados por barbería._
 
@@ -42,14 +42,14 @@ Plataforma **web** SaaS en la que varias barberías gestionan servicios, barbero
 
 ### Decisiones de alcance cerradas
 
-| Decisión            | Detalle                                                                                                   |
-| ------------------- | --------------------------------------------------------------------------------------------------------- |
-| Plataforma          | **Solo web** (navegador, diseño responsive). La aplicación móvil nativa queda como **evolución futura**.  |
+| Decisión            | Detalle                                                                                                                                                                                                                                                                                     |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Plataforma          | **Solo web** (navegador, diseño responsive). La aplicación móvil nativa queda como **evolución futura**.                                                                                                                                                                                    |
 | Pagos               | Solo la **suscripción de las barberías**. El pago de citas por parte de los clientes queda fuera del MVP; el adelanto de reserva (RF35, implementado en 008) lo paga el cliente por QR directo a la barbería, sin pasar por la plataforma (ADR-033, con la enmienda 1.5.0 del principio V). |
-| Estilo              | **Monolito modular** de 6 módulos (5 de negocio + núcleo compartido).                                     |
-| Organización lógica | **4 capas** con enfoque **Clean Architecture**.                                                           |
-| Multi-tenancy       | **Base compartida** con `tenant_id` + **Row-Level Security** en PostgreSQL.                               |
-| Notificaciones      | Correo y WhatsApp con consentimiento (**implementado**, funcionalidad 004; correo contra Mailpit y WhatsApp **simulado**). |
+| Estilo              | **Monolito modular** de 6 módulos (5 de negocio + núcleo compartido).                                                                                                                                                                                                                       |
+| Organización lógica | **4 capas** con enfoque **Clean Architecture**.                                                                                                                                                                                                                                             |
+| Multi-tenancy       | **Base compartida** con `tenant_id` + **Row-Level Security** en PostgreSQL.                                                                                                                                                                                                                 |
+| Notificaciones      | Correo y WhatsApp con consentimiento (**implementado**, funcionalidad 004; correo contra Mailpit y WhatsApp **simulado**).                                                                                                                                                                  |
 
 ## 🗺️ 2. Mapa de lectura
 
@@ -73,20 +73,21 @@ El orden sigue el proceso del curso (Guías 02, 03 y 04): _primero se analizan l
 
 ### Arquitectura y diseño
 
-| Tema                                     | Documento                                                                                      |
-| ---------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Arquitectura inicial (3 capas → 4 capas) | [arquitectura-inicial.md](docs/02-arquitectura-software/arquitectura-inicial.md)               |
-| Estilo: monolito modular                 | [estilo-arquitectonico.md](docs/02-arquitectura-software/estilo-arquitectonico.md)             |
-| Enfoque: Clean Architecture y 4 capas    | [enfoque-arquitectonico.md](docs/02-arquitectura-software/enfoque-arquitectonico.md)           |
-| Tácticas                                 | [tacticas-arquitectonicas.md](docs/02-arquitectura-software/tacticas-arquitectonicas.md)       |
-| Componentes                              | [componentes-arquitectonicos.md](docs/02-arquitectura-software/componentes-arquitectonicos.md) |
-| Multi-tenancy y datos                    | [multi-tenancy-y-datos.md](docs/02-arquitectura-software/multi-tenancy-y-datos.md)             |
-| API REST                                 | [api-rest.md](docs/02-arquitectura-software/api-rest.md)                                       |
-| Caché con Redis                          | [estrategia-de-cache.md](docs/02-arquitectura-software/estrategia-de-cache.md)                 |
-| Despliegue y escalabilidad               | [despliegue-y-escalabilidad.md](docs/02-arquitectura-software/despliegue-y-escalabilidad.md)   |
-| Seguridad y privacidad                   | [seguridad-y-privacidad.md](docs/02-arquitectura-software/seguridad-y-privacidad.md)           |
-| Tecnologías                              | [tecnologias.md](docs/02-arquitectura-software/tecnologias.md)                                 |
-| Diseño interno, patrones y SOLID         | [diseño-interno/](docs/03-diseño-de-software/diseño-interno/)                                  |
+| Tema                                         | Documento                                                                                      |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Arquitectura inicial (3 capas → 4 capas)     | [arquitectura-inicial.md](docs/02-arquitectura-software/arquitectura-inicial.md)               |
+| Estilo: monolito modular                     | [estilo-arquitectonico.md](docs/02-arquitectura-software/estilo-arquitectonico.md)             |
+| Enfoque: Clean Architecture y 4 capas        | [enfoque-arquitectonico.md](docs/02-arquitectura-software/enfoque-arquitectonico.md)           |
+| Tácticas                                     | [tacticas-arquitectonicas.md](docs/02-arquitectura-software/tacticas-arquitectonicas.md)       |
+| Componentes                                  | [componentes-arquitectonicos.md](docs/02-arquitectura-software/componentes-arquitectonicos.md) |
+| Multi-tenancy y datos                        | [multi-tenancy-y-datos.md](docs/02-arquitectura-software/multi-tenancy-y-datos.md)             |
+| API REST: las 103 rutas, errores y contratos | [api-rest.md](docs/02-arquitectura-software/api-rest.md)                                       |
+| Guía de la API (primeros pasos con curl)     | [guia-de-la-api.md](docs/02-arquitectura-software/guia-de-la-api.md)                           |
+| Caché con Redis                              | [estrategia-de-cache.md](docs/02-arquitectura-software/estrategia-de-cache.md)                 |
+| Despliegue y escalabilidad                   | [despliegue-y-escalabilidad.md](docs/02-arquitectura-software/despliegue-y-escalabilidad.md)   |
+| Seguridad y privacidad                       | [seguridad-y-privacidad.md](docs/02-arquitectura-software/seguridad-y-privacidad.md)           |
+| Tecnologías                                  | [tecnologias.md](docs/02-arquitectura-software/tecnologias.md)                                 |
+| Diseño interno, patrones y SOLID             | [diseño-interno/](docs/03-diseño-de-software/diseño-interno/)                                  |
 
 ### Modelo C4
 
@@ -138,6 +139,7 @@ proyecto-final-barberia-ayacucho/
 │   │   ├── componentes-arquitectonicos.md
 │   │   ├── tacticas-arquitectonicas.md
 │   │   ├── api-rest.md
+│   │   ├── guia-de-la-api.md
 │   │   ├── multi-tenancy-y-datos.md
 │   │   ├── estrategia-de-cache.md
 │   │   ├── despliegue-y-escalabilidad.md
@@ -227,20 +229,20 @@ Si el sistema crece, un submódulo puede promoverse a módulo (o extraerse como 
 
 ## 🧭 4. Vista rápida de la arquitectura
 
-| Aspecto                        | Decisión                                                                                                                                                           |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Estilo                         | Monolito modular, 6 módulos (con submódulos) y dependencias permitidas explícitas                                                                                  |
-| Capas                          | Presentación, aplicación, dominio e infraestructura                                                                                                                |
-| Aislamiento entre barberías    | `tenant_id` firmado en el token + Row-Level Security                                                                                                               |
-| Reservas sin duplicados        | Restricción de exclusión en PostgreSQL (`EXCLUDE USING gist`)                                                                                                      |
-| Caché                          | Redis como caché selectiva y para contadores no críticos (límite general de solicitudes); nunca fuente de verdad. Contadores de seguridad y de costo en PostgreSQL |
-| Pagos                          | Puerto `PaymentGateway` con una pasarela **simulada**; notificación firmada e idempotente; conciliación; transferencia con comprobante                             |
-| Administrador de la plataforma | Fuera de las barberías, con segundo factor (TOTP) y rol de base de solo lectura (ADR-031)                                                                          |
+| Aspecto                        | Decisión                                                                                                                                                                                                                                                 |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Estilo                         | Monolito modular, 6 módulos (con submódulos) y dependencias permitidas explícitas                                                                                                                                                                        |
+| Capas                          | Presentación, aplicación, dominio e infraestructura                                                                                                                                                                                                      |
+| Aislamiento entre barberías    | `tenant_id` firmado en el token + Row-Level Security                                                                                                                                                                                                     |
+| Reservas sin duplicados        | Restricción de exclusión en PostgreSQL (`EXCLUDE USING gist`)                                                                                                                                                                                            |
+| Caché                          | Redis como caché selectiva y para contadores no críticos (límite general de solicitudes); nunca fuente de verdad. Contadores de seguridad y de costo en PostgreSQL                                                                                       |
+| Pagos                          | Puerto `PaymentGateway` con una pasarela **simulada**; notificación firmada e idempotente; conciliación; transferencia con comprobante                                                                                                                   |
+| Administrador de la plataforma | Fuera de las barberías, con segundo factor (TOTP) y rol de base de solo lectura (ADR-031)                                                                                                                                                                |
 | IA (implementado, 005)         | Puerto `AIProvider` (falso en pruebas y Compose; OpenRouter solo en desarrollo; producción por decidir); intención cerrada, herramientas de solo lectura por rol, respuesta con plantillas, cuotas en PostgreSQL y registro sin texto (ADR-027, ADR-028) |
-| Notificaciones (implementado)  | Puerto `NotificationChannel` (correo y WhatsApp), asíncrono, con respaldo por correo                                                                               |
-| Despliegue                     | Local: Nginx + dos réplicas del backend con Docker Compose (ADR-030). Nube (planificado): AWS con Application Load Balancer (ADR-006)                              |
-| Interfaz web                   | React + Vite + TypeScript; sistema de diseño propio (tema claro y oscuro) con Radix UI; WCAG 2.2 AA; pantallas con carga diferida (ADR-014, 016, 018)              |
-| Sesión en el navegador         | Token de acceso solo en memoria; renovación con cookie HttpOnly; indicador `hay_sesion` (ADR-010, 017)                                                             |
+| Notificaciones (implementado)  | Puerto `NotificationChannel` (correo y WhatsApp), asíncrono, con respaldo por correo                                                                                                                                                                     |
+| Despliegue                     | Local: Nginx + dos réplicas del backend con Docker Compose (ADR-030). Nube (planificado): AWS con Application Load Balancer (ADR-006)                                                                                                                    |
+| Interfaz web                   | React + Vite + TypeScript; sistema de diseño propio (tema claro y oscuro) con Radix UI; WCAG 2.2 AA; pantallas con carga diferida (ADR-014, 016, 018)                                                                                                    |
+| Sesión en el navegador         | Token de acceso solo en memoria; renovación con cookie HttpOnly; indicador `hay_sesion` (ADR-010, 017)                                                                                                                                                   |
 
 ## ▶️ Cómo ejecutar la aplicación
 

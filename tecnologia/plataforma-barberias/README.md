@@ -35,19 +35,19 @@ Las guías completas (requisitos, escenarios manuales, criterios de cierre y reg
 
 ## Contenido
 
-| Carpeta o archivo          | Qué es                                                                                                                                 |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `backend/`                 | API REST en NestJS 11: módulos M01 a M06, 4 capas, PostgreSQL 16 con RLS (Kysely)                                                      |
-| `backend/simulador-pagos/` | Simulador de la pasarela de pagos (servicio `pasarela-simulada`, ADR-022); fuera del monolito                                          |
-| `backend/simulador-whatsapp/` | Simulador de WhatsApp (servicio `whatsapp-simulado`, ADR-026); fuera del monolito                                                   |
-| `frontend/`                | Aplicación web en React 19 + Vite 6 con sistema de diseño propio y Radix UI (ADR-014, ADR-016)                                         |
-| `db/init/`                 | Roles de PostgreSQL que crea el contenedor de la base al iniciar por primera vez                                                       |
-| `docker-compose.yml`       | Entorno de desarrollo escalado: `db`, `redis`, `preparar-backend`, `backend-1`, `backend-2`, `nginx`, `pasarela-simulada`, `mailpit`, `whatsapp-simulado` y `frontend` |
-| `nginx/`                   | Configuración del balanceador local (`nginx.conf` y la plantilla del upstream, ADR-030)                                                |
-| `.env.example`             | Variables de entorno de desarrollo (`scripts/preparar-entorno` crea el `.env` a partir de él)                                          |
-| `scripts/`                 | 009: `preparar-entorno` (genera el `.env` de desarrollo, en bash y PowerShell) y el guardián de `COMPOSE_PROJECT_NAME` (`lib/proyecto`) |
-| `semilla/`                 | 009: semilla de demostración por la API pública (dos barberías inventadas), idempotente; ver su [README](semilla/README.md)            |
-| `evidencia/`               | 009: resultados medidos (se llena en las fases siguientes) y sus scripts, como `revisar-secretos`                                      |
+| Carpeta o archivo             | Qué es                                                                                                                                                                 |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `backend/`                    | API REST en NestJS 11: módulos M01 a M06, 4 capas, PostgreSQL 16 con RLS (Kysely)                                                                                      |
+| `backend/simulador-pagos/`    | Simulador de la pasarela de pagos (servicio `pasarela-simulada`, ADR-022); fuera del monolito                                                                          |
+| `backend/simulador-whatsapp/` | Simulador de WhatsApp (servicio `whatsapp-simulado`, ADR-026); fuera del monolito                                                                                      |
+| `frontend/`                   | Aplicación web en React 19 + Vite 6 con sistema de diseño propio y Radix UI (ADR-014, ADR-016)                                                                         |
+| `db/init/`                    | Roles de PostgreSQL que crea el contenedor de la base al iniciar por primera vez                                                                                       |
+| `docker-compose.yml`          | Entorno de desarrollo escalado: `db`, `redis`, `preparar-backend`, `backend-1`, `backend-2`, `nginx`, `pasarela-simulada`, `mailpit`, `whatsapp-simulado` y `frontend` |
+| `nginx/`                      | Configuración del balanceador local (`nginx.conf` y la plantilla del upstream, ADR-030)                                                                                |
+| `.env.example`                | Variables de entorno de desarrollo (`scripts/preparar-entorno` crea el `.env` a partir de él)                                                                          |
+| `scripts/`                    | 009: `preparar-entorno` (genera el `.env` de desarrollo, en bash y PowerShell) y el guardián de `COMPOSE_PROJECT_NAME` (`lib/proyecto`)                                |
+| `semilla/`                    | 009: semilla de demostración por la API pública (dos barberías inventadas), idempotente; ver su [README](semilla/README.md)                                            |
+| `evidencia/`                  | 009: resultados medidos (se llena en las fases siguientes) y sus scripts, como `revisar-secretos`                                                                      |
 
 ## Ejecutar con Docker Compose
 
@@ -93,8 +93,8 @@ docker compose --profile herramientas run --rm semilla
 | `redis`             | 6380 (para depurar) | 64 MB   | Caché del catálogo público y contadores del límite por IP; sin persistencia                                                       |
 | `db`                | 5433                | 512 MB  | PostgreSQL 16                                                                                                                     |
 | `pasarela-simulada` | **3100**            | 64 MB   | Pasarela de pagos simulada (003): página de pago con "Aprobar" y "Rechazar", notificaciones firmadas a Nginx y rutas `/control/*` |
-| `mailpit`           | 1025 y **8025**     | 32 MB   | Buzón de desarrollo (004): recibe los correos por SMTP (1025); interfaz y API en <http://localhost:8025>                         |
-| `whatsapp-simulado` | 3200                | 64 MB   | WhatsApp simulado (004): guarda los mensajes en memoria (`GET /mensajes?para=`) y tiene modos de falla en `/control/*`           |
+| `mailpit`           | 1025 y **8025**     | 32 MB   | Buzón de desarrollo (004): recibe los correos por SMTP (1025); interfaz y API en <http://localhost:8025>                          |
+| `whatsapp-simulado` | 3200                | 64 MB   | WhatsApp simulado (004): guarda los mensajes en memoria (`GET /mensajes?para=`) y tiene modos de falla en `/control/*`            |
 | `frontend`          | 5173                | 512 MB  | Vite; reenvía `/api` a Nginx                                                                                                      |
 
 - Aplicación web: <http://localhost:5173> · API (por Nginx): <http://localhost:3000/api/v1/salud> y
@@ -395,6 +395,7 @@ Son los mismos pasos que ejecuta el CI ([`.github/workflows/plataforma-barberias
   que basta con no definirlo (o `NODE_ENV=development`). El `.env` tiene que traer todas las variables obligatorias:
   fuera de Compose, `docker-compose.yml` no completa las que falten. Usa solo datos de prueba, nunca datos reales de clientes (ADR-027). La suite del puerto contra OpenRouter real
   (`ai-provider-openrouter`) se omite si `IA_OPENROUTER_LLAVE` no está en la consola.
+
 - **Limitaciones:** el proveedor de IA de producción está **por decidir**; las cuotas no dependen del plan
   (evolución futura); no hay métricas por proveedor.
 - **Pendientes del responsable:** las revisiones manuales de interfaz, la prueba con OpenRouter real, SC-003 y SC-005
@@ -449,6 +450,7 @@ Son los mismos pasos que ejecuta el CI ([`.github/workflows/plataforma-barberias
   **Si se olvida:** la migración `0034_vistas_de_conteo` falla con el mensaje "falta el rol barberias_conteos: ver
   README" y, como con cualquier migración fallida, `preparar-backend` termina con error y las réplicas no quedan
   listas. Basta con crear el rol y volver a levantar `preparar-backend`.
+
 - **No construido (decidido en la aclaración):** las solicitudes del propietario sobre su propia cuenta (las
   atendería el administrador, que no puede ver datos de una barbería), la oposición, la anonimización del perfil, los
   avisos al solicitante y la vista de la auditoría para el administrador.
@@ -478,6 +480,63 @@ Son los mismos pasos que ejecuta el CI ([`.github/workflows/plataforma-barberias
   `barberias_conteos` en un volumen existente, `INTENTOS_SAL_IP` en su `.env`, la comprobación en Compose de que un
   ingreso fallido deja solo `ip_hash`, el recorrido de la
   [guía rápida de 007](../../specs/007-indicadores-datos-personales/quickstart.md) y la CI en verde tras cada push.
+
+## Funcionalidad 010: acceso verificado
+
+- **Especificación y contratos:** [spec de 010](../../specs/010-acceso-verificado/spec.md) ·
+  [openapi de 010](../../specs/010-acceso-verificado/contracts/openapi.yaml) ·
+  [eventos y avisos](../../specs/010-acceso-verificado/contracts/eventos-y-avisos.md) ·
+  [pantallas](../../specs/010-acceso-verificado/contracts/pantallas.md). Decisión: ADR-036.
+- **Qué agrega:** la verificación del correo del cliente (el registro envía un enlace; sin verificar no puede
+  reservar, preguntar al asistente ni pagar el adelanto: `403 CORREO_NO_VERIFICADO`), la recuperación de la contraseña
+  por correo y los textos legales publicados. Rutas `POST /cuenta/verificacion`, `/cuenta/verificacion/reenvio`,
+  `/cuenta/recuperacion` y `/cuenta/recuperacion/contrasena` ([api-rest.md](../../docs/02-arquitectura-software/api-rest.md)).
+- **Migración `0036_acceso_verificado`:** `account_link`, `account_link_attempt` y las columnas
+  `user_account.email_verified_at` y `email_verified_via`
+  ([multi-tenancy-y-datos.md §3.6](../../docs/02-arquitectura-software/multi-tenancy-y-datos.md)).
+- **Variable nueva** (`.env.example`): `CUENTA_RESPUESTA_MINIMA_MS` (400; de 100 a 2000), el tiempo mínimo de las
+  respuestas neutras.
+- **Pantallas nuevas:** `/verificar`, `/recuperar`, `/restablecer`, `/terminos` y `/privacidad`. Los correos llegan a
+  Mailpit (<http://localhost:8025>); la semilla verifica a sus clientes leyendo ese buzón.
+- **Guía:** [quickstart de 010](../../specs/010-acceso-verificado/quickstart.md); pruebas en
+  [pruebas §2.10](../../docs/05-gestion/04-pruebas.md).
+
+## Funcionalidad 011: carga masiva del catálogo
+
+- **Especificación y contratos:** [spec de 011](../../specs/011-carga-masiva-catalogo/spec.md) ·
+  [openapi de 011](../../specs/011-carga-masiva-catalogo/contracts/openapi.yaml) ·
+  [pantallas](../../specs/011-carga-masiva-catalogo/contracts/pantallas.md).
+- **Qué agrega:** el propietario revisa y guarda hasta 50 servicios o barberos de una vez, todo o nada, con
+  `Idempotency-Key`. Rutas `POST /servicios/lote/revision`, `/servicios/lote`, `/barberos/lote/revision` y
+  `/barberos/lote`.
+- **Migración `0037_carga_lote`:** `catalog_batch` ([multi-tenancy-y-datos.md §3.7](../../docs/02-arquitectura-software/multi-tenancy-y-datos.md)).
+  Ninguna variable nueva.
+- **Pantallas nuevas:** `/app/servicios/agregar-varios` y `/app/barberos/agregar-varios`.
+- **Guía:** [quickstart de 011](../../specs/011-carga-masiva-catalogo/quickstart.md); pruebas en
+  [pruebas §2.11](../../docs/05-gestion/04-pruebas.md).
+
+## Variables de entorno
+
+La referencia es [`.env.example`](.env.example): cada variable lleva un comentario con su significado y su rango, y los
+valores que trae son **solo de desarrollo** (los secretos reales nunca entran al repositorio). `scripts/preparar-entorno`
+crea el `.env` a partir de él con claves y sales nuevas. Con Docker Compose, `docker-compose.yml` completa las que falten.
+
+El código lee además estas variables, que `.env.example` no trae porque tienen un valor por defecto o son de scripts
+y pruebas:
+
+| Variable                                          | Por defecto                                      | Para qué                                                                                    |
+| ------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| `DB_POOL_PLATAFORMA_MAX`                          | 4 (de 2 a 20)                                    | Conexiones máximas del pool del rol `barberias_plataforma`                                  |
+| `ENLACES_LIMITE_POR_MINUTO`                       | 30                                               | Solicitudes por IP y minuto a `/enlaces/accion*` (004)                                      |
+| `PUBLICO_VENTANA_MS`                              | 60000                                            | Ventana del límite de la vía pública; las pruebas la acortan                                |
+| `NODE_ENV`                                        | sin definir                                      | Con `production` (réplicas de Compose), el backend no arranca con `IA_PROVEEDOR=openrouter` |
+| `MEDIR_API`, `MEDIR_RONDAS`, `MEDIR_CONCURRENCIA` | `http://localhost:3000/api/v1`, 10, 50           | `npm run medir:horarios`                                                                    |
+| `MEDIR_DB_SUPERUSUARIO`                           | superusuario de desarrollo de Compose            | Scripts de demostración y medición (`demo:*`, `medir:horarios`)                             |
+| `SIMULADOR_URL`, `WHATSAPP_SIMULADO_URL`          | `http://localhost:3100`, `http://localhost:3200` | `npm run simulador:modo` y `npm run whatsapp:modo`                                          |
+| `PUERTO`                                          | 3100 y 3200                                      | Puerto de los simuladores de pagos y de WhatsApp                                            |
+
+Y al revés, `DB_PUERTO`, `VITE_SONDEO`, `REDIS_PUERTO`, `RED_SUBRED` y las `IP_*` no las lee el backend: son de
+`docker-compose.yml`.
 
 ## Referencias
 
