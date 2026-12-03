@@ -1,14 +1,14 @@
 import { ComprobanteInvalido } from '../../pagos/domain/errores';
 import { detectarTipoComprobante, type TipoComprobante } from '../../pagos/domain/tipo-de-archivo';
 
-// T016 de 008 · Archivos privados del adelanto (research R05): el QR de la barbería (JPEG o PNG, hasta 1 MB) y la
-// captura del pago (además PDF, hasta 5 MB). El tipo se decide por los bytes, con la misma detección que los
-// comprobantes de 003; el nombre y el Content-Type del navegador no cuentan.
+// T016 de 008 · Archivos privados del adelanto (research R05): el QR de la barbería (JPEG o PNG, hasta 5 MB desde la
+// migración 0038; antes 1 MB) y la captura del pago (además PDF, hasta 5 MB). El tipo se decide por los bytes, con la
+// misma detección que los comprobantes de 003; el nombre y el Content-Type del navegador no cuentan.
 
 export type ClaseDeArchivoAdelanto = 'QR' | 'CAPTURA';
 
 export const TAMANO_MAXIMO_ARCHIVO_ADELANTO: Readonly<Record<ClaseDeArchivoAdelanto, number>> = {
-  QR: 1024 * 1024,
+  QR: 5 * 1024 * 1024,
   CAPTURA: 5 * 1024 * 1024,
 };
 

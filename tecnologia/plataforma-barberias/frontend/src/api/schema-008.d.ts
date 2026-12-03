@@ -112,7 +112,7 @@ export interface paths {
     };
     /**
      * Subir o reemplazar el QR de Yape o Plin de la barbería. Solo PROPIETARIO
-     * @description multipart/form-data con el campo "archivo". Solo JPEG o PNG, detectados por sus bytes, hasta 1 MB. El QR anterior se conserva mientras alguna cita lo use (FR-004).
+     * @description multipart/form-data con el campo "archivo". Solo JPEG o PNG, detectados por sus bytes, hasta 5 MB. El QR anterior se conserva mientras alguna cita lo use (FR-004).
      */
     put: {
       parameters: {
@@ -140,7 +140,7 @@ export interface paths {
           };
         };
         403: components['responses']['AccesoDenegadoOSuscripcion'];
-        /** @description Archivo de más de 1 MB */
+        /** @description Archivo de más de 5 MB */
         413: {
           headers: {
             [name: string]: unknown;

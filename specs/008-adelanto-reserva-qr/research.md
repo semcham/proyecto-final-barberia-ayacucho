@@ -62,7 +62,8 @@ responsable.
   tipo, tamaño y SHA-256), **igual que `payment_receipt_file`** de 003: sin URL pública; se sirven solo con
   sesión y permiso, como adjunto o imagen con `Cache-Control: no-store` y `X-Content-Type-Options: nosniff`.
   Se reutilizan `detectarTipoComprobante` (tipo por bytes) y el `FileInterceptor` en memoria de 003; el QR admite
-  solo JPEG o PNG y hasta 1 MB; la captura, JPEG, PNG o PDF hasta 5 MB.
+  solo JPEG o PNG y hasta 5 MB (1 MB en la decisión original; subido el 2026-12-02 con la migración 0038 y una
+  excepción de 6 MB en Nginx para la subida del QR y la del pago); la captura, JPEG, PNG o PDF hasta 5 MB.
 - **Justificación:** ADR-023 ya resolvió el almacenamiento privado; en la nube el mismo puerto pasa a un
   almacén privado sin cambiar los casos de uso.
 - **Alternativa descartada:** reutilizar `payment_receipt` de 003: está atada a `payment` de la suscripción y a
@@ -83,7 +84,7 @@ responsable.
 - **Decisión:** el número se normaliza (sin espacios, en mayúsculas; 4 a 20 caracteres alfanuméricos) y es
   `UNIQUE (tenant_id, operation_number)` en `booking_deposit_payment`, también para registros rechazados. Un solo
   registro vigente por adelanto: índice único parcial `(tenant_id, deposit_id) WHERE review_result IS DISTINCT
-  FROM 'RECHAZADO'`. El código de la reserva: 6 caracteres de un alfabeto sin ambigüedades (sin 0/O ni 1/I/L),
+FROM 'RECHAZADO'`. El código de la reserva: 6 caracteres de un alfabeto sin ambigüedades (sin 0/O ni 1/I/L),
   `UNIQUE (tenant_id, code)`, generado con `node:crypto` en infraestructura. El alta del adelanto usa
   `INSERT ... ON CONFLICT (tenant_id, code) DO NOTHING RETURNING id` y, si no inserta, prueba otro código (hasta
   5 veces): un choque no aborta la transacción de la reserva, como `publicarUnaVez` de 004. Una violación del
@@ -116,7 +117,7 @@ responsable.
   implementa M03 con la lectura de `barberias_plataforma` sobre cinco columnas técnicas de `booking_deposit`
   (`id`, `tenant_id`, `status`, `due_at`, `review_limit_at`), en lotes de 100. Cada candidato se procesa en una
   transacción con su tenant y RLS (R06).
-  - *Ajuste de la fase 5:* como ese rol no lee `appointment_id`, el candidato es `{ tenantId, adelantoId }` y M02 pide
+  - _Ajuste de la fase 5:_ como ese rol no lee `appointment_id`, el candidato es `{ tenantId, adelantoId }` y M02 pide
     la cita con `AdelantosApi.citaDelAdelanto` ya dentro de la transacción del tenant; `porVencer` recibe además el
     último id del lote anterior (`despuesDe`), así una cita saltada por estar bloqueada no repite el mismo lote.
 - **Justificación:** SC-003 pide ≤ 5 min; es el patrón de `vencer-suscripciones` y de `enviar-avisos`.
@@ -131,7 +132,7 @@ responsable.
   - con pago registrado sin revisar (POR_REVISAR) → **POR_DEVOLVER** (el propietario pudo recibirlo);
   - confirmado y cancelado por el cliente con tiempo o por el propietario → **POR_DEVOLVER**;
   - confirmado y cancelado tarde por el cliente, o no asistió → **RETENIDO**.
-  Marcar devuelto (M03) solo desde POR_DEVOLVER (aclaración Q2). La "tardía" es la regla de antelación de 002.
+    Marcar devuelto (M03) solo desde POR_DEVOLVER (aclaración Q2). La "tardía" es la regla de antelación de 002.
 - **Justificación:** HU29 criterio 6 y FR-021, sin regla nueva de cancelación.
 
 ## R11 · Reprogramación y acciones por enlace
@@ -184,7 +185,7 @@ responsable.
   - **`/app/adelantos`** (propietario): bandeja de pagos por revisar con monto, código, número, captura,
     hora límite y límite máximo; confirmar o rechazar (con motivo) con confirmación accesible.
   - Agenda y Mis citas muestran el estado del adelanto y el saldo.
-  Reglas de la constitución (IX y accesibilidad de 001–004): 360 px y escritorio, tema claro y oscuro, todo con
-  teclado, foco visible, mensajes con `role="status"` o `role="alert"`, y revisión manual con axe DevTools.
+    Reglas de la constitución (IX y accesibilidad de 001–004): 360 px y escritorio, tema claro y oscuro, todo con
+    teclado, foco visible, mensajes con `role="status"` o `role="alert"`, y revisión manual con axe DevTools.
 - **Alternativa descartada:** mostrar el pago dentro del diálogo de confirmación de la reserva: con el QR, el
   formulario y la cuenta regresiva no cabe a 360 px y se pierde al cerrarlo.

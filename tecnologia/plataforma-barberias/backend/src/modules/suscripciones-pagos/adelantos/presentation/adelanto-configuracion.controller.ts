@@ -48,7 +48,7 @@ export class CambiarConfiguracionAdelantoDto {
   plazoMinutos?: number;
 }
 
-/** El QR: multer en memoria, un archivo de hasta 1 MB y ningún campo de texto. Más grande → 413 (contrato). */
+/** El QR: multer en memoria, un archivo de hasta 5 MB y ningún campo de texto. Más grande → 413 (contrato). */
 const QrInterceptor = InterceptorDeArchivo({
   tamanoMaximo: TAMANO_MAXIMO_ARCHIVO_ADELANTO.QR,
   camposDeTexto: 0,

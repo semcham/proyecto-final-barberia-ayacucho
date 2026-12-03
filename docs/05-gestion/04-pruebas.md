@@ -203,6 +203,16 @@ comprueba a mano el propietario en su aplicación), que la barbería haya devuel
 su marca) y cualquier movimiento de dinero (la plataforma no recibe ni transfiere el adelanto). El QR depende de la
 aplicación de Yape o Plin de la barbería, y el aviso por WhatsApp se prueba contra el simulador.
 
+**Cambio del 2026-12-02: QR del adelanto hasta 5 MB** (antes 1 MB; migración `0038_qr_adelanto_5mb` y excepciones de 6 MB en
+Nginx para `PUT /barberia/adelanto/qr` y `POST /citas/{id}/adelanto/pago`). Pruebas nuevas o cambiadas:
+`adelanto-configuracion` (un QR de 5 MB exactos se guarda entero; uno de más de 5 MB da 413), `balanceador` (por el Nginx
+real: un QR de 4 MB se guarda y se lee igual, 7 MB da 413, el registro del pago de 4 MB pasa Nginx y las demás rutas del
+adelanto siguen con 16 KB) y, en el frontend, `adelanto` (5 MB se sube; 5 MB + 1 byte se rechaza sin llamar al servidor).
+Resultados en local: unitarias del backend **1 231** de 1 231; arquitectura **52** de 52 (467 módulos, sin violaciones);
+integración `adelanto-configuracion`, `registro-pago-adelanto` y `balanceador`, **63** de 63; frontend **368** de 368.
+Prueba manual en Docker Compose, por Nginx (puerto 3000): un PNG de 3,95 MB se guardó y se descargó idéntico (SHA-256).
+No se corrió la suite de integración completa.
+
 ### 2.7 Ejecutadas en la funcionalidad 005 (asistente de IA y reportes)
 
 En CI local (Testcontainers, PostgreSQL real con RLS), del 2026-11-14 al 2026-11-15, **siempre con el proveedor de

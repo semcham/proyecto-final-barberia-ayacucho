@@ -176,7 +176,7 @@ sus plantillas), y tres pantallas.
 ## Flujo principal (diseño)
 
 1. **Reservar** (M02, `ReservarCita`, una transacción): reglas de 002 → `AdelantosApi.paraReservar(precio, inicio,
-   ahora)` decide si hay adelanto, su monto y sus plazos (o rechaza con `SIN_TIEMPO_PARA_ADELANTO`) → la cita se
+ahora)` decide si hay adelanto, su monto y sus plazos (o rechaza con `SIN_TIEMPO_PARA_ADELANTO`) → la cita se
    guarda **PENDIENTE** (la exclusión retiene el horario) → `AdelantosApi.crear(...)` guarda el adelanto con su
    código y publica `AdelantoSolicitado`. En lugar de `CitaCreada` y del recordatorio, que se publican al
    confirmar (R08).
@@ -201,57 +201,57 @@ sus plantillas), y tres pantallas.
 Cada fase empieza por sus pruebas (deben fallar), termina con la suite completa, `test:arch` y CI en verde, y se
 cierra con un commit propio.
 
-| Fase | Contenido | Historias |
-| ---- | --------- | --------- |
-| 1    | **Base**: migraciones `0028`–`0030` con RLS y pruebas de aislamiento por tabla; dominio puro del adelanto (monto, plazos, estados, número de operación, código); `AdelantosApi` vacía y su regla PR14 `adelantos-solo-por-api`; tipos de aviso y acciones de auditoría nuevas | — |
-| 2    | **US1 Configuración**: `GET/PUT /barberia/adelanto` y el QR privado; pantalla `Adelanto.tsx`; auditoría | US1 |
-| 3    | **US2 Reserva pendiente y registro del pago**: reserva PENDIENTE con adelanto; `POST /citas/{id}/adelanto/pago` con captura; vista del cliente y del QR; pantalla `PagarAdelanto.tsx`; avisos `AdelantoSolicitado` y `PagoDeAdelantoRegistrado`; PR16 con adelanto | US2 |
-| 4    | **US3 Confirmar y rechazar**: confirmación (M02) y rechazo (M03); bandeja `AdelantosPorRevisar.tsx`; recordatorio al confirmar; avisos; **PR32** (confirmaciones simultáneas en dos instancias) | US3 |
-| 5    | **US4 Vencimiento**: tarea `vencer-adelantos` con dos réplicas; límite máximo adicional; **PR32** (confirmar a la vez que vence) | US4 |
-| 6    | **US5 Día de la cita y cancelación**: saldo en Agenda y Mis citas; adelanto por devolver o retenido al cancelar o no asistir; marcar devuelto; reprogramar una cita pendiente (solo propietario) | US5 |
-| 7    | **Cierre**: documentación (planificado → implementado solo en lo construido), quickstart con Docker Compose, revisión manual de las tres pantallas | — |
+| Fase | Contenido                                                                                                                                                                                                                                                                     | Historias |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| 1    | **Base**: migraciones `0028`–`0030` con RLS y pruebas de aislamiento por tabla; dominio puro del adelanto (monto, plazos, estados, número de operación, código); `AdelantosApi` vacía y su regla PR14 `adelantos-solo-por-api`; tipos de aviso y acciones de auditoría nuevas | —         |
+| 2    | **US1 Configuración**: `GET/PUT /barberia/adelanto` y el QR privado; pantalla `Adelanto.tsx`; auditoría                                                                                                                                                                       | US1       |
+| 3    | **US2 Reserva pendiente y registro del pago**: reserva PENDIENTE con adelanto; `POST /citas/{id}/adelanto/pago` con captura; vista del cliente y del QR; pantalla `PagarAdelanto.tsx`; avisos `AdelantoSolicitado` y `PagoDeAdelantoRegistrado`; PR16 con adelanto            | US2       |
+| 4    | **US3 Confirmar y rechazar**: confirmación (M02) y rechazo (M03); bandeja `AdelantosPorRevisar.tsx`; recordatorio al confirmar; avisos; **PR32** (confirmaciones simultáneas en dos instancias)                                                                               | US3       |
+| 5    | **US4 Vencimiento**: tarea `vencer-adelantos` con dos réplicas; límite máximo adicional; **PR32** (confirmar a la vez que vence)                                                                                                                                              | US4       |
+| 6    | **US5 Día de la cita y cancelación**: saldo en Agenda y Mis citas; adelanto por devolver o retenido al cancelar o no asistir; marcar devuelto; reprogramar una cita pendiente (solo propietario)                                                                              | US5       |
+| 7    | **Cierre**: documentación (planificado → implementado solo en lo construido), quickstart con Docker Compose, revisión manual de las tres pantallas                                                                                                                            | —         |
 
 ### Esfuerzo relativo por fase
 
-| Fase | Esfuerzo | Por qué |
-| ---- | -------- | ------- |
-| 1    | M        | Cuatro tablas con el patrón de 004 y un dominio pequeño |
-| 2    | S        | Un formulario y un archivo, con piezas de 003 |
+| Fase | Esfuerzo | Por qué                                                                            |
+| ---- | -------- | ---------------------------------------------------------------------------------- |
+| 1    | M        | Cuatro tablas con el patrón de 004 y un dominio pequeño                            |
+| 2    | S        | Un formulario y un archivo, con piezas de 003                                      |
 | 3    | **L**    | Toca la reserva de 002, el archivo de la captura, dos avisos y la pantalla de pago |
-| 4    | M        | Una transición con bloqueo y la bandeja |
-| 5    | M        | Reutiliza el ejecutor y la lectura de plataforma de 003 y 004 |
-| 6    | M        | Cambios pequeños en tres casos de uso de 002 y en dos pantallas |
-| 7    | M        | Documentación y recorrido con Compose |
+| 4    | M        | Una transición con bloqueo y la bandeja                                            |
+| 5    | M        | Reutiliza el ejecutor y la lectura de plataforma de 003 y 004                      |
+| 6    | M        | Cambios pequeños en tres casos de uso de 002 y en dos pantallas                    |
+| 7    | M        | Documentación y recorrido con Compose                                              |
 
 ## Pruebas por escenario de la especificación
 
-| Escenario o requisito | Prueba | Nivel |
-| --------------------- | ------ | ----- |
-| US1 · FR-001–FR-004 | `adelanto-configuracion` (rangos, QR por bytes, solo propietario, cambio sin afectar citas previas) | Integración + contrato |
-| US2-1, FR-005, PR16 | `reserva-con-adelanto` (cita PENDIENTE, horario retenido) y `concurrencia-adelanto` (50 reservas del mismo horario → 1 pendiente, 49 × 409, 0 × 5xx) | Integración |
-| FR-006, FR-007 | `politica-adelanto` (monto fijo, porcentaje redondeado, tope del precio, precio cero, hora límite con margen de 30 min, límite máximo adicional) | Unitaria |
-| US2-3–US2-6, FR-009–FR-011, **PR31** | `registro-pago-adelanto` (número único en la barbería, un registro vigente, captura por bytes, fuera de plazo) y `aislamiento-adelantos` (número, captura y QR invisibles para otro cliente y otra barbería) | Integración |
-| US3, FR-012–FR-015, **PR32** | `confirmacion-adelanto` (confirmar, rechazar con motivo, repetir sin efecto, barbero 403) y `confirmacion-adelanto-concurrencia` (dos confirmaciones a la vez en dos instancias → 1 transición y 1 aviso) | Integración |
-| US4, FR-016–FR-019, **PR32** | `vencimiento-adelantos` (sin pago, con pago sin revisar, límite máximo adicional, rechazo y vencimiento) y `vencimiento-adelantos-dos-replicas` (50 a la vez → una cancelación y un aviso por cita; confirmar a la vez que vence → exactamente uno) | Integración |
-| US5, FR-020–FR-022 | `adelanto-al-cancelar` (por devolver, retenido, no asistió, cancelación del propietario, marcar devuelto) | Integración |
-| FR-023–FR-025 | `avisos-adelanto` (cada aviso una vez, contenido mínimo sin número de operación; recordatorio solo al confirmar) | Integración con Mailpit |
-| FR-026, FR-027, SC-009 | revisión del modelo de datos (sin columnas de tarjeta ni de movimientos) y PR14 (M03 `adelantos` no importa `PaymentGateway`) | Arquitectura + revisión |
-| FR-028 | `aislamiento-008` (RLS de las cuatro tablas: leer, modificar e insertar con otro tenant) y `lectura-plataforma` (cinco columnas técnicas de `booking_deposit`) | Integración |
-| FR-029 | `adelanto-auditoria` (una entrada por acción, sin el número completo ni la captura) | Integración |
-| FR-030 | `restricciones-estado` (acciones del adelanto según el estado de la suscripción) | Integración |
-| PR08 | `rbac-008` (matriz de [rbac.md](contracts/rbac.md)) | Contrato |
-| Interfaz | `adelanto.spec.tsx`, `pagar-adelanto.spec.tsx`, `adelantos-por-revisar.spec.tsx` (estados cargando, vacío y error; solo teclado) | Vitest + MSW |
+| Escenario o requisito                | Prueba                                                                                                                                                                                                                                              | Nivel                   |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
+| US1 · FR-001–FR-004                  | `adelanto-configuracion` (rangos, QR por bytes, solo propietario, cambio sin afectar citas previas)                                                                                                                                                 | Integración + contrato  |
+| US2-1, FR-005, PR16                  | `reserva-con-adelanto` (cita PENDIENTE, horario retenido) y `concurrencia-adelanto` (50 reservas del mismo horario → 1 pendiente, 49 × 409, 0 × 5xx)                                                                                                | Integración             |
+| FR-006, FR-007                       | `politica-adelanto` (monto fijo, porcentaje redondeado, tope del precio, precio cero, hora límite con margen de 30 min, límite máximo adicional)                                                                                                    | Unitaria                |
+| US2-3–US2-6, FR-009–FR-011, **PR31** | `registro-pago-adelanto` (número único en la barbería, un registro vigente, captura por bytes, fuera de plazo) y `aislamiento-adelantos` (número, captura y QR invisibles para otro cliente y otra barbería)                                        | Integración             |
+| US3, FR-012–FR-015, **PR32**         | `confirmacion-adelanto` (confirmar, rechazar con motivo, repetir sin efecto, barbero 403) y `confirmacion-adelanto-concurrencia` (dos confirmaciones a la vez en dos instancias → 1 transición y 1 aviso)                                           | Integración             |
+| US4, FR-016–FR-019, **PR32**         | `vencimiento-adelantos` (sin pago, con pago sin revisar, límite máximo adicional, rechazo y vencimiento) y `vencimiento-adelantos-dos-replicas` (50 a la vez → una cancelación y un aviso por cita; confirmar a la vez que vence → exactamente uno) | Integración             |
+| US5, FR-020–FR-022                   | `adelanto-al-cancelar` (por devolver, retenido, no asistió, cancelación del propietario, marcar devuelto)                                                                                                                                           | Integración             |
+| FR-023–FR-025                        | `avisos-adelanto` (cada aviso una vez, contenido mínimo sin número de operación; recordatorio solo al confirmar)                                                                                                                                    | Integración con Mailpit |
+| FR-026, FR-027, SC-009               | revisión del modelo de datos (sin columnas de tarjeta ni de movimientos) y PR14 (M03 `adelantos` no importa `PaymentGateway`)                                                                                                                       | Arquitectura + revisión |
+| FR-028                               | `aislamiento-008` (RLS de las cuatro tablas: leer, modificar e insertar con otro tenant) y `lectura-plataforma` (cinco columnas técnicas de `booking_deposit`)                                                                                      | Integración             |
+| FR-029                               | `adelanto-auditoria` (una entrada por acción, sin el número completo ni la captura)                                                                                                                                                                 | Integración             |
+| FR-030                               | `restricciones-estado` (acciones del adelanto según el estado de la suscripción)                                                                                                                                                                    | Integración             |
+| PR08                                 | `rbac-008` (matriz de [rbac.md](contracts/rbac.md))                                                                                                                                                                                                 | Contrato                |
+| Interfaz                             | `adelanto.spec.tsx`, `pagar-adelanto.spec.tsx`, `adelantos-por-revisar.spec.tsx` (estados cargando, vacío y error; solo teclado)                                                                                                                    | Vitest + MSW            |
 
 ## Riesgos
 
-| Riesgo | Mitigación |
-| ------ | ---------- |
-| La verificación es manual: un comprobante falso | Número de operación único en la barbería, monto y código visibles para el propietario, y su confirmación expresa (ADR-033) |
-| El propietario no revisa a tiempo | Límite máximo adicional que libera el horario y deja el adelanto por devolver (FR-018) |
-| Doble efecto entre confirmar y vencer | Bloqueo de la cita y luego del adelanto en el mismo orden en ambos casos y transiciones condicionales (R06) |
-| Cambiar la reserva de 002 rompe pruebas existentes | El adelanto se activa por barbería; sin adelanto, la reserva sigue idéntica y sus pruebas no cambian |
-| Archivos grandes en PostgreSQL | Tope de 5 MB por captura y 1 MB por QR, como 003; en la nube, el mismo puerto con almacenamiento privado (ADR-023) |
-| Plazo corto y tareas cada 60 s | SC-003 admite hasta 5 min; la cita se cancela en la siguiente corrida tras la hora límite |
+| Riesgo                                             | Mitigación                                                                                                                                                                      |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| La verificación es manual: un comprobante falso    | Número de operación único en la barbería, monto y código visibles para el propietario, y su confirmación expresa (ADR-033)                                                      |
+| El propietario no revisa a tiempo                  | Límite máximo adicional que libera el horario y deja el adelanto por devolver (FR-018)                                                                                          |
+| Doble efecto entre confirmar y vencer              | Bloqueo de la cita y luego del adelanto en el mismo orden en ambos casos y transiciones condicionales (R06)                                                                     |
+| Cambiar la reserva de 002 rompe pruebas existentes | El adelanto se activa por barbería; sin adelanto, la reserva sigue idéntica y sus pruebas no cambian                                                                            |
+| Archivos grandes en PostgreSQL                     | Tope de 5 MB por captura y por QR (el QR tenía 1 MB hasta el cambio del 2026-12-02, migración 0038), como 003; en la nube, el mismo puerto con almacenamiento privado (ADR-023) |
+| Plazo corto y tareas cada 60 s                     | SC-003 admite hasta 5 min; la cita se cancela en la siguiente corrida tras la hora límite                                                                                       |
 
 ## Lo que NO se afirmará
 
@@ -278,6 +278,6 @@ ADR-026) → M03 `adelantos`, M02 `citas`, M05 → PR31, PR32, PR09, PR16, PR08,
 
 ## Complexity Tracking
 
-| Tensión | Por qué se necesita | Alternativa más simple descartada |
-| ------- | ------------------- | --------------------------------- |
+| Tensión                                                             | Por qué se necesita                                                                                                     | Alternativa más simple descartada                                                                                                                                               |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | M03 guarda una **copia** del servicio, la hora y la zona de la cita | Los eventos que publica M03 (registro y rechazo del pago) necesitan esos datos para el aviso, y M03 no puede leer a M02 | Que M03 llame a M02: lo prohíbe la matriz. Mover el registro del pago a M02: contradice que M03 sea el dueño del adelanto. La copia se actualiza desde M02 al reprogramar (R11) |

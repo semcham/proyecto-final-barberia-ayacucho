@@ -52,7 +52,7 @@ paths:
       tags: [Configuración del adelanto (propietario)]
       summary: Subir o reemplazar el QR de Yape o Plin de la barbería. Solo PROPIETARIO
       description: >
-        multipart/form-data con el campo "archivo". Solo JPEG o PNG, detectados por sus bytes, hasta 1 MB. El
+        multipart/form-data con el campo "archivo". Solo JPEG o PNG, detectados por sus bytes, hasta 5 MB. El
         QR anterior se conserva mientras alguna cita lo use (FR-004).
       security: [{ barberia: [] }]
       requestBody:
@@ -69,7 +69,7 @@ paths:
           description: QR guardado
           content: { application/json: { schema: { $ref: "#/components/schemas/ConfiguracionAdelanto" } } }
         "403": { $ref: "#/components/responses/AccesoDenegadoOSuscripcion" }
-        "413": { description: Archivo de más de 1 MB }
+        "413": { description: Archivo de más de 5 MB }
         "422":
           description: VALIDACION con el campo "archivo" (no es JPEG ni PNG por sus bytes; mismo error que los comprobantes de 003)
           content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }

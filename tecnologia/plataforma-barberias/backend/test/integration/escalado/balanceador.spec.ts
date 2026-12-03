@@ -257,6 +257,70 @@ describe('Balanceador: Nginx delante de dos instancias (US1)', () => {
     }
   });
 
+  // 008 (cambio del 2026-12-02): las dos subidas del adelanto también admiten 6 MB en Nginx; las demás rutas del
+  // adelanto siguen con 16 KB.
+  it('límite del cuerpo por Nginx en 008: un QR de 4 MB se guarda; 7 MB da 413; el pago del adelanto pasa Nginx', async () => {
+    const b = await barberiaEnPrueba();
+    const formulario = (archivo: Buffer) => {
+      const datos = new FormData();
+      datos.append('archivo', new Blob([archivo]), 'qr.png');
+      return datos;
+    };
+    const subirQr = (archivo: Buffer) =>
+      porNginx('/barberia/adelanto/qr', {
+        method: 'PUT',
+        signal: AbortSignal.timeout(30_000),
+        headers: { Authorization: `Bearer ${b.token}` },
+        body: formulario(archivo),
+      });
+
+    expect((await subirQr(png(7 * 1024 * 1024))).status).toBe(413);
+    const qr = png(4 * 1024 * 1024);
+    const subida = await subirQr(qr);
+    expect(subida.status).toBe(200);
+    expect(await subida.json()).toMatchObject({ tieneQr: true });
+    const { rows } = await poolDe('seed').query(
+      "SELECT size_bytes FROM booking_deposit_file WHERE tenant_id = $1 AND kind = 'QR'",
+      [b.tenantId],
+    );
+    expect(rows).toEqual([{ size_bytes: qr.length }]);
+    const vista = await porNginx('/barberia/adelanto/qr', {
+      headers: { Authorization: `Bearer ${b.token}` },
+    });
+    expect(vista.status).toBe(200);
+    expect(Buffer.from(await vista.arrayBuffer()).equals(qr)).toBe(true);
+
+    // El registro del pago: 4 MB pasan Nginx (la aplicación responde 403 al propietario, que no paga adelantos);
+    // 7 MB los corta Nginx.
+    const pago = `/citas/${'0'.repeat(8)}-0000-4000-8000-${'0'.repeat(12)}/adelanto/pago`;
+    const registrar = (archivo: Buffer) => {
+      const datos = formulario(archivo);
+      datos.append('numeroOperacion', '12345678');
+      return porNginx(pago, {
+        method: 'POST',
+        signal: AbortSignal.timeout(30_000),
+        headers: { Authorization: `Bearer ${b.token}` },
+        body: datos,
+      });
+    };
+    expect((await registrar(png(4 * 1024 * 1024))).status).toBe(403);
+    expect((await registrar(png(7 * 1024 * 1024))).status).toBe(413);
+
+    // Las demás rutas del adelanto, incluso parecidas, siguen con 16 KB.
+    for (const [otra, method] of [
+      ['/barberia/adelanto', 'PUT'],
+      ['/barberia/adelanto/qr-otra', 'PUT'],
+      [`${pago}/otra`, 'POST'],
+    ] as const) {
+      const respuesta = await porNginx(otra, {
+        method,
+        headers: { Authorization: `Bearer ${b.token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ relleno: 'x'.repeat(20 * 1024) }),
+      });
+      expect({ otra, estado: respuesta.status }).toEqual({ otra, estado: 413 });
+    }
+  });
+
   // Va al final: los cortes cuentan como fallos de backend-1 para max_fails (3 en 10 s).
   it('réplica que cae a mitad de una solicitud (T065): un GET se reintenta en la otra y da 200; un POST no se reenvía', async () => {
     const lecturas = [];

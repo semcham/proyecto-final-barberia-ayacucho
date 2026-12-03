@@ -22,7 +22,8 @@ import estilos from './Panel.module.css';
 // vista previa y se muestra con una URL `blob:` local (el servidor no tiene URL pública del QR). Los cambios valen
 // para las reservas nuevas.
 
-const MAXIMO_QR = 1024 * 1024;
+const MAXIMO_QR = 5 * 1024 * 1024;
+const QR_DEMASIADO_GRANDE = 'La imagen pesa más de 5 MB.';
 const TIPOS_QR = ['image/png', 'image/jpeg'];
 const SIN_QR = 'Sube el QR de Yape o Plin de tu barbería antes de activar el adelanto.';
 const ERROR_MONTO = 'El monto debe estar entre S/ 1.00 y S/ 500.00.';
@@ -132,7 +133,7 @@ const esquemaQr = z.object({
   archivo: z
     .custom<FileList>()
     .refine((lista) => lista?.length === 1, 'Elige la imagen del QR.')
-    .refine((lista) => !lista?.[0] || lista[0].size <= MAXIMO_QR, 'La imagen pesa más de 1 MB.')
+    .refine((lista) => !lista?.[0] || lista[0].size <= MAXIMO_QR, QR_DEMASIADO_GRANDE)
     .refine(
       (lista) => !lista?.[0] || TIPOS_QR.includes(lista[0].type),
       'El QR debe ser una imagen JPG o PNG.',
@@ -144,7 +145,7 @@ type FormularioQr = z.infer<typeof esquemaQr>;
 function mensajeDeQr(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.estado === 413 || error.detalles[0]?.problema === 'demasiado_grande') {
-      return 'La imagen pesa más de 1 MB.';
+      return QR_DEMASIADO_GRANDE;
     }
     if (error.codigo === 'VALIDACION') return 'El QR debe ser una imagen JPG o PNG.';
   }
@@ -209,7 +210,7 @@ function SeccionQr({ tieneQr }: { tieneQr: boolean }) {
         id="qr"
         etiqueta="Imagen del QR"
         accept=".png,.jpg,.jpeg,image/png,image/jpeg"
-        ayuda="Descárgalo de tu aplicación de Yape o Plin. Imagen JPG o PNG de hasta 1 MB. Solo la ven tus clientes con una reserva por pagar."
+        ayuda="Descárgalo de tu aplicación de Yape o Plin. Imagen JPG o PNG de hasta 5 MB. Solo la ven tus clientes con una reserva por pagar."
         registro={register('archivo')}
         error={errors.archivo?.message as string | undefined}
       />

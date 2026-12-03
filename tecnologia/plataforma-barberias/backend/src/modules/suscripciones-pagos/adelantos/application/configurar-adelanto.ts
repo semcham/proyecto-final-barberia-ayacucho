@@ -46,7 +46,7 @@ function aVista(c: ConfiguracionAdelanto): ConfiguracionAdelantoVista {
  * - todo exige CONFIGURAR_ADELANTO (solo el propietario, contracts/rbac.md), con la barbería del token;
  * - cambiar la configuración y subir el QR exigen además que la suscripción permita CONFIGURAR_CATALOGO
  *   (research R12) y dejan una entrada ADELANTO_CONFIGURADO, sin datos del QR;
- * - el QR se verifica por sus bytes (JPEG o PNG, hasta 1 MB) antes de abrir la transacción y queda privado;
+ * - el QR se verifica por sus bytes (JPEG o PNG, hasta 5 MB) antes de abrir la transacción y queda privado;
  *   reemplazarlo guarda otro archivo y conserva el anterior para las citas ya reservadas (FR-004);
  * - los cambios valen para las reservas nuevas: aquí no se toca ningún adelanto ya creado.
  */

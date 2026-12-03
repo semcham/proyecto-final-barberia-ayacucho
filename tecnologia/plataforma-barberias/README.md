@@ -240,7 +240,8 @@ Son los mismos pasos que ejecuta el CI ([`.github/workflows/plataforma-barberias
 - **Tareas programadas:** vencimiento, conciliación y expiración de transferencias, cada
   `TAREAS_INTERVALO_MS` (5 minutos por defecto; para la demostración, 60000). Corren en las dos réplicas y
   solo una procesa cada ciclo. `TAREAS_ACTIVAS=false` las apaga (lo usan las pruebas).
-- **Nginx** acepta hasta 6 MB solo en la ruta de subida de comprobantes; en el resto, 16 KB.
+- **Nginx** acepta hasta 6 MB solo en las rutas de subida de archivos (el comprobante de 003 y, desde el 2026-12-02,
+  el QR y el pago del adelanto de 008); en el resto, 16 KB.
 
 - **Rol `barberias_plataforma`** (ADR-031, lecturas entre barberías del administrador de la plataforma, de
   las notificaciones de la pasarela y de las tareas programadas): `LOGIN NOBYPASSRLS`, sin privilegios por
@@ -330,6 +331,9 @@ Son los mismos pasos que ejecuta el CI ([`.github/workflows/plataforma-barberias
   `booking_deposit_file`), el adelanto de cada cita y sus registros de pago (`booking_deposit`,
   `booking_deposit_payment`, con el número de operación único en la barbería y cinco columnas técnicas
   legibles por `barberias_plataforma`) y los cinco tipos de aviso del adelanto (`notification.kind`).
+- **Migración `0038_qr_adelanto_5mb` (2026-12-02):** el QR de la barbería admite hasta 5 MB (antes 1 MB), igual que la
+  captura. En Compose se aplica al recrear `preparar-backend` y las réplicas (ver "Aplicar un cambio de código del
+  backend"); Nginx se recrea para tomar su plantilla nueva.
 - **Código:** el submódulo `adelantos` de M03 (`backend/src/modules/suscripciones-pagos/adelantos/`), al que M02
   llega solo por su interfaz `AdelantosApi` (regla `adelantos-solo-por-api` de PR14); la cita `PENDIENTE`, su
   confirmación y su vencimiento en M02; los avisos en M05.

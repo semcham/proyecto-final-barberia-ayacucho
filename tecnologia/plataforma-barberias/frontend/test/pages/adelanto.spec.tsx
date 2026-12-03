@@ -234,15 +234,30 @@ describe('Configuración del adelanto (/app/adelanto)', () => {
     expect(guardado.getAttribute('src')).toMatch(/^blob:qr-/);
   });
 
-  it('un QR de más de 1 MB o que no es imagen se rechaza sin llamar al servidor', async () => {
+  it('un QR de exactamente 5 MB se sube', async () => {
+    const recibido = servidorDelAdelanto({ activo: false, tieneQr: false });
+    vi.spyOn(URL, 'createObjectURL').mockImplementation(() => 'blob:qr');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    renderizar();
+    const usuario = userEvent.setup();
+    const formQr = await screen.findByRole('form', { name: 'QR de Yape o Plin' });
+    const justo = new File([new Uint8Array(5 * 1024 * 1024)], 'qr.png', { type: 'image/png' });
+    await usuario.upload(within(formQr).getByLabelText('Imagen del QR'), justo);
+    await usuario.click(within(formQr).getByRole('button', { name: 'Subir QR' }));
+    expect(await screen.findByText('QR guardado')).toBeInTheDocument();
+    expect(recibido.qrs).toHaveLength(1);
+    expect(within(formQr).queryByText('La imagen pesa más de 5 MB.')).not.toBeInTheDocument();
+  });
+
+  it('un QR de más de 5 MB o que no es imagen se rechaza sin llamar al servidor', async () => {
     const recibido = servidorDelAdelanto({ activo: false, tieneQr: false });
     renderizar();
     const usuario = userEvent.setup({ applyAccept: false });
     const formQr = await screen.findByRole('form', { name: 'QR de Yape o Plin' });
-    const grande = new File([new Uint8Array(1024 * 1024 + 1)], 'qr.png', { type: 'image/png' });
+    const grande = new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'qr.png', { type: 'image/png' });
     await usuario.upload(within(formQr).getByLabelText('Imagen del QR'), grande);
     await usuario.click(within(formQr).getByRole('button', { name: 'Subir QR' }));
-    expect(await within(formQr).findByText('La imagen pesa más de 1 MB.')).toBeInTheDocument();
+    expect(await within(formQr).findByText('La imagen pesa más de 5 MB.')).toBeInTheDocument();
 
     const pdf = new File([new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d])], 'qr.pdf', {
       type: 'application/pdf',

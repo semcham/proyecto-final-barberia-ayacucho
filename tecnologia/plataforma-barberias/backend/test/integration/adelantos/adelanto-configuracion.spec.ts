@@ -24,7 +24,7 @@ import { cerrarPools, poolDe } from '../../helpers/test-db';
 // solo para las reservas nuevas. Con la suscripción vencida no se cambia nada.
 
 const DIA_MS = 24 * 60 * 60 * 1000;
-const UN_MB = 1024 * 1024;
+const CINCO_MB = 5 * 1024 * 1024;
 
 describe('Configuración del adelanto (T012, US1)', () => {
   let prueba: AppDePrueba;
@@ -110,9 +110,21 @@ describe('Configuración del adelanto (T012, US1)', () => {
       expect(await filaConfiguracion(b.tenantId)).toBeUndefined();
     });
 
-    it('un QR de más de 1 MB → 413, sin guardar nada', async () => {
+    it('un QR de exactamente 5 MB se acepta y se guarda entero (la base lo admite, migración 0038)', async () => {
       const b = await barberiaEnPrueba();
-      await subirQr(prueba, b.token, png(UN_MB)).expect(413);
+      // png(n) agrega 16 bytes de cabecera: este archivo pesa exactamente 5 MB.
+      const qr = png(CINCO_MB - 16);
+      expect(qr.length).toBe(CINCO_MB);
+      await subirQr(prueba, b.token, qr).expect(200);
+      const [archivo] = await archivosDeAdelanto(b.tenantId);
+      expect(archivo).toMatchObject({ kind: 'QR', size_bytes: CINCO_MB });
+      const r = await verQr(prueba, b.token).expect(200);
+      expect((r.body as Buffer).equals(qr)).toBe(true);
+    });
+
+    it('un QR de más de 5 MB → 413, sin guardar nada', async () => {
+      const b = await barberiaEnPrueba();
+      await subirQr(prueba, b.token, png(CINCO_MB)).expect(413);
       expect(await archivosDeAdelanto(b.tenantId)).toEqual([]);
     });
 
