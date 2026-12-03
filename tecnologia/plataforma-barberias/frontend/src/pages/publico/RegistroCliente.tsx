@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import { useForm, useWatch } from 'react-hook-form';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { z } from 'zod';
+import { correoValido, z } from '../../validacion';
 import { ApiError, llamarApi } from '../../api/client';
 import type { components } from '../../api/schema-002';
 import { useSesion } from '../../auth/SesionProvider';
@@ -25,7 +25,7 @@ const esquema = z.object({
     .trim()
     .min(2, 'Ingresa tu nombre (al menos 2 caracteres).')
     .max(120, 'El nombre no puede pasar de 120 caracteres.'),
-  correo: z.string().trim().max(254).email('Ingresa un correo válido.'),
+  correo: z.string().trim().max(254).pipe(correoValido('Ingresa un correo válido.')),
   telefono: reglaTelefono,
   contrasena: z
     .string()

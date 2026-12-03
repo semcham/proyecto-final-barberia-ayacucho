@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useParams } from 'react-router-dom';
-import { z } from 'zod';
+import { z } from '../../validacion';
 import { type AdelantoDeCita, apiAdelanto, clavesAdelanto } from '../../api/adelanto';
 import { clavesConsulta } from '../../api/claves';
 import { ApiError, llamarApi } from '../../api/client';

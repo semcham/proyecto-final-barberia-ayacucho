@@ -3,7 +3,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { z } from 'zod';
+import { z } from '../../validacion';
 import { ApiError } from '../../api/client';
 import { mensajeDeErrorDeCuenta, restablecerContrasena } from '../../api/cuenta';
 import { Icono } from '../../components/Icono';

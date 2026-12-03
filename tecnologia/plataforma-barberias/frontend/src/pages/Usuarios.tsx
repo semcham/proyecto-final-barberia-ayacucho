@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { z } from 'zod';
+import { correoValido, z } from '../validacion';
 import { ApiError, llamarApi } from '../api/client';
 import type { components } from '../api/schema';
 import { useSesion } from '../auth/SesionProvider';
@@ -52,7 +52,7 @@ const TONO_ESTADO: Record<Usuario['estado'], TonoEtiqueta> = {
 
 const esquemaNuevo = z.object({
   nombre: z.string().trim().min(2, 'Ingresa el nombre (al menos 2 caracteres).').max(120),
-  correo: z.string().trim().max(254).email('Ingresa un correo válido.'),
+  correo: z.string().trim().max(254).pipe(correoValido('Ingresa un correo válido.')),
 });
 type FormularioNuevo = z.infer<typeof esquemaNuevo>;
 

@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { z } from 'zod';
+import { z } from '../../validacion';
 import { ApiError } from '../../api/client';
 import { apiBarberiasPlataforma, type BarberiaPlataforma } from '../../api/plataforma';
 import { EncabezadoPagina } from '../../components/app/EncabezadoPagina';

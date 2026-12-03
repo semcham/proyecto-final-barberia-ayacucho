@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link } from 'react-router-dom';
-import { z } from 'zod';
+import { minutosDelCampo, z } from '../../validacion';
 import { clavesConsulta } from '../../api/claves';
 import { llamarApi } from '../../api/client';
 import type { components } from '../../api/schema-002';
@@ -36,9 +36,7 @@ const esquema = z.object({
     .string()
     .trim()
     .regex(/^[0-9]{1,5}(\.[0-9]{1,2})?$/, 'Ingresa el precio en soles, por ejemplo 25 o 25.50.'),
-  duracion: z.coerce
-    .number({ invalid_type_error: 'Ingresa los minutos.' })
-    .int('Ingresa minutos enteros.')
+  duracion: minutosDelCampo('Ingresa los minutos.', 'Ingresa minutos enteros.')
     .min(5, 'Entre 5 y 480 minutos.')
     .max(480, 'Entre 5 y 480 minutos.')
     .refine((v) => v % 5 === 0, 'Usa múltiplos de 5 minutos.'),

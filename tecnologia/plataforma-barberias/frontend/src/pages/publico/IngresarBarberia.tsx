@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { z } from 'zod';
+import { z } from '../../validacion';
 import { ApiError } from '../../api/client';
 import { type DatosUnion, useSesion } from '../../auth/SesionProvider';
 import { Icono } from '../../components/Icono';

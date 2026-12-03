@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { z } from 'zod';
+import { z } from '../validacion';
 import { ApiError, llamarApi } from '../api/client';
 import { Alerta } from '../components/ui/Alerta';
 import { Boton, clasesBoton } from '../components/ui/Boton';

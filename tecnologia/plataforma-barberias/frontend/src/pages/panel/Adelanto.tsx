@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
-import { z } from 'zod';
+import { z } from '../../validacion';
 import {
   apiAdelanto,
   type CambiarConfiguracionAdelanto,
@@ -50,7 +50,7 @@ const esquema = z
   })
   .superRefine((f, ctx) => {
     const problema = (path: keyof typeof f, message: string) =>
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: [path], message });
+      ctx.addIssue({ code: 'custom', path: [path], message });
     if (f.activo && f.tipo === '') problema('tipo', 'Elige el tipo de adelanto.');
     if (f.tipo === 'FIJO' && (f.activo || f.monto.trim() !== '')) {
       const centimos = aCentimos(f.monto);

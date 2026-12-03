@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { Link, useLocation } from 'react-router-dom';
-import { z } from 'zod';
+import { z } from '../../validacion';
 import { mensajeDeErrorDeCuenta, pedirRecuperacion } from '../../api/cuenta';
 import { Icono } from '../../components/Icono';
 import { MarcoAcceso } from '../../components/MarcoAcceso';

@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { z } from 'zod';
+import { casillaMarcada, correoValido, z } from '../../validacion';
 import { llamarApi } from '../../api/client';
 import type { components } from '../../api/schema-002';
 import { EncabezadoPagina } from '../../components/app/EncabezadoPagina';
@@ -25,12 +25,10 @@ const esquema = z.object({
     .string()
     .trim()
     .refine(
-      (v) => v === '' || z.string().email().safeParse(v).success,
+      (v) => v === '' || correoValido('').safeParse(v).success,
       'Ingresa un correo válido o déjalo vacío.',
     ),
-  consentimiento: z.literal(true, {
-    errorMap: () => ({ message: 'Confirma que la persona aceptó el tratamiento de sus datos.' }),
-  }),
+  consentimiento: casillaMarcada('Confirma que la persona aceptó el tratamiento de sus datos.'),
 });
 type Formulario = z.infer<typeof esquema>;
 

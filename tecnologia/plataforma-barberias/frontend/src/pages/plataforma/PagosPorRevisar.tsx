@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
-import { z } from 'zod';
+import { z } from '../../validacion';
 import { ApiError } from '../../api/client';
 import { apiPagosPorRevisar, type PagoPorRevisar } from '../../api/plataforma';
 import { EncabezadoPagina } from '../../components/app/EncabezadoPagina';

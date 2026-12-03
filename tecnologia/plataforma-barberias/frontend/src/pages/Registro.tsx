@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import { useForm, useWatch } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
-import { z } from 'zod';
+import { casillaMarcada, correoValido, z } from '../validacion';
 import { ApiError, llamarApi } from '../api/client';
 import { useSesion } from '../auth/SesionProvider';
 import type { components } from '../api/schema';
@@ -37,15 +37,13 @@ const esquema = z.object({
     .trim()
     .min(2, 'Ingresa tu nombre (al menos 2 caracteres).')
     .max(120, 'El nombre no puede pasar de 120 caracteres.'),
-  correo: z.string().trim().max(254).email('Ingresa un correo válido.'),
+  correo: z.string().trim().max(254).pipe(correoValido('Ingresa un correo válido.')),
   contrasena: z
     .string()
     .min(10, 'La contraseña debe tener al menos 10 caracteres.')
     .max(128, 'La contraseña no puede pasar de 128 caracteres.'),
-  aceptaTerminos: z.literal(true, { errorMap: () => ({ message: 'Debes aceptar los términos de uso.' }) }),
-  aceptaPolitica: z.literal(true, {
-    errorMap: () => ({ message: 'Debes aceptar la política de tratamiento de datos.' }),
-  }),
+  aceptaTerminos: casillaMarcada('Debes aceptar los términos de uso.'),
+  aceptaPolitica: casillaMarcada('Debes aceptar la política de tratamiento de datos.'),
 });
 
 type Formulario = z.infer<typeof esquema>;

@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link } from 'react-router-dom';
-import { z } from 'zod';
+import { z } from '../../validacion';
 import { clavesConsulta } from '../../api/claves';
 import { ApiError, llamarApi } from '../../api/client';
 import type { components as c001 } from '../../api/schema';
@@ -36,8 +36,9 @@ const esquema = z.object({
     .min(2, 'Ingresa el nombre (al menos 2 caracteres).')
     .max(80, 'Máximo 80 caracteres.'),
   // Con una sola casilla, react-hook-form puede entregar el valor suelto (o false): se normaliza a lista.
-  servicioIds: z.preprocess(
-    (valor) => (Array.isArray(valor) ? valor : typeof valor === 'string' ? [valor] : []),
+  // El tipo de entrada es string[], como en zod 3 (en zod 4 sería `unknown` por omisión).
+  servicioIds: z.preprocess<string[], z.ZodArray<z.ZodString>, string[]>(
+    (valor: unknown) => (Array.isArray(valor) ? valor : typeof valor === 'string' ? [valor] : []),
     z.array(z.string()),
   ),
   usuarioId: z.string(),

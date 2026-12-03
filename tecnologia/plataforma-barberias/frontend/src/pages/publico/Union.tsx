@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { type FieldError, type UseFormRegisterReturn, useForm } from 'react-hook-form';
-import { z } from 'zod';
+import { casillaMarcada, z } from '../../validacion';
 import { ApiError } from '../../api/client';
 import type { DatosUnion } from '../../auth/SesionProvider';
 import { EnlaceLegal } from '../../components/EnlaceLegal';
@@ -20,9 +20,7 @@ export const reglaTelefono = z
   .trim()
   .regex(/^\+?[0-9 ]{6,20}$/, 'Ingresa un teléfono válido (de 6 a 20 dígitos).');
 
-export const reglaAceptaPolitica = z.literal(true, {
-  errorMap: () => ({ message: 'Debes aceptar la política de tratamiento de datos.' }),
-});
+export const reglaAceptaPolitica = casillaMarcada('Debes aceptar la política de tratamiento de datos.');
 
 /** Mensaje para un error de la API; sin respuesta del servidor, el de conexión. */
 export function mensajeDeError(error: unknown): string {

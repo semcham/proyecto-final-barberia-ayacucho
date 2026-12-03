@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
-import { z } from 'zod';
+import { minutosDelCampo, z } from '../../validacion';
 import { clavesConsulta } from '../../api/claves';
 import { ApiError, llamarApi } from '../../api/client';
 import type { components } from '../../api/schema-002';
@@ -39,9 +39,7 @@ const esquema = z.object({
       'Ingresa un teléfono válido (de 6 a 20 dígitos).',
     ),
   descripcion: opcional(500, 'La descripción no puede pasar de 500 caracteres.'),
-  antelacion: z.coerce
-    .number({ invalid_type_error: 'Ingresa los minutos.' })
-    .int('Ingresa minutos enteros.')
+  antelacion: minutosDelCampo('Ingresa los minutos.', 'Ingresa minutos enteros.')
     .min(0, 'Entre 0 y 4320 minutos (3 días).')
     .max(4320, 'Entre 0 y 4320 minutos (3 días).'),
 });
