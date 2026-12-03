@@ -36,6 +36,7 @@ import * as m0034 from './0034_vistas_de_conteo';
 import * as m0035 from './0035_intentos_con_hash';
 import * as m0036 from './0036_acceso_verificado';
 import * as m0037 from './0037_carga_lote';
+import * as m0038 from './0038_qr_adelanto_5mb';
 
 // Registro explícito de migraciones, en orden. Cada historia agrega aquí las suyas.
 // (Un proveedor estático evita depender de importaciones dinámicas de archivos .ts.)
@@ -84,6 +85,8 @@ const MIGRACIONES: Record<string, Migration> = {
   '0036_acceso_verificado': m0036,
   // 011 (T012): cargas en lote del catálogo (idempotencia de la carga de servicios y barberos).
   '0037_carga_lote': m0037,
+  // 008 (cambio del 2026-12-02): el QR del adelanto admite hasta 5 MB, como la captura.
+  '0038_qr_adelanto_5mb': m0038,
 };
 
 /** Nombre de la última migración que conoce el código (GET /salud/listo, 006). */
