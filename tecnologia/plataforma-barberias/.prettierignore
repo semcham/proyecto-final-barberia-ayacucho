@@ -5,6 +5,8 @@ evidencia/*
 !evidencia/scripts/
 node_modules/
 dist/
+# 009 (US2): el lock de e2e/ lo escribe npm.
+e2e/package-lock.json
 publicacion/secretos/
 # backend/ y frontend/ tienen su propio .prettierignore y su propio paso en la CI.
 backend/

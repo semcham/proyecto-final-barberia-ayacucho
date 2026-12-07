@@ -119,14 +119,18 @@ function MenuCuenta() {
 
   return (
     <Menu>
+      {/* El nombre accesible va en texto (sr-only), no en aria-label: así incluye lo que se ve (WCAG 2.5.3, axe
+          label-content-name-mismatch). El nombre visible se oculta en el celular, por eso se repite en sr-only. */}
       <MenuDisparador
         className={clasesBoton({ variante: 'fantasma', tamano: 'sm', className: estilos.disparador })}
-        aria-label={`Tu cuenta: ${usuario?.nombre ?? ''}`}
       >
         <span className={estilos.avatar} aria-hidden="true">
           {iniciales(usuario?.nombre ?? '')}
         </span>
-        <span className={estilos.disparadorNombre}>{usuario?.nombre}</span>
+        <span className="sr-only">{`Tu cuenta: ${usuario?.nombre ?? ''}`}</span>
+        <span className={estilos.disparadorNombre} aria-hidden="true">
+          {usuario?.nombre}
+        </span>
         <Icono nombre="chevronAbajo" tamano={14} />
       </MenuDisparador>
       <MenuContenido>

@@ -349,6 +349,28 @@ describe('Reserva (/b/:slug/reservar)', () => {
     expect(rutaActual()).toBe(`/b/${SLUG}/ingresar`);
   });
 
+  // 009, T066: axe marcó label-content-name-mismatch (serious) en esta pantalla: el aria-label de los días y del menú
+  // de la cuenta no incluía el texto visible ("Hoy", "Mañana", las iniciales). El nombre ahora va en texto.
+  it('los días y el menú de la cuenta tienen un nombre accesible que incluye lo que se ve, sin aria-label', async () => {
+    conSesionYCatalogo();
+    servidor.use(http.get(`/api/v1/publico/${SLUG}/horarios`, () => HttpResponse.json({ horas: [] })));
+    renderizar(`/b/${SLUG}/reservar?servicio=${SERVICIO}&barbero=${BARBERO}`);
+
+    const grupo = await screen.findByRole('group', { name: 'Día' });
+    const dias = within(grupo).getAllByRole('button');
+    for (const dia of dias) expect(dia).not.toHaveAttribute('aria-label');
+    expect(dias[0]).toHaveAccessibleName(/^Hoy, \S+, \d{1,2} de \S+(, cerrado)?$/);
+    expect(dias[1]).toHaveAccessibleName(/^Mañana, \S+, \d{1,2} de \S+(, cerrado)?$/);
+    // El catálogo solo atiende los martes: los demás días se anuncian cerrados y quedan deshabilitados.
+    const cerrados = dias.filter((d) => d.hasAttribute('disabled'));
+    expect(cerrados.length).toBeGreaterThan(0);
+    for (const dia of cerrados) expect(dia).toHaveAccessibleName(/, cerrado$/);
+    for (const dia of dias.slice(2)) expect(dia).toHaveAccessibleName(/^\S+, \d{1,2} de \S+(, cerrado)?$/);
+
+    const cuenta = screen.getByRole('button', { name: 'Tu cuenta: Luis Huamán' });
+    expect(cuenta).not.toHaveAttribute('aria-label');
+  });
+
   it('la confirmación muestra todos los datos de la selección en la hora de la barbería', async () => {
     conSesionYCatalogo();
     renderizar(`/b/${SLUG}/reservar?${SELECCION}`);

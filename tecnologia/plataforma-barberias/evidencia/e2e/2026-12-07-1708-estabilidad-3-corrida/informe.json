@@ -1,0 +1,48 @@
+{
+  "sello": "2026-12-07-1708-estabilidad-3",
+  "herramienta": {
+    "nombre": "playwright",
+    "version": "1.65.1"
+  },
+  "inicio": "2026-12-07T22:15:34.987Z",
+  "resumen": {
+    "total": 5,
+    "pasaron": 5,
+    "fallaron": 0,
+    "omitidas": 0,
+    "duracionMs": 110996.146
+  },
+  "erroresGlobales": [],
+  "pruebas": [
+    {
+      "titulo": "el propietario ve las citas del día de su barbería y ninguna de la otra",
+      "archivo": "recorridos/agenda-propietario.spec.ts",
+      "estado": "passed",
+      "duracionMs": 8909
+    },
+    {
+      "titulo": "el asistente con el proveedor falso responde con los servicios del catálogo",
+      "archivo": "recorridos/asistente-falso.spec.ts",
+      "estado": "passed",
+      "duracionMs": 20390
+    },
+    {
+      "titulo": "el propietario paga con la pasarela simulada y la suscripción queda pagada con el período nuevo",
+      "archivo": "recorridos/pago-suscripcion.spec.ts",
+      "estado": "passed",
+      "duracionMs": 11646
+    },
+    {
+      "titulo": "una barbería se registra, el propietario ve su panel y un barbero activa su cuenta con el enlace",
+      "archivo": "recorridos/registro-activacion.spec.ts",
+      "estado": "passed",
+      "duracionMs": 21655
+    },
+    {
+      "titulo": "un cliente se registra, reserva, ve su cita, la cancela y el horario queda libre",
+      "archivo": "recorridos/reserva-cancelacion.spec.ts",
+      "estado": "passed",
+      "duracionMs": 42034
+    }
+  ]
+}

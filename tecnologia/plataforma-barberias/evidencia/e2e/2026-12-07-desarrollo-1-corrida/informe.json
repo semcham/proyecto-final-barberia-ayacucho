@@ -1,0 +1,50 @@
+{
+  "sello": "2026-12-07-desarrollo-1",
+  "herramienta": {
+    "nombre": "playwright",
+    "version": "1.65.1"
+  },
+  "inicio": "2026-12-07T21:54:50.878Z",
+  "resumen": {
+    "total": 5,
+    "pasaron": 3,
+    "fallaron": 2,
+    "omitidas": 0,
+    "duracionMs": 260571.962
+  },
+  "erroresGlobales": [],
+  "pruebas": [
+    {
+      "titulo": "el propietario ve las citas del día de su barbería y ninguna de la otra",
+      "archivo": "recorridos/agenda-propietario.spec.ts",
+      "estado": "passed",
+      "duracionMs": 34675
+    },
+    {
+      "titulo": "el asistente con el proveedor falso responde con los servicios del catálogo",
+      "archivo": "recorridos/asistente-falso.spec.ts",
+      "estado": "passed",
+      "duracionMs": 34829
+    },
+    {
+      "titulo": "el propietario paga con la pasarela simulada y la suscripción queda activa con el período nuevo",
+      "archivo": "recorridos/pago-suscripcion.spec.ts",
+      "estado": "failed",
+      "duracionMs": 54823,
+      "error": "Error: expect(locator).toBeVisible() failed\n\nLocator: getByText('Activa', { exact: true })\nExpected: visible\nTimeout: 20000ms\nError: element(s) not found\n\nCall log:\n  - Expect \"toBeVisible\" getByText('Activa', { exact: true }) with timeout 20000ms\n  - waiting for getByText('Activa', { exact: true })\n"
+    },
+    {
+      "titulo": "una barbería se registra, el propietario ve su panel y un barbero activa su cuenta con el enlace",
+      "archivo": "recorridos/registro-activacion.spec.ts",
+      "estado": "passed",
+      "duracionMs": 46849
+    },
+    {
+      "titulo": "un cliente se registra, reserva, ve su cita, la cancela y el horario queda libre",
+      "archivo": "recorridos/reserva-cancelacion.spec.ts",
+      "estado": "failed",
+      "duracionMs": 59228,
+      "error": "Error: ningún día de los próximos tiene horas libres\n\nexpect(received).toBeLessThan(expected)\n\nExpected: < 0\nReceived:   0"
+    }
+  ]
+}

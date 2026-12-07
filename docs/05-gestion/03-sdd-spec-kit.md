@@ -57,9 +57,10 @@ specs/
   006-escalado-cache-balanceo/        implementada
   007-indicadores-datos-personales/   implementada (sin las partes que su especificación deja como no construidas)
   008-adelanto-reserva-qr/            implementada (verificación manual del pago)
-  009-evidencia-calidad/              parcial: fases 0 y 1 (arranque y semilla) y 2 (carga con k6, medida);
-                                      E2E, axe, Lighthouse, cobertura, base de datos con volumen y
-                                      publicación planificados para después del despliegue
+  009-evidencia-calidad/              parcial: fases 0 y 1 (arranque y semilla), 2 (carga con k6, medida)
+                                      y 3 (E2E con Playwright, axe y Lighthouse, en local); cobertura,
+                                      base de datos con volumen y publicación planificados para después
+                                      del despliegue
   010-acceso-verificado/              implementada
   011-carga-masiva-catalogo/          implementada
 docs/                                 análisis, arquitectura, diseño, C4, gestión (ADR en 07-decisiones)

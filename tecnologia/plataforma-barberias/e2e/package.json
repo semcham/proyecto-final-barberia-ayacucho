@@ -1,0 +1,22 @@
+{
+  "name": "plataforma-barberias-e2e",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Recorridos de extremo a extremo, accesibilidad y rendimiento de la interfaz (009, US2). Se ejecuta en la imagen oficial de Playwright.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "scripts": {
+    "test": "node correr.mjs",
+    "calidad-web": "node calidad-web/ejecutar.mjs",
+    "informe-filtrado": "node informe-filtrado.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.0",
+    "@playwright/test": "1.65.1",
+    "@types/node": "22.20.5",
+    "lighthouse": "13.6.0",
+    "playwright-core": "1.65.1",
+    "typescript": "5.9.3"
+  }
+}

@@ -433,7 +433,7 @@ la evaluación de estabilidad (5 corridas locales y 3 en el CI). De Playwright s
 
 **Depende de:** US3. T063 depende de T004.
 
-- [ ] T049 [US2] Crear el paquete `e2e/`:
+- [X] T049 [US2] Crear el paquete `e2e/`:
   - `package.json`, con `@playwright/test`, `@axe-core/playwright` y `lighthouse` en versiones exactas con al menos
     dos semanas de antigüedad, y la misma versión de Playwright que la imagen;
   - `package-lock.json` (`npm install` en la imagen de Playwright);
@@ -445,15 +445,15 @@ la evaluación de estabilidad (5 corridas locales y 3 en el CI). De Playwright s
     - `outputDir` y el informe HTML en `/evidencia/e2e/no-versionado/<fecha>/`;
     - el informe JSON crudo también en `no-versionado/`, para que `informe-filtrado.mjs` genere el versionado
       (análisis A6).
-- [ ] T050 [US2] En `.gitignore`, agregar `evidencia/**/no-versionado/`. Comprobar con `git check-ignore` que una
+- [X] T050 [US2] En `.gitignore`, agregar `evidencia/**/no-versionado/`. Comprobar con `git check-ignore` que una
       traza de ejemplo queda ignorada.
-- [ ] T051 [US2] En `docker-compose.yml`, agregar el servicio `e2e`:
+- [X] T051 [US2] En `docker-compose.yml`, agregar el servicio `e2e`:
   - perfil `e2e`, imagen `mcr.microsoft.com/playwright:v<misma versión>-noble`, red `plataforma`;
   - monta `./e2e`, `./semilla:ro` y `./evidencia`;
   - volumen `e2e-node-modules`;
   - variables de las URL de la API, del buzón y del frontend;
   - **sin** `env_file`.
-- [ ] T052 [P] [US2] Crear `e2e/informe-filtrado.mjs` y `e2e/test/informe-filtrado.test.mjs` (`node --test`).
+- [X] T052 [P] [US2] Crear `e2e/informe-filtrado.mjs` y `e2e/test/informe-filtrado.test.mjs` (`node --test`).
   - A partir del JSON crudo, el versionado conserva solo el título, el archivo, el estado, la duración y el mensaje de
     error.
   - Enmascara los JWT, `Bearer …`, `otpauth://…` y los correos.
@@ -462,26 +462,26 @@ la evaluación de estabilidad (5 corridas locales y 3 en el CI). De Playwright s
 
 ### Recorridos (cada uno es su propia prueba; FR-013)
 
-- [ ] T053 [P] [US2] Crear `e2e/recorridos/registro-activacion.spec.ts`:
+- [X] T053 [P] [US2] Crear `e2e/recorridos/registro-activacion.spec.ts`:
   1. registra una barbería `e2e-<sufijo>`;
   2. lee el enlace en Mailpit;
   3. activa la cuenta;
   4. comprueba que el propietario ve su panel (US2-1).
-- [ ] T054 [P] [US2] Crear `e2e/recorridos/reserva-cancelacion.spec.ts`:
+- [X] T054 [P] [US2] Crear `e2e/recorridos/reserva-cancelacion.spec.ts`:
   1. un cliente `e2e-<sufijo>@ejemplo.test` se registra en `/b/barberia-demo-centro`;
   2. reserva y ve la cita en "Mis citas";
   3. cancela, y el horario vuelve a estar libre (US2-2).
-- [ ] T055 [P] [US2] Crear `e2e/recorridos/agenda-propietario.spec.ts`: con la cuenta local de la barbería A, ve
+- [X] T055 [P] [US2] Crear `e2e/recorridos/agenda-propietario.spec.ts`: con la cuenta local de la barbería A, ve
       sus citas del día, y una cita conocida de B no aparece (US2-3).
-- [ ] T056 [P] [US2] Crear `e2e/recorridos/asistente-falso.spec.ts`: un cliente pregunta por los servicios y la
+- [X] T056 [P] [US2] Crear `e2e/recorridos/asistente-falso.spec.ts`: un cliente pregunta por los servicios y la
       respuesta lista los del catálogo. Primero comprueba `IA_PROVEEDOR=falso` en la réplica con `printenv` (US2-4,
       FR-002).
-- [ ] T057 [P] [US2] Crear `e2e/recorridos/pago-suscripcion.spec.ts`: el propietario de `e2e-<sufijo>` paga en la
+- [X] T057 [P] [US2] Crear `e2e/recorridos/pago-suscripcion.spec.ts`: el propietario de `e2e-<sufijo>` paga en la
       pasarela simulada, el simulador aprueba, y la suscripción queda activa con el período nuevo (US2-5).
 
 ### Accesibilidad y rendimiento (FR-016)
 
-- [ ] T058 [P] [US2] Crear `e2e/calidad-web/axe.spec.ts`:
+- [X] T058 [P] [US2] Crear `e2e/calidad-web/axe.spec.ts`:
   - las 4 pantallas (catálogo público, reserva, panel del propietario y panel de la plataforma), a 360 × 800 y a
     1 366 × 768;
   - etiquetas `wcag2a`, `wcag2aa`, `wcag21a` y `wcag21aa`;
@@ -490,7 +490,7 @@ la evaluación de estabilidad (5 corridas locales y 3 en el CI). De Playwright s
   - Para el panel de la plataforma, crea un administrador con `npm run plataforma:crear-admin --
 --contrasena-desde-entorno` (en la réplica, con `docker compose exec`) y calcula el TOTP desde la URI impresa. La
     URI solo vive en memoria: nunca se registra, nunca se adjunta y nunca se guarda.
-- [ ] T059 [P] [US2] Crear `e2e/calidad-web/lighthouse.mjs`:
+- [X] T059 [P] [US2] Crear `e2e/calidad-web/lighthouse.mjs`:
   - Playwright lanza Chromium con `--remote-debugging-port`, inicia la sesión donde haga falta y ejecuta Lighthouse
     (solo `performance`) con `disableStorageReset`;
   - configuración móvil (`screenEmulation` a 360 px, con limitación simulada) y `desktop`;
@@ -500,22 +500,22 @@ la evaluación de estabilidad (5 corridas locales y 3 en el CI). De Playwright s
   - objetivo: `http://nginx:8080` si responde (existe a partir de la fase 4); si no, `vite preview`, levantado con
     `docker compose exec frontend sh -c "npm run build && npx vite preview --host --port 4173"` (el proxy de `/api`
     de `preview` toma el de `server`). **Nunca** el servidor de desarrollo. Lo registra en `entorno.json`.
-- [ ] T060 [US2] Crear `e2e/calidad-web/resumen.mjs`: genera un `resumen.md` con los incumplimientos de axe por
+- [X] T060 [US2] Crear `e2e/calidad-web/resumen.mjs`: genera un `resumen.md` con los incumplimientos de axe por
       gravedad y las puntuaciones de Lighthouse **tal como salieron**. Agregar el script `calidad-web` al
       `package.json` de `e2e/`.
-- [ ] T061 [US2] Crear `e2e/estabilidad.sh` y `e2e/estabilidad.ps1` (argumento N):
+- [X] T061 [US2] Crear `e2e/estabilidad.sh` y `e2e/estabilidad.ps1` (argumento N):
   - primero, el guardián del proyecto (código 6);
   - ejecutan N corridas seguidas y guardan cada una con su JSON filtrado;
   - escriben `evidencia/e2e/<fecha>-evaluacion.md` con las pasadas, las fallas y su motivo.
 
 ### CI y evaluación
 
-- [ ] T062 [US2] Ampliar el trabajo `herramientas` de la CI (análisis A2 y M9):
+- [X] T062 [US2] Ampliar el trabajo `herramientas` de la CI (análisis A2 y M9):
   - `node --test e2e/test/`;
   - `e2e` en Prettier y ESLint;
   - un paso con `working-directory: tecnologia/plataforma-barberias/e2e`, `npm ci` y `npm audit --audit-level=high`;
   - `tsc --noEmit` del paquete `e2e`.
-- [ ] T063 [US2] Tras T004 (aclaración aprobada), agregar a `.github/workflows/plataforma-barberias.yml` el trabajo
+- [X] T063 [US2] Tras T004 (aclaración aprobada), agregar a `.github/workflows/plataforma-barberias.yml` el trabajo
       `e2e`, **solo con `workflow_dispatch`**, que hace lo siguiente:
   1. `preparar-entorno.sh` crea `.env` en el runner;
   2. `docker compose up -d`, con espera de `/salud/listo`;
@@ -527,22 +527,22 @@ la evaluación de estabilidad (5 corridas locales y 3 en el CI). De Playwright s
 
   Sin secretos. Si T001 no se aprueba, esta tarea no se hace y se documenta en T068.
 
-- [ ] T064 [US2] Ejecutar los 5 recorridos en la copia de verificación hasta que pasen. Corregir solo los recorridos
+- [X] T064 [US2] Ejecutar los 5 recorridos en la copia de verificación hasta que pasen. Corregir solo los recorridos
       o los datos de prueba, **nunca** el comportamiento de la aplicación.
-- [ ] T065 [US2] Ejecutar `e2e/estabilidad.sh 5` en la copia de verificación y guardar las 5 corridas y la
+- [X] T065 [US2] Ejecutar `e2e/estabilidad.sh 5` en la copia de verificación y guardar las 5 corridas y la
       evaluación.
-- [ ] T066 [US2] Ejecutar `calidad-web` (objetivo `vite preview`) y guardar los 16 informes.
+- [X] T066 [US2] Ejecutar `calidad-web` (objetivo `vite preview`) y guardar los 16 informes.
   - Si hay incumplimientos `serious` o `critical`, corregir en `frontend/src` **solo** marcado accesible (etiquetas,
     contraste, roles, nombres), sin cambiar el comportamiento, con la prueba de Vitest que corresponda. Después,
     medir otra vez y guardar las dos corridas.
   - Lo que no se corrija queda en `resumen.md` con su motivo (SC-004).
 - [ ] T067 [US2] **Del responsable:** lanzar a mano 3 veces el trabajo `e2e` en GitHub Actions y anotar los enlaces
       y el resultado de cada corrida en `evidencia/e2e/<fecha>-evaluacion.md`.
-- [ ] T068 [US2] Escribir la decisión en `evidencia/e2e/<fecha>-evaluacion.md` y en `docs/05-gestion/04-pruebas.md`:
+- [X] T068 [US2] Escribir la decisión en `evidencia/e2e/<fecha>-evaluacion.md` y en `docs/05-gestion/04-pruebas.md`:
   - si las 5 corridas locales y las 3 del CI pasaron, preparar el cambio (en un commit aparte del responsable) que
     agrega `push` a los disparadores del trabajo `e2e`;
   - si no, explicar el motivo, y los recorridos quedan como comando manual (FR-015).
-- [ ] T069 [US2] Actualizar **en este commit**:
+- [X] T069 [US2] Actualizar **en este commit**:
   - `docs/05-gestion/04-pruebas.md`: PR23, PR29 y PR30, estabilidad, comandos y qué se versiona;
   - `docs/01-analisis-de-sistema/08-escenarios-atributos-calidad.md`: AC05 y AC06, con sus enlaces y el objetivo
     medido (`vite preview`);
@@ -557,6 +557,14 @@ la evaluación de estabilidad (5 corridas locales y 3 en el CI). De Playwright s
   - si se tocó `frontend/src`: `npm run lint`, `npm run build` y `npm test` del frontend en verde;
   - Prettier y ESLint en verde;
   - CI en verde tras el push.
+
+  > 2026-12-07: hecho en local lo que no depende del push: 5 de 5 recorridos en 5 corridas seguidas; 16 informes
+  > (axe y Lighthouse, segunda corrida `2026-12-07-1750`; la primera, `2026-12-07-1730`, con 12); `git status` no
+  > muestra `no-versionado/`; `revisar-secretos` sin hallazgos; frontend `lint`, `build` y 424 de 424 pruebas en verde;
+  > `node --test` 75 de 75, Prettier y ESLint en verde; `tsc --noEmit` y `npm audit --audit-level=high` del paquete
+  > `e2e` en verde; `validar-compose` y `docker compose --profile e2e config -q` con código 0. Falta la CI tras el
+  > push (del responsable).
+
 - [ ] T071 [US2] **Del responsable:** commit y push de la fase 3: `feat(009): recorridos E2E con Playwright,
 accesibilidad y rendimiento de la interfaz (fase 3, US2)`.
 

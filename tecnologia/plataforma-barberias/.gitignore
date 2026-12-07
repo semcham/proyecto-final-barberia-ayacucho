@@ -11,6 +11,10 @@ coverage/
 *.log
 *.tsbuildinfo
 
+# 009 (US2; research R01, análisis A6): trazas, capturas, videos, informe HTML y JSON crudo de Playwright. Guardan
+# cabeceras, cuerpos y cookies: nunca se versionan. De Playwright solo se versiona el JSON filtrado.
+evidencia/**/no-versionado/
+
 # Sistema y editores
 .DS_Store
 Thumbs.db

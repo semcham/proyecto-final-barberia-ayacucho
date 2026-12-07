@@ -381,6 +381,36 @@ services:
       - ./evidencia/carga:/evidencia/carga
     networks: [plataforma]
 
+  # 009 (US2, criterios 6 y 8; research R05): Playwright, axe y Lighthouse en la imagen oficial de Playwright (trae el
+  # Chromium de su versión exacta; no se descargan navegadores en el equipo), como un cliente más de la red. Perfil
+  # `e2e`: no arranca con `docker compose up`. Con la demo levantada y la semilla cargada:
+  #   docker compose --profile e2e run --rm -e E2E_IA_PROVEEDOR=<printenv IA_PROVEEDOR de backend-1> e2e
+  # (los 5 recorridos y el informe filtrado; e2e/estabilidad.sh lo hace N veces) y e2e/calidad-web.sh (axe y
+  # Lighthouse). Dentro, el navegador ve el frontend en http://localhost:5173 por un puente TCP (e2e/apoyo/puentes.mjs).
+  # Las dependencias se instalan con `npm ci` en su propio volumen. Sin env_file: no recibe ninguna variable del .env.
+  e2e:
+    image: mcr.microsoft.com/playwright:v1.65.1-noble
+    profiles: [e2e]
+    working_dir: /e2e
+    entrypoint: ["sh", "-c", "npm ci --no-audit --no-fund --loglevel=error && exec \"$$@\"", "--"]
+    command: ["node", "correr.mjs"]
+    environment:
+      E2E_API: http://nginx/api/v1
+      E2E_BUZON: http://${IP_MAILPIT:-172.28.0.15}:8025
+      E2E_FRONTEND: frontend
+      E2E_PASARELA: ${IP_SIMULADOR:-172.28.0.14}
+      E2E_IA_PROVEEDOR: ${E2E_IA_PROVEEDOR:-}
+      E2E_SELLO: ${E2E_SELLO:-}
+      E2E_EVIDENCIA: /evidencia/e2e
+    volumes:
+      - ./e2e:/e2e
+      - e2e-node-modules:/e2e/node_modules
+      - ./semilla:/semilla:ro
+      - ./evidencia:/evidencia
+    # Chromium usa memoria compartida: con los 64 MB por defecto de /dev/shm se cae en páginas grandes.
+    shm_size: 1gb
+    networks: [plataforma]
+
 networks:
   plataforma:
     ipam:
@@ -393,3 +423,5 @@ volumes:
   # Build del backend que copia preparar-backend; las réplicas lo leen de aquí (no de la carpeta del equipo).
   backend-dist:
   frontend-node-modules:
+  # 009 (US2): dependencias del paquete e2e/ (npm ci en la imagen de Playwright).
+  e2e-node-modules:

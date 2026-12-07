@@ -9,6 +9,8 @@ on:
     paths: ["tecnologia/plataforma-barberias/**", "specs/**", ".github/workflows/plataforma-barberias.yml"]
   pull_request:
     paths: ["tecnologia/plataforma-barberias/**", "specs/**", ".github/workflows/plataforma-barberias.yml"]
+  # 009 (US2, FR-015; T063): para lanzar a mano el trabajo `e2e` (las 3 corridas de la evaluación de estabilidad).
+  workflow_dispatch:
 
 jobs:
   backend:
@@ -76,11 +78,65 @@ jobs:
         with:
           node-version: 22
       # Desde Node 22, `node --test` recibe patrones de archivos, no carpetas.
-      - run: node --test "scripts/test/*.test.mjs" "semilla/test/*.test.mjs" "evidencia/scripts/test/*.test.mjs" "carga/test/*.test.mjs"
-      - run: npx --yes prettier@3.9.10 --check scripts semilla evidencia/scripts carga herramientas.eslint.config.mjs
-      - run: npx --yes eslint@9.39.5 -c herramientas.eslint.config.mjs scripts semilla evidencia/scripts carga herramientas.eslint.config.mjs
+      - run: node --test "scripts/test/*.test.mjs" "semilla/test/*.test.mjs" "evidencia/scripts/test/*.test.mjs" "carga/test/*.test.mjs" "e2e/test/*.test.mjs"
+      - run: npx --yes prettier@3.9.10 --check scripts semilla evidencia/scripts carga e2e herramientas.eslint.config.mjs
+      - run: npx --yes eslint@9.39.5 -c herramientas.eslint.config.mjs scripts semilla evidencia/scripts carga e2e herramientas.eslint.config.mjs
       - run: node evidencia/scripts/revisar-secretos.mjs
       # docker-compose.yml: sin claves duplicadas (p. ej., un servicio definido dos veces) y válido para Compose.
       # El .env del runner sale de .env.example (valores solo de desarrollo; ningún secreto) y se descarta con el runner.
       - run: node scripts/validar-compose.mjs docker-compose.yml
-      - run: cp .env.example .env && docker compose config -q && docker compose --profile herramientas config -q && docker compose --profile carga config -q
+      - run: cp .env.example .env && docker compose config -q && docker compose --profile herramientas config -q && docker compose --profile carga config -q && docker compose --profile e2e config -q
+      # 009 (US2, T062): el paquete e2e/ (solo dependencias de prueba): instalación limpia, auditoría desde nivel alto y
+      # tipos de TypeScript. No ejecuta navegadores: los recorridos van en el trabajo manual `e2e`.
+      - name: Paquete e2e (npm ci, npm audit y tsc)
+        working-directory: tecnologia/plataforma-barberias/e2e
+        run: npm ci && npm audit --audit-level=high && npm run typecheck
+
+  # 009 (US2, FR-015; T063): los 5 recorridos E2E contra Compose en el runner, SOLO a mano (workflow_dispatch), para la
+  # evaluación de estabilidad (3 corridas). Solo si las 5 corridas locales y las 3 de aquí pasan, se agregará a los
+  # `push` en un commit aparte. Cabe en "probar" (principio XII, aclaración 1.7.2): sin secretos (el .env lo genera
+  # preparar-entorno en el runner), base de datos efímera del runner y sin desplegar nada. Solo se sube como artefacto
+  # el informe JSON filtrado; las trazas y los videos se descartan con el runner.
+  e2e:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: tecnologia/plataforma-barberias
+    env:
+      COMPOSE_PROJECT_NAME: barberias-ci
+      E2E_SELLO: ci-${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: bash scripts/preparar-entorno.sh
+      - run: docker compose up -d --wait
+      - name: Espera del frontend (servidor de Vite)
+        run: |
+          for _ in $(seq 1 120); do
+            docker compose exec -T frontend node -e "fetch('http://127.0.0.1:5173/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" && exit 0
+            sleep 5
+          done
+          exit 1
+      - run: docker compose --profile herramientas run --rm -T semilla
+      - name: Recorridos (Playwright)
+        run: |
+          E2E_IA_PROVEEDOR="$(docker compose exec -T backend-1 printenv IA_PROVEEDOR | tr -d '\r')"
+          export E2E_IA_PROVEEDOR
+          docker compose --profile e2e run --rm -T e2e npx playwright test --project=recorridos
+      - name: Informe filtrado
+        if: always()
+        run: docker compose --profile e2e run --rm -T e2e node informe-filtrado.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-informe-filtrado-${{ github.run_id }}
+          path: tecnologia/plataforma-barberias/evidencia/e2e/ci-${{ github.run_id }}-corrida/informe.json
+          if-no-files-found: error
+      # Base efímera del runner: se descarta con sus volúmenes.
+      - name: Bajar Compose
+        if: always()
+        run: docker compose --profile e2e --profile herramientas down -v

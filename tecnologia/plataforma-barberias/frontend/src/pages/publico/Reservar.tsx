@@ -468,15 +468,25 @@ function PasoHora({
               className={estilos.dia}
               aria-pressed={d.fecha === fecha}
               disabled={!d.abierto}
-              aria-label={`${fechaDeBarberia(`${d.fecha}T12:00:00Z`, zona)}${d.abierto ? '' : ', cerrado'}`}
               onClick={() => {
                 setElegida(null);
                 alCambiarFecha(d.fecha);
               }}
             >
-              <span className={estilos.diaNombre}>{d.etiqueta ?? d.diaCorto}</span>
-              <span className={estilos.diaNumero}>{d.numero}</span>
-              <span className={estilos.diaMes}>{d.abierto ? d.mes : 'Cerrado'}</span>
+              {/* Nombre accesible en texto (sr-only) y no en aria-label, con "Hoy" o "Mañana" si se ven: así incluye
+                  lo visible (WCAG 2.5.3, axe label-content-name-mismatch). Lo visible abreviado queda aria-hidden. */}
+              <span className="sr-only">
+                {`${d.etiqueta ? `${d.etiqueta}, ` : ''}${fechaDeBarberia(`${d.fecha}T12:00:00Z`, zona)}${d.abierto ? '' : ', cerrado'}`}
+              </span>
+              <span className={estilos.diaNombre} aria-hidden="true">
+                {d.etiqueta ?? d.diaCorto}
+              </span>
+              <span className={estilos.diaNumero} aria-hidden="true">
+                {d.numero}
+              </span>
+              <span className={estilos.diaMes} aria-hidden="true">
+                {d.abierto ? d.mes : 'Cerrado'}
+              </span>
             </button>
           ))}
         </div>

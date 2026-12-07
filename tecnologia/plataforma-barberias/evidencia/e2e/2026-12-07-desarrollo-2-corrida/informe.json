@@ -1,0 +1,49 @@
+{
+  "sello": "2026-12-07-desarrollo-2",
+  "herramienta": {
+    "nombre": "playwright",
+    "version": "1.65.1"
+  },
+  "inicio": "2026-12-07T22:01:18.259Z",
+  "resumen": {
+    "total": 5,
+    "pasaron": 4,
+    "fallaron": 1,
+    "omitidas": 0,
+    "duracionMs": 136891.824
+  },
+  "erroresGlobales": [],
+  "pruebas": [
+    {
+      "titulo": "el propietario ve las citas del día de su barbería y ninguna de la otra",
+      "archivo": "recorridos/agenda-propietario.spec.ts",
+      "estado": "passed",
+      "duracionMs": 14309
+    },
+    {
+      "titulo": "el asistente con el proveedor falso responde con los servicios del catálogo",
+      "archivo": "recorridos/asistente-falso.spec.ts",
+      "estado": "passed",
+      "duracionMs": 40450
+    },
+    {
+      "titulo": "el propietario paga con la pasarela simulada y la suscripción queda activa con el período nuevo",
+      "archivo": "recorridos/pago-suscripcion.spec.ts",
+      "estado": "passed",
+      "duracionMs": 16333
+    },
+    {
+      "titulo": "una barbería se registra, el propietario ve su panel y un barbero activa su cuenta con el enlace",
+      "archivo": "recorridos/registro-activacion.spec.ts",
+      "estado": "passed",
+      "duracionMs": 30940
+    },
+    {
+      "titulo": "un cliente se registra, reserva, ve su cita, la cancela y el horario queda libre",
+      "archivo": "recorridos/reserva-cancelacion.spec.ts",
+      "estado": "failed",
+      "duracionMs": 22196,
+      "error": "TypeError: expect(received).toHaveLength(expected)\n\nMatcher error: received value must have a length property whose value must be a number\n\nReceived has value: undefined"
+    }
+  ]
+}

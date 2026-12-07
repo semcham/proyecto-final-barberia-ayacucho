@@ -4,9 +4,9 @@
 
 **Created**: 2026-11-18
 
-**Status**: Parcial: fases 0 y 1 construidas (2026-11-19) y fase 2, carga con k6, construida y medida (2026-12-07).
-Las fases 3 a 8 no están construidas: se harán después del despliegue (ver [Desviaciones](#desviaciones)). Cierre
-reducido de la documentación: 2026-12-07.
+**Status**: Parcial: fases 0 y 1 construidas (2026-11-19); fase 2, carga con k6, construida y medida, y fase 3, E2E
+con Playwright, axe y Lighthouse, construida y ejecutada en local (2026-12-07). Las fases 4 a 8 no están construidas:
+se harán después del despliegue (ver [Desviaciones](#desviaciones)). Cierre reducido de la documentación: 2026-12-07.
 
 **Input**: User description: "Funcionalidad 009 "Evidencia de calidad y despliegue". Debe poder cortarse por historia. Fecha de entrega: finales de noviembre. US1 (P1) pruebas de carga con k6 (imagen oficial de Docker) sobre el Compose con 2 réplicas: catálogo público, horarios libres y reserva (EQ-01, EQ-02, PR02), con umbrales y resultados guardados; registrar el cambio respecto a 006. US2 (P1) pruebas End to End con Playwright contra el Compose (4 a 5 flujos), evaluar si pueden correr en el CI, y comprobaciones de accesibilidad (axe) y rendimiento (Lighthouse) de las pantallas principales a 360 px y en escritorio, con informes guardados. US3 (P1) arranque reproducible: script que genere las claves y sales de desarrollo sin tocar un .env existente, comandos para bash y PowerShell y una semilla versionada sin datos reales. US4 (P2) frontend de producción en Compose con cabeceras de caché y medición de PR02 y PR03. US5 (P2) escalabilidad de base de datos con evidencia: EXPLAIN, pool, mayor volumen, simulacro de respaldo y restauración (PR22) y lo no construido. US6 (P2) cobertura, insignia de CI y endurecer las pruebas de tiempo frágiles sin quitar aserciones de comportamiento. US7 (P3) subdominio, CDN y CD reales si son viables; si no, documentar el porqué. Condiciones: no cambiar el comportamiento de lo construido, proveedor de IA falso, secretos fuera del repositorio, no leer el .env del responsable, no inventar resultados."
 
@@ -562,11 +562,53 @@ desde el subdominio de otra no ve datos de esta última.
 Aquí se registra cada recorte aplicado, con la fecha y el motivo. Cada desviación también va en la fila de 009 de
 `docs/trazabilidad.md`.
 
+### 2026-12-07 (después del cierre reducido): la fase 3 deja de estar aplazada
+
+**Decisión del responsable.** La fase 3 (US2: recorridos E2E con Playwright, accesibilidad con axe y rendimiento de la
+interfaz con Lighthouse) se construye y se ejecuta ahora, en local, en la copia aislada `barberias-verificacion`
+(subred 172.29.0.0/24, proveedor de IA falso). Las fases 4 a 8 siguen aplazadas hasta después del despliegue.
+
+- **Construido:** el paquete `e2e/` (Playwright 1.65.1, `@axe-core/playwright` 4.14.0, Lighthouse 13.6.0; 5
+  recorridos, `calidad-web/`, `informe-filtrado.mjs`, `evaluacion.mjs`, `estabilidad` y `calidad-web` en bash y
+  PowerShell, 16 pruebas de Node), el servicio `e2e` de Compose (imagen `mcr.microsoft.com/playwright:v1.65.1-noble`,
+  perfil `e2e`, sin `env_file`), `evidencia/**/no-versionado/` en `.gitignore`, el trabajo `herramientas` ampliado y
+  el trabajo `e2e` de la CI solo con `workflow_dispatch`, sin secretos.
+- **Recorridos (PR23):** 5 corridas seguidas, **5 de 5 recorridos en cada una**
+  ([evaluación](../../tecnologia/plataforma-barberias/evidencia/e2e/2026-12-07-1708-evaluacion.md)). Las 3 corridas
+  en la CI las lanza el responsable (T067); hasta entonces los recorridos quedan como comando manual y el trabajo `e2e`
+  no se agrega a los `push` (FR-015).
+- **Accesibilidad (axe, PR29) y rendimiento (Lighthouse, PR30)**, 4 pantallas a 360 px y en escritorio, con `vite
+  preview`, dos corridas guardadas tal como salieron. axe: la primera halló 1 incumplimiento `serious` en la reserva
+  (`label-content-name-mismatch`), corregido solo en el marcado (`Reservar.tsx`, `DisenoCliente.tsx`, con su prueba de
+  Vitest); la segunda, 0 incumplimientos en los 8 informes
+  ([resumen](../../tecnologia/plataforma-barberias/evidencia/accesibilidad/2026-12-07-1750/resumen.md)). Lighthouse en
+  celular **no cumple** la meta de 90 en 3 de 4 pantallas (2.ª corrida: catálogo 53, reserva 67, panel 74; plataforma
+  90); en escritorio, 92 a 99
+  ([resumen](../../tecnologia/plataforma-barberias/evidencia/rendimiento-web/2026-12-07-1750-vite-preview/resumen.md)).
+  Detalle en `docs/05-gestion/04-pruebas.md` §2.9.
+- **Pendiente del responsable:** las 3 corridas del trabajo `e2e` en la CI (T067), la CI en verde tras el push y el
+  commit de la fase (T071).
+- **Cambios frente a lo planificado, sin tocar el comportamiento de la aplicación:**
+  - US2-1: el propietario que se registra recibe la sesión al instante (no hay correo de activación del propietario;
+    010 solo verifica el correo del cliente). El recorrido registra la barbería, crea un barbero, activa su cuenta con
+    el enlace que muestra el panel y comprueba que el propietario lo ve activo.
+  - US2-5: pagar durante la prueba gratuita no deja la suscripción en ACTIVE de inmediato: la aplicación (003)
+    programa el período pagado para cuando termina la prueba. El recorrido comprueba el pago aprobado, el próximo
+    período con el plan elegido desde el fin de la prueba y la cobertura extendida.
+  - El navegador ve la demo en `http://localhost:5173` por puentes TCP dentro del contenedor (`e2e/apoyo/puentes.mjs`),
+    no en `http://frontend:5173`: Vite rechaza ese nombre de host y la cookie de renovación es `Secure`, que Chromium
+    solo guarda en `localhost`.
+  - El administrador de la plataforma para axe se crea con `docker compose run --rm --no-deps preparar-backend npm run
+    plataforma:crear-admin -- --contrasena-desde-entorno`, no con `exec` en la réplica: la imagen de las réplicas no
+    trae ese script. La URI `otpauth://` solo vive en memoria.
+  - `vite preview` se construye con `vite build` solo (sin `tsc --noEmit`, que no cabe en los 512 MiB del contenedor
+    `frontend`).
+
 ### 2026-12-07 (después del cierre reducido): la fase 2 deja de estar aplazada
 
 **Decisión del responsable.** La fase 2 (US1, carga con k6) se construye y se mide ahora, en local, en la copia
 aislada `barberias-verificacion`. Las fases 3 a 8 siguen aplazadas hasta después del despliegue, como dice la
-desviación de abajo.
+desviación de abajo (la fase 3, ya no: ver arriba).
 
 - **Construido:** `carga/` (escenarios `catalogo`, `horarios` y `reserva`, `lib/`, `medir.sh` y
   `medir.ps1`), el servicio `k6` de Compose (`grafana/k6:2.4.0`, perfil `carga`), `evidencia/scripts/registrar-entorno`,
@@ -583,7 +625,7 @@ desviación de abajo.
   `docs/05-gestion/04-pruebas.md` §2.9).
 - **Pendiente:** la CI en verde tras el push y su duración (T027), y el commit de la fase (T048), del responsable.
 
-### 2026-12-07: cierre reducido, fases 2 a 8 aplazadas hasta después del despliegue (la fase 2, ya no: ver arriba)
+### 2026-12-07: cierre reducido, fases 2 a 8 aplazadas hasta después del despliegue (las fases 2 y 3, ya no: ver arriba)
 
 **Decisión del responsable.** La funcionalidad se cierra solo con lo construido. Las fases 2 a 8 no se construyen
 ahora: se construirán o se medirán cuando la plataforma esté desplegada y lista. Medir antes, sobre el Compose local,
@@ -603,7 +645,7 @@ daría cifras de un entorno que no es el de uso.
 
 | Fase | Historia | Qué queda sin hacer                                                                                                                        | Criterio  |
 | ---- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------ | --------- |
-| 3    | US2      | Recorridos E2E con Playwright, accesibilidad con axe y rendimiento con Lighthouse, automatizados                                           | 6, 8 y 12 |
+| 3    | US2      | Recorridos E2E con Playwright, accesibilidad con axe y rendimiento con Lighthouse, automatizados (**construida después**, ver arriba)      | 6, 8 y 12 |
 | 4    | US4      | Interfaz de producción servida por Nginx y PR03 (agregar una instancia, medido)                                                            | 8         |
 | 5    | US6      | Cobertura (`jest --coverage` y Vitest), insignia de la CI y tratamiento de las pruebas frágiles                                            | 12 y 6    |
 | 6    | US5      | Base de datos con volumen, planes con índices, cálculo del pool y simulacro de respaldo y restauración con `pg_dump` y `pg_restore` (PR22) | 9         |
@@ -612,5 +654,5 @@ daría cifras de un entorno que no es el de uso.
 
 **Desviación sobre el plan.** El plan declaraba US1 y US2 como **no recortables** (P1). Esta decisión también las
 aplazaba: es una desviación explícita del responsable, no un recorte por líneas de corte. US1 (fase 2) se construyó
-después, el mismo día (ver arriba); US2 sigue aplazada. Tampoco se ejecutó la fase 9
+después, el mismo día, y US2 (fase 3) también (ver arriba). Tampoco se ejecutó la fase 9
 completa: no hay corrida final de totales (T165) ni CI verificada tras el cierre (T168).

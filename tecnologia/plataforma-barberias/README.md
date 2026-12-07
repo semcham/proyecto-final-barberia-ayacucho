@@ -20,8 +20,9 @@ funcionalidades:
   deja como no construido está en su sección.
 - [009 · Evidencia de calidad y despliegue](../../specs/009-evidencia-calidad/spec.md), **parcial**: fases 0 y 1
   construidas (arranque reproducible y semilla, US3) y fase 2 (carga con k6, US1), medida en local el 2026-12-07 sin
-  cumplir EQ-01 ni EQ-02 ([pruebas §2.9](../../docs/05-gestion/04-pruebas.md)); E2E con Playwright, axe y Lighthouse
-  automatizados, cobertura, base de datos con volumen y publicación, **planificados para después del despliegue**
+  cumplir EQ-01 ni EQ-02 ([pruebas §2.9](../../docs/05-gestion/04-pruebas.md)), y fase 3 (E2E con Playwright, axe y
+  Lighthouse, US2), ejecutada en local el 2026-12-07: 5 de 5 recorridos en 5 corridas seguidas. Cobertura, base de
+  datos con volumen y publicación, **planificados para después del despliegue**
   ([desviaciones](../../specs/009-evidencia-calidad/spec.md#desviaciones)).
 
 Las guías completas (requisitos, escenarios manuales, criterios de cierre y registro de ejecuciones) están en
@@ -43,13 +44,14 @@ Las guías completas (requisitos, escenarios manuales, criterios de cierre y reg
 | `backend/simulador-whatsapp/` | Simulador de WhatsApp (servicio `whatsapp-simulado`, ADR-026); fuera del monolito                                                                                                                                                                               |
 | `frontend/`                   | Aplicación web en React 19 + Vite 6 con sistema de diseño propio y Radix UI (ADR-014, ADR-016)                                                                                                                                                                  |
 | `db/init/`                    | Roles de PostgreSQL que crea el contenedor de la base al iniciar por primera vez                                                                                                                                                                                |
-| `docker-compose.yml`          | Entorno de desarrollo escalado: `db`, `redis`, `preparar-backend`, `backend-1`, `backend-2`, `nginx`, `pasarela-simulada`, `mailpit`, `whatsapp-simulado` y `frontend`; con perfil: `semilla` y `k6`                                                            |
+| `docker-compose.yml`          | Entorno de desarrollo escalado: `db`, `redis`, `preparar-backend`, `backend-1`, `backend-2`, `nginx`, `pasarela-simulada`, `mailpit`, `whatsapp-simulado` y `frontend`; con perfil: `semilla`, `k6` y `e2e`                                                    |
 | `nginx/`                      | Configuración del balanceador local (`nginx.conf` y la plantilla del upstream, ADR-030)                                                                                                                                                                         |
 | `.env.example`                | Variables de entorno de desarrollo (`scripts/preparar-entorno` crea el `.env` a partir de él)                                                                                                                                                                   |
 | `scripts/`                    | 009: `preparar-entorno` (genera el `.env` de desarrollo, en bash y PowerShell) y el guardián de `COMPOSE_PROJECT_NAME` (`lib/proyecto`)                                                                                                                         |
 | `semilla/`                    | 009: semilla de demostración por la API pública (dos barberías inventadas), idempotente; ver su [README](semilla/README.md)                                                                                                                                     |
 | `carga/`                      | 009, fase 2: escenarios de k6 (`escenarios/`), su preparación, métricas y resumen (`lib/`) y `medir.sh` / `medir.ps1` (ADR-034)                                                                                                                                 |
-| `evidencia/`                  | Capturas de interfaz (`interfaz-cliente/`, `interfaz-carga-masiva/`), los scripts `revisar-secretos` y `registrar-entorno` de 009 y los resultados de carga con k6 (`carga/`, fase 2). Las demás evidencias de 009 llegarán con sus fases 3 a 8, no construidas |
+| `e2e/`                        | 009, fase 3: paquete propio de Playwright, axe y Lighthouse: 5 recorridos (`recorridos/`), calidad web (`calidad-web/`), informe filtrado, `estabilidad` y `calidad-web` en bash y PowerShell                                                                   |
+| `evidencia/`                  | Capturas de interfaz (`interfaz-cliente/`, `interfaz-carga-masiva/`), los scripts `revisar-secretos` y `registrar-entorno` de 009 los resultados de carga con k6 (`carga/`, fase 2) y, de la fase 3, los informes filtrados de E2E (`e2e/`), axe (`accesibilidad/`) y Lighthouse (`rendimiento-web/`); `no-versionado/` lo ignora git. Las demás evidencias de 009 llegarán con sus fases 4 a 8, no construidas |
 
 ## Ejecutar con Docker Compose
 
@@ -110,6 +112,41 @@ $env:COMPOSE_PROJECT_NAME = 'barberias-verificacion'
   `resumen.md` ("cumple" o "no cumple"). Cada escenario crea su propia barbería `carga-*` por la API.
 - El límite general de 300 solicitudes por minuto y por IP no cambia: con k6 como único origen, `reserva` (20 por
   segundo) recibe 429. Resultados del 2026-12-07 en [pruebas §2.9](../../docs/05-gestion/04-pruebas.md).
+
+**Recorridos E2E, accesibilidad y rendimiento de la interfaz (009, fase 3).** Playwright, axe y Lighthouse corren en
+la imagen oficial de Playwright (`mcr.microsoft.com/playwright:v1.65.1-noble`, servicio `e2e` con el perfil `e2e`),
+desde el paquete propio [`e2e/`](e2e/); no se descargan navegadores en el equipo. Necesitan la demo levantada, con la
+semilla cargada y el proveedor de IA falso, en una **copia de verificación** con su propio proyecto:
+
+```bash
+export COMPOSE_PROJECT_NAME=barberias-verificacion
+./e2e/estabilidad.sh 1        # los 5 recorridos una vez (5 para la evaluación de estabilidad)
+./e2e/calidad-web.sh          # axe y Lighthouse de las 4 pantallas, a 360 px y en escritorio
+```
+
+```powershell
+$env:COMPOSE_PROJECT_NAME = 'barberias-verificacion'
+.\e2e\estabilidad.ps1 1
+.\e2e\calidad-web.ps1
+```
+
+- `estabilidad` comprueba `/salud/listo`, lee `IA_PROVEEDOR` de `backend-1` con `printenv` (el recorrido del
+  asistente exige `falso`) y ejecuta N veces `docker compose --profile e2e run --rm e2e`. Cada corrida deja
+  `evidencia/e2e/<sello>-corrida/informe.json` (el informe **filtrado**: título, archivo, estado, duración y error,
+  con tokens y correos enmascarados) y `entorno.json`; al final, `evidencia/e2e/<fecha>-evaluacion.md`.
+- Las trazas, capturas, videos, el informe HTML y el JSON crudo de Playwright quedan en `evidencia/e2e/no-versionado/`,
+  que **ignora git**: guardan cabeceras y cuerpos.
+- `calidad-web` construye la interfaz y levanta `vite preview` (puerto 4173) en el contenedor `frontend` si no
+  responde, crea un administrador de la plataforma para la corrida con `npm run plataforma:crear-admin --
+  --contrasena-desde-entorno` y pasa su URI `otpauth://` al contenedor por la entrada estándar: el código TOTP se
+  calcula en memoria y la URI nunca se imprime ni se guarda. Deja 8 informes de axe en
+  `evidencia/accesibilidad/<sello>/` y 8 de Lighthouse en `evidencia/rendimiento-web/<sello>-vite-preview/`, cada
+  carpeta con su `resumen.md` y su `entorno.json`. Nunca se mide el servidor de desarrollo.
+- Dentro del contenedor, el navegador ve la demo en `http://localhost:5173` (y `127.0.0.1:3100` para la pasarela) por
+  puentes TCP ([`e2e/apoyo/puentes.mjs`](e2e/apoyo/puentes.mjs)): la cookie de renovación es `Secure` y Chromium solo la
+  guarda en `localhost`, y Vite solo atiende `localhost` o una IP.
+- Sin el lanzador: `E2E_IA_PROVEEDOR=$(docker compose exec -T backend-1 printenv IA_PROVEEDOR) docker compose --profile
+e2e run --rm e2e`.
 
 | Servicio            | Puerto en el equipo | Memoria | Qué hace                                                                                                                          |
 | ------------------- | ------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------- |

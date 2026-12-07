@@ -1,0 +1,3 @@
+{
+    "label-content-name-mismatch@reserva":  "Corregido en frontend/src: los botones de día (pages/publico/Reservar.tsx) y el menú de la cuenta (components/app/DisenoCliente.tsx) llevan el nombre en texto sr-only en vez de aria-label, con lo visible incluido (Hoy, Mañana, el nombre). Prueba de Vitest en test/pages/cliente-reserva.spec.tsx. Medido otra vez en evidencia/accesibilidad/2026-12-07-1750/: 0 incumplimientos. En esta corrida faltan los 2 informes de axe y los 2 de Lighthouse de plataforma: el recorrido de ingreso falló por un selector del propio recorrido (getByLabel Correo coincidía también con el formulario), corregido antes de la segunda corrida."
+}
