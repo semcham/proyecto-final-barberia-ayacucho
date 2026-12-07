@@ -4,8 +4,9 @@
 
 **Created**: 2026-11-18
 
-**Status**: Parcial: fases 0 y 1 construidas (2026-11-19). Las fases 2 a 8 no están construidas: se harán después del
-despliegue (ver [Desviaciones](#desviaciones)). Cierre reducido de la documentación: 2026-12-07.
+**Status**: Parcial: fases 0 y 1 construidas (2026-11-19) y fase 2, carga con k6, construida y medida (2026-12-07).
+Las fases 3 a 8 no están construidas: se harán después del despliegue (ver [Desviaciones](#desviaciones)). Cierre
+reducido de la documentación: 2026-12-07.
 
 **Input**: User description: "Funcionalidad 009 "Evidencia de calidad y despliegue". Debe poder cortarse por historia. Fecha de entrega: finales de noviembre. US1 (P1) pruebas de carga con k6 (imagen oficial de Docker) sobre el Compose con 2 réplicas: catálogo público, horarios libres y reserva (EQ-01, EQ-02, PR02), con umbrales y resultados guardados; registrar el cambio respecto a 006. US2 (P1) pruebas End to End con Playwright contra el Compose (4 a 5 flujos), evaluar si pueden correr en el CI, y comprobaciones de accesibilidad (axe) y rendimiento (Lighthouse) de las pantallas principales a 360 px y en escritorio, con informes guardados. US3 (P1) arranque reproducible: script que genere las claves y sales de desarrollo sin tocar un .env existente, comandos para bash y PowerShell y una semilla versionada sin datos reales. US4 (P2) frontend de producción en Compose con cabeceras de caché y medición de PR02 y PR03. US5 (P2) escalabilidad de base de datos con evidencia: EXPLAIN, pool, mayor volumen, simulacro de respaldo y restauración (PR22) y lo no construido. US6 (P2) cobertura, insignia de CI y endurecer las pruebas de tiempo frágiles sin quitar aserciones de comportamiento. US7 (P3) subdominio, CDN y CD reales si son viables; si no, documentar el porqué. Condiciones: no cambiar el comportamiento de lo construido, proveedor de IA falso, secretos fuera del repositorio, no leer el .env del responsable, no inventar resultados."
 
@@ -561,7 +562,28 @@ desde el subdominio de otra no ve datos de esta última.
 Aquí se registra cada recorte aplicado, con la fecha y el motivo. Cada desviación también va en la fila de 009 de
 `docs/trazabilidad.md`.
 
-### 2026-12-07: cierre reducido, fases 2 a 8 aplazadas hasta después del despliegue
+### 2026-12-07 (después del cierre reducido): la fase 2 deja de estar aplazada
+
+**Decisión del responsable.** La fase 2 (US1, carga con k6) se construye y se mide ahora, en local, en la copia
+aislada `barberias-verificacion`. Las fases 3 a 8 siguen aplazadas hasta después del despliegue, como dice la
+desviación de abajo.
+
+- **Construido:** `carga/` (escenarios `catalogo`, `horarios` y `reserva`, `lib/`, `medir.sh` y
+  `medir.ps1`), el servicio `k6` de Compose (`grafana/k6:2.4.0`, perfil `carga`), `evidencia/scripts/registrar-entorno`,
+  sus pruebas de Node y el trabajo `herramientas` de la CI ampliado. ADR-034 aplicado en
+  `docs/01-analisis-de-sistema/07-decisiones-arquitectonicas.md`.
+- **Medido (una corrida por escenario, guardada tal como salió; ninguna se repitió):** las tres **no cumplen**.
+  `catalogo` p95 2 015 ms y `horarios` p95 7 530,4 ms frente a 800 ms, con 0 respuestas 5xx (EQ-01, PR01);
+  `reserva` p95 3 213,5 ms frente a 1 500 ms y error técnico 74,8 % frente a 1 % (EQ-02, PR02): 4 448 de 5 948
+  respuestas fueron 429 del límite general de 300 solicitudes por minuto y por IP, que no cambia
+  `PUBLICO_LIMITE_POR_MINUTO`. Resúmenes: [catalogo](../../tecnologia/plataforma-barberias/evidencia/carga/2026-12-07-1316-catalogo/resumen.md),
+  [horarios](../../tecnologia/plataforma-barberias/evidencia/carga/2026-12-07-1320-horarios/resumen.md) y [reserva](../../tecnologia/plataforma-barberias/evidencia/carga/2026-12-07-1323-reserva/resumen.md).
+- **Entorno:** el Compose local, no el despliegue: las cifras no son de producción (ADR-034, riesgos). La preparación
+  de `horarios` no es la de EQ-01 (sin las 60 citas del día medido; detalle en
+  `docs/05-gestion/04-pruebas.md` §2.9).
+- **Pendiente:** la CI en verde tras el push y su duración (T027), y el commit de la fase (T048), del responsable.
+
+### 2026-12-07: cierre reducido, fases 2 a 8 aplazadas hasta después del despliegue (la fase 2, ya no: ver arriba)
 
 **Decisión del responsable.** La funcionalidad se cierra solo con lo construido. Las fases 2 a 8 no se construyen
 ahora: se construirán o se medirán cuando la plataforma esté desplegada y lista. Medir antes, sobre el Compose local,
@@ -571,7 +593,7 @@ daría cifras de un entorno que no es el de uso.
 
 - **Fase 0 (gobierno, 2026-11-19):** aclaración PATCH 1.7.2 del principio XII y de "Restricciones", aplicada; ADR-034
   (k6 en contenedor) y ADR-035 (publicación de la demo) aprobados en sus
-  [borradores](borradores/), **sin aplicar**: no están registrados en `docs/01-analisis-de-sistema/07-decisiones-arquitectonicas.md`.
+  [borradores](borradores/). ADR-034 se aplicó después, en la fase 2; ADR-035 sigue **sin aplicar** (fase 7).
 - **Fase 1, US3 (arranque reproducible y semilla, 2026-11-19):** `preparar-entorno` en bash y PowerShell, guardián de
   `COMPOSE_PROJECT_NAME`, semilla idempotente por la API, `revisar-secretos`, `validar-compose` y el trabajo
   `herramientas` de la CI. Verificada con Docker real en una copia aislada (T025). Sin cumplir todavía: SC-001, el
@@ -581,7 +603,6 @@ daría cifras de un entorno que no es el de uso.
 
 | Fase | Historia | Qué queda sin hacer                                                                                                                        | Criterio  |
 | ---- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------ | --------- |
-| 2    | US1      | Carga con k6 (ADR-034): escenarios, umbrales de EQ-01 y EQ-02 y resultados en `evidencia/carga/`                                           | 13 y 8    |
 | 3    | US2      | Recorridos E2E con Playwright, accesibilidad con axe y rendimiento con Lighthouse, automatizados                                           | 6, 8 y 12 |
 | 4    | US4      | Interfaz de producción servida por Nginx y PR03 (agregar una instancia, medido)                                                            | 8         |
 | 5    | US6      | Cobertura (`jest --coverage` y Vitest), insignia de la CI y tratamiento de las pruebas frágiles                                            | 12 y 6    |
@@ -590,5 +611,6 @@ daría cifras de un entorno que no es el de uso.
 | 8    | US8      | Subdominio por barbería                                                                                                                    | 10        |
 
 **Desviación sobre el plan.** El plan declaraba US1 y US2 como **no recortables** (P1). Esta decisión también las
-aplaza: es una desviación explícita del responsable, no un recorte por líneas de corte. Tampoco se ejecutó la fase 9
+aplazaba: es una desviación explícita del responsable, no un recorte por líneas de corte. US1 (fase 2) se construyó
+después, el mismo día (ver arriba); US2 sigue aplazada. Tampoco se ejecutó la fase 9
 completa: no hay corrida final de totales (T165) ni CI verificada tras el cierre (T168).

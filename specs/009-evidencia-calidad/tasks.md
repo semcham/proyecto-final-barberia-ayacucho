@@ -318,14 +318,14 @@ guardados. La medición `reserva` es también PR02.
 
 ### Pruebas (primero)
 
-- [ ] T029 [P] [US1] Crear `carga/test/resumen.test.mjs` (`node --test`):
+- [x] T029 [P] [US1] Crear `carga/test/resumen.test.mjs` (`node --test`):
   - la función pura de `carga/lib/resumen.mjs`, aplicada a un `summary.json` de ejemplo, genera la tabla con la meta,
     la cifra y "cumple" o "no cumple";
   - un 409 se cuenta en `ocupado` y no en `error_tecnico`;
   - un 429 o un 5xx sí cuentan como error técnico;
   - el reparto por `instancia` suma el total;
   - un umbral incumplido produce "no cumple" y nunca se omite.
-- [ ] T030 [P] [US1] Crear `evidencia/scripts/test/entorno.test.mjs`:
+- [x] T030 [P] [US1] Crear `evidencia/scripts/test/entorno.test.mjs`:
   - `registrar-entorno` solo escribe variables de la lista blanca, y una variable sensible simulada
     (`JWT_PRIVATE_KEY`, `INTENTOS_SAL_IP`) no aparece en `entorno.json`;
   - sin `.git`, toma `EVIDENCIA_GIT_SHA`;
@@ -334,7 +334,7 @@ guardados. La medición `reserva` es también PR02.
 
 ### Implementación
 
-- [ ] T031 [US1] Crear `evidencia/scripts/registrar-entorno.mjs` y sus envoltorios `.sh` y `.ps1` (R01). Primero
+- [x] T031 [US1] Crear `evidencia/scripts/registrar-entorno.mjs` y sus envoltorios `.sh` y `.ps1` (R01). Primero
       ejecuta el guardián (T015). Registra:
   - fecha, SHA (git o `EVIDENCIA_GIT_SHA`) y si el árbol está sucio;
   - `proyecto`;
@@ -346,29 +346,29 @@ guardados. La medición `reserva` es también PR02.
 
   Nunca `docker compose config` ni el `.env`. Debe hacer pasar T030.
 
-- [ ] T032 [P] [US1] Crear `carga/lib/opciones.js` (análisis B2): con `K6_HUMO=1`, 1 VU durante 10 s en los tres
+- [x] T032 [P] [US1] Crear `carga/lib/opciones.js` (análisis B2): con `K6_HUMO=1`, 1 VU durante 10 s en los tres
       escenarios. Lee también `K6_API`, `K6_BUZON` y `K6_SLUG`. Ningún escenario define opciones de humo propias.
-- [ ] T033 [P] [US1] Crear `carga/lib/preparar.js` (k6). `setup()` crea por la API la barbería `carga-<sello>`:
+- [x] T033 [P] [US1] Crear `carga/lib/preparar.js` (k6). `setup()` crea por la API la barbería `carga-<sello>`:
       registro, activación leyendo Mailpit con `http.get`, inicio de sesión, servicios, barberos, horario amplio y
       suficientes clientes con su token para 6 000 reservas en horarios distintos. Si algo falla, aborta antes de medir.
-- [ ] T034 [P] [US1] Crear `carga/lib/metricas.js`:
+- [x] T034 [P] [US1] Crear `carga/lib/metricas.js`:
   - `error_tecnico` (Rate): 5xx, error de red, 429 o un estado no previsto;
   - `ocupado` (Counter): 409;
   - `por_instancia` (Counter con la etiqueta `instancia` de `X-Instancia`).
-- [ ] T035 [US1] Crear `carga/lib/resumen.mjs` (función pura, la que prueba T029) y `handleSummary`. Escriben
+- [x] T035 [US1] Crear `carga/lib/resumen.mjs` (función pura, la que prueba T029) y `handleSummary`. Escriben
       `crudo.json` y `resumen.md` en `/evidencia/carga/<fecha>-<escenario>/`, se cumplan o no los umbrales.
-- [ ] T036 [P] [US1] Crear `carga/escenarios/catalogo.js`: 50 VU durante 2 minutos, `GET` del catálogo público por
+- [x] T036 [P] [US1] Crear `carga/escenarios/catalogo.js`: 50 VU durante 2 minutos, `GET` del catálogo público por
       slug, umbrales `p(95)<800` y 5xx = 0 (EQ-01). Usa `carga/lib/opciones.js`.
-- [ ] T037 [P] [US1] Crear `carga/escenarios/horarios.js`: 50 VU durante 2 minutos, horarios libres de días
+- [x] T037 [P] [US1] Crear `carga/escenarios/horarios.js`: 50 VU durante 2 minutos, horarios libres de días
       distintos, umbrales `p(95)<800` y 5xx = 0 (EQ-01).
-- [ ] T038 [P] [US1] Crear `carga/escenarios/reserva.js`: `constant-arrival-rate` de 20 por segundo durante 5
+- [x] T038 [P] [US1] Crear `carga/escenarios/reserva.js`: `constant-arrival-rate` de 20 por segundo durante 5
       minutos, horarios distintos con `Idempotency-Key`, umbrales `p(95)<1500` y `error_tecnico<0.01` (EQ-02). Es también
       la medición de PR02 (FR-023).
-- [ ] T039 [US1] En `docker-compose.yml`, agregar el servicio `k6`:
+- [x] T039 [US1] En `docker-compose.yml`, agregar el servicio `k6`:
   - perfil `carga`, imagen `grafana/k6:<etiqueta exacta con al menos dos semanas de antigüedad>`, red `plataforma`;
   - monta `./carga:/carga:ro` y `./evidencia/carga:/evidencia/carga`;
   - **sin** `env_file`.
-- [ ] T040 [US1] Crear `carga/medir.sh` y `carga/medir.ps1`:
+- [x] T040 [US1] Crear `carga/medir.sh` y `carga/medir.ps1`:
   1. el guardián del proyecto (código 6);
   2. comprueban `/salud/listo`;
   3. recrean `backend-1` y `backend-2` con `PUBLICO_LIMITE_POR_MINUTO` de medición, por la variable del shell que
@@ -376,9 +376,9 @@ guardados. La medición `reserva` es también PR02.
   4. ejecutan `registrar-entorno`, k6 y el escenario;
   5. restauran el límite **siempre**, también si falla (`trap` y `finally`);
   6. propagan el código de k6.
-- [ ] T041 [US1] Ampliar el trabajo `herramientas` de la CI con `carga/test/` en `node --test`, y con `carga` en
+- [x] T041 [US1] Ampliar el trabajo `herramientas` de la CI con `carga/test/` en `node --test`, y con `carga` en
       Prettier y ESLint (globales de k6).
-- [ ] T042 [US1] **Comprobación antes de la primera medición** (análisis C1):
+- [x] T042 [US1] **Comprobación antes de la primera medición** (análisis C1):
   - en la copia de verificación, `COMPOSE_PROJECT_NAME= ./carga/medir.sh horarios` y
     `COMPOSE_PROJECT_NAME=plataforma-barberias ./carga/medir.sh horarios` terminan con el código 6 sin crear
     contenedores (`docker ps -a` sin cambios);
@@ -388,18 +388,19 @@ guardados. La medición `reserva` es también PR02.
 
   Si algo falla, no se mide.
 
-- [ ] T043 [US1] Prueba de humo en la copia de verificación: los tres escenarios con `K6_HUMO=1` terminan, escriben
+- [x] T043 [US1] Prueba de humo en la copia de verificación: los tres escenarios con `K6_HUMO=1` terminan, escriben
       sus tres archivos y crean solo barberías `carga-*`. Comprobar que el usuario de la imagen de k6 puede escribir en
       `evidencia/carga/`; si no, agregar `user:` al servicio y documentarlo (análisis B3).
-- [ ] T044 [US1] Medición real en la copia de verificación, con la semilla cargada, dos réplicas y ninguna otra
+- [x] T044 [US1] Medición real en la copia de verificación, con la semilla cargada, dos réplicas y ninguna otra
       suite ni medición en marcha: `catalogo`, `horarios` y `reserva`.
   - Guardar las tres carpetas en `evidencia/carga/` **tal como salgan**.
   - Si una no cumple, no se repite hasta que cumpla. Si se repite, se guardan todas las corridas.
   - Comprobar que después el límite volvió a 120 y que las citas de la prueba están solo en barberías `carga-*`
     (US1-5).
-- [ ] T045 [US1] Tras T002, aplicar ADR-034 en `docs/01-analisis-de-sistema/07-decisiones-arquitectonicas.md`: la
+- [x] T045 [US1] Tras T002, aplicar ADR-034 en `docs/01-analisis-de-sistema/07-decisiones-arquitectonicas.md`: la
       fila de la tabla resumen y la sección, con el texto aprobado. Comprobar que el número sigue libre.
-- [ ] T046 [US1] Actualizar **en este commit**:
+- [x] T046 [US1] Actualizar **en este commit** (2026-12-07; la duración de la CI quedó escrita como "pendiente (T027)",
+      porque T027 depende del push del responsable):
   - `docs/05-gestion/04-pruebas.md`: PR01 y PR02 con su cifra, su enlace y la comparabilidad con 006 (FR-012); la
     duración de la CI anotada en T027;
   - `docs/01-analisis-de-sistema/08-escenarios-atributos-calidad.md`: EQ-01 y EQ-02 medidos, con su enlace;
@@ -412,6 +413,12 @@ guardados. La medición `reserva` es también PR02.
   - cada cifra citada en `docs/` enlaza su carpeta de `evidencia/carga/` (SC-002);
   - `revisar-secretos`, Prettier y ESLint en verde;
   - CI en verde tras el push.
+
+  > 2026-12-07: hecho en local lo que no depende del push: `node --test` 59 de 59, los 26 enlaces a
+  > `evidencia/carga/` de los archivos cambiados se resuelven, `revisar-secretos`, Prettier y ESLint en verde,
+  > `validar-compose` y `docker compose --profile carga config -q` (en la copia) con código 0. Falta la CI tras el
+  > push del responsable: por eso queda sin marcar.
+
 - [ ] T048 [US1] **Del responsable:** commit y push de la fase 2: `feat(009): pruebas de carga con k6 en contenedor
 y resultados medidos (fase 2, US1)`.
 
@@ -1164,7 +1171,8 @@ Nginx sin depender del host para el aislamiento (fase 8, US8)`.
 ## Fase 9: Cierre (solo estados y totales)
 
 > **Cierre reducido (2026-12-07), sin marcar estas tareas como hechas.** Por decisión del responsable, las fases 2 a 8 no
-> se construyen ahora (ver [Desviaciones](spec.md#desviaciones)). Se hizo solo la parte documental de T166 y T167:
+> se construían entonces (la fase 2 se construyó después, el mismo día, por otra decisión del responsable; las fases 3 a
+> 8 siguen sin construir) (ver [Desviaciones](spec.md#desviaciones)). Se hizo solo la parte documental de T166 y T167:
 > estados en `spec.md`, la tabla de [contracts/evidencia.md](contracts/evidencia.md) §2, la trazabilidad, los documentos
 > de gestión, los de atributos y escenarios de calidad y los dos README, con la revisión de que nada se presente como
 > construido, medido o desplegado y de que los enlaces de los archivos cambiados se resuelvan. **No se hizo:** T165

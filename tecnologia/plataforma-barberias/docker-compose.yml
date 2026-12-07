@@ -363,6 +363,24 @@ services:
         limits:
           memory: 128M
 
+  # 009 (US1, criterio 13; research R02, ADR-034): k6 en su imagen oficial, como un cliente más de la red, contra la
+  # API a través del balanceador. Perfil `carga`: no arranca con `docker compose up`. Se usa con carga/medir.sh o
+  # carga/medir.ps1 (suben el límite público solo durante la medición y lo restauran siempre). Etiqueta exacta, con más
+  # de dos semanas de antigüedad al fijarla. Sin env_file: no recibe ninguna variable del .env.
+  k6:
+    image: grafana/k6:2.4.0
+    profiles: [carga]
+    environment:
+      K6_API: http://nginx/api/v1
+      K6_BUZON: http://${IP_MAILPIT:-172.28.0.15}:8025
+      K6_HUMO: ${K6_HUMO:-}
+      K6_SLUG: ${K6_SLUG:-}
+      K6_CARPETA: ${K6_CARPETA:-}
+    volumes:
+      - ./carga:/carga:ro
+      - ./evidencia/carga:/evidencia/carga
+    networks: [plataforma]
+
 networks:
   plataforma:
     ipam:

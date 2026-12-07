@@ -49,6 +49,7 @@ flowchart TB
 Leyenda: azul grisáceo = sistema propio; azul claro = datos; naranja = sistema externo. Los proveedores de IA, correo y WhatsApp (en local: el proveedor de IA falso u OpenRouter en desarrollo, 005; Mailpit y el WhatsApp simulado, 004) se omiten para que el diagrama se lea de un vistazo; están en el [C4 nivel 1](../04-modelo-c4/Nivel1-DiagramadeContextodelSistema.md).
 
 Evidencia: decisión [ADR-006](../01-analisis-de-sistema/07-decisiones-arquitectonicas.md#adr-006-balanceador-de-carga-y-escalado-horizontal) (Propuesto); equivalencias local ↔ nube en [ADR-030](../01-analisis-de-sistema/07-decisiones-arquitectonicas.md#adr-030-balanceo-local-con-nginx-como-representación-de-adr-006). No hay código de despliegue en la nube.
+
 ## 2. Implementación inicial frente a arquitectura objetivo
 
 | Elemento               | Implementación inicial (MVP)                                                                          | Arquitectura objetivo                                                            |
@@ -118,6 +119,7 @@ Leyenda: azul grisáceo = sistema propio; azul = datos; naranja = sistema extern
 - **Salud pasiva de Nginx:** `max_fails=3 fail_timeout=10s`, conexión de 1 s; reintenta en la otra réplica solo GET y HEAD.
 
 Evidencia: `docker-compose.yml`, `nginx/templates/default.conf.template`, `frontend/vite.config.ts` (proxy `/api` → `nginx:80`), `backend/simulador-pagos/servidor.ts`; pruebas `backend/test/integration/escalado/balanceador.spec.ts`, `salud-listo.spec.ts` y `redis-caido.spec.ts`.
+
 | Local                     | Nube (equivalente)                                                                      |
 | ------------------------- | --------------------------------------------------------------------------------------- |
 | Nginx                     | Application Load Balancer, con comprobación activa de salud sobre `/api/v1/salud/listo` |
@@ -129,6 +131,7 @@ Evidencia: `docker-compose.yml`, `nginx/templates/default.conf.template`, `front
 - **Lo que demuestra** (registro en el [quickstart de 006](../../specs/006-escalado-cache-balanceo/quickstart.md) §6): la caída de una réplica con tráfico sin errores, el 503 `SERVICIO_NO_DISPONIBLE` sin réplicas, la caída y la lentitud de Redis sin errores (PR05), 200 reservas simultáneas por Nginx con una sola cita (PR16) y el p95 de horarios libres de 273–288 ms con dos réplicas y caché (PR01).
 - **Lo que no es:** alta disponibilidad (FR-028). Nginx, PostgreSQL y Redis son únicos, y Nginx local es además un punto único de falla. La comprobación de salud de Nginx es **pasiva** (la activa es de Nginx Plus); el ALB la haría activa.
 - **IP fijas:** Nginx resuelve el upstream una sola vez al iniciar, y las réplicas llegan a Redis por IP porque, con Redis detenido, resolver su nombre tardaba 3–4 s en cada reconexión.
+- **Límites durante las pruebas de carga con k6** (fase 2 de 009, ADR-034): `carga/medir.sh` y `carga/medir.ps1` recrean `backend-1` y `backend-2` (`--no-deps`) con `PUBLICO_LIMITE_POR_MINUTO=100000` (variable del shell que Compose interpola; otro valor con `LIMITE_MEDICION`) **solo durante la medición**, y siempre los recrean con el valor normal al terminar (`trap` en bash, `finally` en PowerShell), también si algo falla. El valor usado queda en el `entorno.json` de cada medición. En la medición del 2026-12-07 el límite volvió a 120 en las dos réplicas. Ese límite solo cubre la vía pública (`/publico/*`): el **límite general de 300 solicitudes por minuto y por IP** (`backend/src/host/app.module.ts`) no cambia y rige, por ejemplo, `POST /citas`; con k6 como único origen, la medición de `reserva` (20 por segundo) recibió 4 448 respuestas 429 de 5 948 ([04-pruebas](../05-gestion/04-pruebas.md) §2.9).
 
 ### 2.2 Pasarela simulada y tareas programadas (funcionalidad 003)
 
@@ -146,23 +149,23 @@ sin comprobante) corren en **las dos réplicas**; un candado de PostgreSQL (`pg_
 hace que solo una procese cada ciclo y la otra registre `processed = 0` en `scheduled_job_run` (ADR-024).
 El intervalo es `TAREAS_INTERVALO_MS` (5 minutos por defecto).
 
-| Local                                               | Nube (equivalente)                                                                                                                         |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `pasarela-simulada`                                 | Ambiente de pruebas (sandbox) y luego producción del proveedor real, por HTTPS; las notificaciones entran por el ALB (AWS WAF opcional)    |
+| Local                                               | Nube (equivalente)                                                                                                                                                     |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pasarela-simulada`                                 | Ambiente de pruebas (sandbox) y luego producción del proveedor real, por HTTPS; las notificaciones entran por el ALB (AWS WAF opcional)                                |
 | Comprobantes en PostgreSQL (`payment_receipt_file`) | **Amazon S3** privado y cifrado, detrás del mismo puerto `AlmacenComprobantes`; el backend sigue transmitiendo el archivo y nunca entrega una URL sin sesión (ADR-023) |
-| Tareas en las réplicas con candado de PostgreSQL    | **Amazon EventBridge Scheduler** que dispara la tarea (o la misma solución con candado, que no depende de cuántas réplicas haya) (ADR-024) |
-| `PLATAFORMA_LLAVE_TOTP`, `PAGOS_*` en `.env`        | AWS Secrets Manager                                                                                                                        |
+| Tareas en las réplicas con candado de PostgreSQL    | **Amazon EventBridge Scheduler** que dispara la tarea (o la misma solución con candado, que no depende de cuántas réplicas haya) (ADR-024)                             |
+| `PLATAFORMA_LLAVE_TOTP`, `PAGOS_*` en `.env`        | AWS Secrets Manager                                                                                                                                                    |
 
 ## 3. Balanceo de carga
 
-| Aspecto               | Diseño                                                                                                                                                        |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tipo                  | Application Load Balancer (capa 7, HTTP/HTTPS), con nodos en dos zonas de disponibilidad                                                                      |
-| Reparto               | Grupo de destino con algoritmo de reparto del ALB; sin afinidad de sesión (no hace falta: el backend no guarda estado)                                        |
-| Verificación de salud | El ALB consulta `GET /api/v1/salud/listo` en cada instancia (responde 200 solo si PostgreSQL responde y las migraciones están al día); propuesta: cada 10 s y 3 fallos para retirarla |
-| Tiempo límite         | Tiempo de inactividad del ALB y del backend definidos para no acumular solicitudes colgadas                                                                   |
-| Despliegue sin corte  | Registrar la instancia nueva, esperar a que esté sana y drenar la anterior (vaciado de conexiones)                                                            |
-| Notificaciones del proveedor | Entran por el mismo ALB y se procesan por cualquier instancia (idempotencia en base de datos)                                                                 |
+| Aspecto                      | Diseño                                                                                                                                                                                |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tipo                         | Application Load Balancer (capa 7, HTTP/HTTPS), con nodos en dos zonas de disponibilidad                                                                                              |
+| Reparto                      | Grupo de destino con algoritmo de reparto del ALB; sin afinidad de sesión (no hace falta: el backend no guarda estado)                                                                |
+| Verificación de salud        | El ALB consulta `GET /api/v1/salud/listo` en cada instancia (responde 200 solo si PostgreSQL responde y las migraciones están al día); propuesta: cada 10 s y 3 fallos para retirarla |
+| Tiempo límite                | Tiempo de inactividad del ALB y del backend definidos para no acumular solicitudes colgadas                                                                                           |
+| Despliegue sin corte         | Registrar la instancia nueva, esperar a que esté sana y drenar la anterior (vaciado de conexiones)                                                                                    |
+| Notificaciones del proveedor | Entran por el mismo ALB y se procesan por cualquier instancia (idempotencia en base de datos)                                                                                         |
 
 Varias instancias del mismo monolito **siguen siendo una arquitectura monolítica**; el balanceador pertenece al despliegue y no es una capa.
 
@@ -191,12 +194,12 @@ La interfaz se publica como archivos estáticos (`npm run build` en `frontend/` 
 
 ## 5. CORS y HTTPS
 
-| Tema           | Diseño                                                                                                                                                                                                                                                       |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| HTTPS          | Terminación TLS en el ALB con certificado de AWS Certificate Manager; redirección de HTTP a HTTPS; cabecera HSTS                                                                                                                                             |
-| CORS           | El backend acepta únicamente los orígenes de la interfaz web (lista explícita); métodos y cabeceras limitados; no se usa `*` con credenciales                                                                                                                |
-| Cookies/Tokens | Token de acceso en cabecera `Authorization` (solo en memoria del navegador); renovación con cookie `rt` `Secure`, `HttpOnly`, `SameSite=Strict`; indicador no secreto `hay_sesion` (ADR-017). Detalle en [seguridad y privacidad](seguridad-y-privacidad.md) |
-| Notificaciones del proveedor | Ruta pública `POST /api/v1/pagos/notificaciones` con verificación de firma y límite de tasa (AWS WAF opcional frente al ALB)                                                                                                                                                                     |
+| Tema                         | Diseño                                                                                                                                                                                                                                                       |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| HTTPS                        | Terminación TLS en el ALB con certificado de AWS Certificate Manager; redirección de HTTP a HTTPS; cabecera HSTS                                                                                                                                             |
+| CORS                         | El backend acepta únicamente los orígenes de la interfaz web (lista explícita); métodos y cabeceras limitados; no se usa `*` con credenciales                                                                                                                |
+| Cookies/Tokens               | Token de acceso en cabecera `Authorization` (solo en memoria del navegador); renovación con cookie `rt` `Secure`, `HttpOnly`, `SameSite=Strict`; indicador no secreto `hay_sesion` (ADR-017). Detalle en [seguridad y privacidad](seguridad-y-privacidad.md) |
+| Notificaciones del proveedor | Ruta pública `POST /api/v1/pagos/notificaciones` con verificación de firma y límite de tasa (AWS WAF opcional frente al ALB)                                                                                                                                 |
 
 ## 6. Alta disponibilidad: lo que NO se afirma
 
