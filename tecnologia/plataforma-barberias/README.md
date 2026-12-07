@@ -18,10 +18,10 @@ funcionalidades:
   sin recortes**: las solicitudes sobre datos personales (fase 1), los indicadores de la plataforma (barberías por
   estado, citas por mes y usuarios; fases 2b y 2c) y `login_attempt` sin IP legible (fase 3). Lo que su especificación
   deja como no construido está en su sección.
-- [009 · Evidencia de calidad y despliegue](../../specs/009-evidencia-calidad/spec.md), **en construcción por fases**:
-  la fase 1 (arranque reproducible y semilla de demostración, US3) está hecha. La carga con k6, los recorridos E2E,
-  la interfaz de producción, la cobertura, la evidencia de base de datos y la publicación de la demo **todavía no
-  están construidos**.
+- [009 · Evidencia de calidad y despliegue](../../specs/009-evidencia-calidad/spec.md), **parcial**: fases 0 y 1
+  construidas (arranque reproducible y semilla, US3); k6, E2E con Playwright, axe y Lighthouse automatizados, cobertura,
+  base de datos con volumen y publicación, **planificados para después del despliegue**
+  ([desviaciones](../../specs/009-evidencia-calidad/spec.md#desviaciones)).
 
 Las guías completas (requisitos, escenarios manuales, criterios de cierre y registro de ejecuciones) están en
 [quickstart de 001](../../specs/001-registro-acceso-barberia/quickstart.md),
@@ -35,19 +35,19 @@ Las guías completas (requisitos, escenarios manuales, criterios de cierre y reg
 
 ## Contenido
 
-| Carpeta o archivo             | Qué es                                                                                                                                                                 |
-| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `backend/`                    | API REST en NestJS 11: módulos M01 a M06, 4 capas, PostgreSQL 16 con RLS (Kysely)                                                                                      |
-| `backend/simulador-pagos/`    | Simulador de la pasarela de pagos (servicio `pasarela-simulada`, ADR-022); fuera del monolito                                                                          |
-| `backend/simulador-whatsapp/` | Simulador de WhatsApp (servicio `whatsapp-simulado`, ADR-026); fuera del monolito                                                                                      |
-| `frontend/`                   | Aplicación web en React 19 + Vite 6 con sistema de diseño propio y Radix UI (ADR-014, ADR-016)                                                                         |
-| `db/init/`                    | Roles de PostgreSQL que crea el contenedor de la base al iniciar por primera vez                                                                                       |
-| `docker-compose.yml`          | Entorno de desarrollo escalado: `db`, `redis`, `preparar-backend`, `backend-1`, `backend-2`, `nginx`, `pasarela-simulada`, `mailpit`, `whatsapp-simulado` y `frontend` |
-| `nginx/`                      | Configuración del balanceador local (`nginx.conf` y la plantilla del upstream, ADR-030)                                                                                |
-| `.env.example`                | Variables de entorno de desarrollo (`scripts/preparar-entorno` crea el `.env` a partir de él)                                                                          |
-| `scripts/`                    | 009: `preparar-entorno` (genera el `.env` de desarrollo, en bash y PowerShell) y el guardián de `COMPOSE_PROJECT_NAME` (`lib/proyecto`)                                |
-| `semilla/`                    | 009: semilla de demostración por la API pública (dos barberías inventadas), idempotente; ver su [README](semilla/README.md)                                            |
-| `evidencia/`                  | 009: resultados medidos (se llena en las fases siguientes) y sus scripts, como `revisar-secretos`                                                                      |
+| Carpeta o archivo             | Qué es                                                                                                                                                                                           |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `backend/`                    | API REST en NestJS 11: módulos M01 a M06, 4 capas, PostgreSQL 16 con RLS (Kysely)                                                                                                                |
+| `backend/simulador-pagos/`    | Simulador de la pasarela de pagos (servicio `pasarela-simulada`, ADR-022); fuera del monolito                                                                                                    |
+| `backend/simulador-whatsapp/` | Simulador de WhatsApp (servicio `whatsapp-simulado`, ADR-026); fuera del monolito                                                                                                                |
+| `frontend/`                   | Aplicación web en React 19 + Vite 6 con sistema de diseño propio y Radix UI (ADR-014, ADR-016)                                                                                                   |
+| `db/init/`                    | Roles de PostgreSQL que crea el contenedor de la base al iniciar por primera vez                                                                                                                 |
+| `docker-compose.yml`          | Entorno de desarrollo escalado: `db`, `redis`, `preparar-backend`, `backend-1`, `backend-2`, `nginx`, `pasarela-simulada`, `mailpit`, `whatsapp-simulado` y `frontend`                           |
+| `nginx/`                      | Configuración del balanceador local (`nginx.conf` y la plantilla del upstream, ADR-030)                                                                                                          |
+| `.env.example`                | Variables de entorno de desarrollo (`scripts/preparar-entorno` crea el `.env` a partir de él)                                                                                                    |
+| `scripts/`                    | 009: `preparar-entorno` (genera el `.env` de desarrollo, en bash y PowerShell) y el guardián de `COMPOSE_PROJECT_NAME` (`lib/proyecto`)                                                          |
+| `semilla/`                    | 009: semilla de demostración por la API pública (dos barberías inventadas), idempotente; ver su [README](semilla/README.md)                                                                      |
+| `evidencia/`                  | Capturas de interfaz (`interfaz-cliente/`, `interfaz-carga-masiva/`) y el script `revisar-secretos` de 009. Ningún resultado medido de 009 todavía: llegarán con sus fases 2 a 8, no construidas |
 
 ## Ejecutar con Docker Compose
 
@@ -78,9 +78,9 @@ docker compose --profile herramientas run --rm semilla
 - Después, abre <http://localhost:5173/b/barberia-demo-centro> y `/b/barberia-demo-huamanga`. Las cuentas de la
   demo **local**, con sus contraseñas de desarrollo, están en [semilla/README.md](semilla/README.md).
 - La semilla se carga **solo con ese comando**, nunca al levantar la demo. Una segunda carga dice "0 creadas".
-- **Una demo a la vez:** la demo de desarrollo, una copia de verificación y la demo publicada (009) comparten los
-  puertos del equipo y unos 1,9 GB de memoria cada una. Se levantan de una en una.
-- **Scripts de medición de 009** (fases siguientes): exigen `COMPOSE_PROJECT_NAME` con un proyecto propio y se niegan
+- **Una demo a la vez:** la demo de desarrollo y una copia de verificación (y, cuando exista, la demo publicada de 009,
+  hoy no construida) comparten los puertos del equipo y unos 1,9 GB de memoria cada una. Se levantan de una en una.
+- **Scripts de medición de 009** (fases 2 a 8, todavía no construidos): exigirán `COMPOSE_PROJECT_NAME` con un proyecto propio y se niegan
   (código 6) con el proyecto por defecto, `plataforma-barberias`, para no tocar nunca el volumen de desarrollo.
 - `--subred a.b.c` (`-Subred` en PowerShell) fija otra subred y otras IP fijas al **crear** un `.env` nuevo, para una
   copia que conviva con la red de esta demo. Con un `.env` existente no cambia nada.

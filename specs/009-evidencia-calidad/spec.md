@@ -4,7 +4,8 @@
 
 **Created**: 2026-11-18
 
-**Status**: Draft
+**Status**: Parcial: fases 0 y 1 construidas (2026-11-19). Las fases 2 a 8 no están construidas: se harán después del
+despliegue (ver [Desviaciones](#desviaciones)). Cierre reducido de la documentación: 2026-12-07.
 
 **Input**: User description: "Funcionalidad 009 "Evidencia de calidad y despliegue". Debe poder cortarse por historia. Fecha de entrega: finales de noviembre. US1 (P1) pruebas de carga con k6 (imagen oficial de Docker) sobre el Compose con 2 réplicas: catálogo público, horarios libres y reserva (EQ-01, EQ-02, PR02), con umbrales y resultados guardados; registrar el cambio respecto a 006. US2 (P1) pruebas End to End con Playwright contra el Compose (4 a 5 flujos), evaluar si pueden correr en el CI, y comprobaciones de accesibilidad (axe) y rendimiento (Lighthouse) de las pantallas principales a 360 px y en escritorio, con informes guardados. US3 (P1) arranque reproducible: script que genere las claves y sales de desarrollo sin tocar un .env existente, comandos para bash y PowerShell y una semilla versionada sin datos reales. US4 (P2) frontend de producción en Compose con cabeceras de caché y medición de PR02 y PR03. US5 (P2) escalabilidad de base de datos con evidencia: EXPLAIN, pool, mayor volumen, simulacro de respaldo y restauración (PR22) y lo no construido. US6 (P2) cobertura, insignia de CI y endurecer las pruebas de tiempo frágiles sin quitar aserciones de comportamiento. US7 (P3) subdominio, CDN y CD reales si son viables; si no, documentar el porqué. Condiciones: no cambiar el comportamiento de lo construido, proveedor de IA falso, secretos fuera del repositorio, no leer el .env del responsable, no inventar resultados."
 
@@ -413,19 +414,19 @@ desde el subdominio de otra no ve datos de esta última.
   subirse solo los márgenes de tiempo, sin quitar ninguna aserción de comportamiento. Clasificación (revisada contra
   el código el 2026-11-19; el plan la confirma prueba por prueba):
 
-  | Prueba | ¿Límite = meta de un requisito? | Meta o motivo |
-  | --- | --- | --- |
-  | `degradacion-asistente` | Sí | 005 FR-008 y SC-003 (EQ-06, PR06): el asistente avisa "no disponible" en ≤ 3 s con el proveedor caído o lento |
-  | `proveedor-caido` | Sí | 003 FR-044 y SC-005 (EQ-06, PR06): con la pasarela caída o colgada, el propietario recibe el mensaje en ≤ 3 s |
-  | `indicadores-plataforma` | Sí | 007 SC-005: los indicadores responden en ≤ 3 s con volumen |
-  | `redis-caido` | En parte | El límite de 2 s con la caché caída es la meta de 006 SC-005 (EQ-05, p95 ≤ 2 s), así que se trata como meta. Los de 1 s y los derivados del tiempo límite de la caché (006 FR-019, "un tiempo límite corto", sin cifra) son márgenes |
-  | `balanceador` | No | tiempos de espera de la prueba (caída de una réplica, reparto) |
-  | `confirmacion-adelanto` | No | esperas de la prueba (recordatorio y estados de 008) |
-  | `conciliacion` | No | esperas de la corrida de conciliación |
-  | `cache-catalogo` | No | TTL y esperas de la caché (el TTL máximo de 006 FR-012 se comprueba como aserción, no como tiempo de respuesta) |
-  | `cache-compartida` | No | TTL y tiempos de respuesta de la caché compartida |
-  | `historial-pagos` | No | esperas de la prueba |
-  | `transferencia` | No | esperas de la prueba |
+  | Prueba                   | ¿Límite = meta de un requisito? | Meta o motivo                                                                                                                                                                                                                        |
+  | ------------------------ | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+  | `degradacion-asistente`  | Sí                              | 005 FR-008 y SC-003 (EQ-06, PR06): el asistente avisa "no disponible" en ≤ 3 s con el proveedor caído o lento                                                                                                                        |
+  | `proveedor-caido`        | Sí                              | 003 FR-044 y SC-005 (EQ-06, PR06): con la pasarela caída o colgada, el propietario recibe el mensaje en ≤ 3 s                                                                                                                        |
+  | `indicadores-plataforma` | Sí                              | 007 SC-005: los indicadores responden en ≤ 3 s con volumen                                                                                                                                                                           |
+  | `redis-caido`            | En parte                        | El límite de 2 s con la caché caída es la meta de 006 SC-005 (EQ-05, p95 ≤ 2 s), así que se trata como meta. Los de 1 s y los derivados del tiempo límite de la caché (006 FR-019, "un tiempo límite corto", sin cifra) son márgenes |
+  | `balanceador`            | No                              | tiempos de espera de la prueba (caída de una réplica, reparto)                                                                                                                                                                       |
+  | `confirmacion-adelanto`  | No                              | esperas de la prueba (recordatorio y estados de 008)                                                                                                                                                                                 |
+  | `conciliacion`           | No                              | esperas de la corrida de conciliación                                                                                                                                                                                                |
+  | `cache-catalogo`         | No                              | TTL y esperas de la caché (el TTL máximo de 006 FR-012 se comprueba como aserción, no como tiempo de respuesta)                                                                                                                      |
+  | `cache-compartida`       | No                              | TTL y tiempos de respuesta de la caché compartida                                                                                                                                                                                    |
+  | `historial-pagos`        | No                              | esperas de la prueba                                                                                                                                                                                                                 |
+  | `transferencia`          | No                              | esperas de la prueba                                                                                                                                                                                                                 |
 
   Si una aserción de TTL o de comportamiento depende del tiempo (por ejemplo, que una entrada no sobreviva al TTL),
   MUST conservarse; solo se amplía la espera alrededor de ella.
@@ -560,4 +561,34 @@ desde el subdominio de otra no ve datos de esta última.
 Aquí se registra cada recorte aplicado, con la fecha y el motivo. Cada desviación también va en la fila de 009 de
 `docs/trazabilidad.md`.
 
-- Ninguna todavía.
+### 2026-12-07: cierre reducido, fases 2 a 8 aplazadas hasta después del despliegue
+
+**Decisión del responsable.** La funcionalidad se cierra solo con lo construido. Las fases 2 a 8 no se construyen
+ahora: se construirán o se medirán cuando la plataforma esté desplegada y lista. Medir antes, sobre el Compose local,
+daría cifras de un entorno que no es el de uso.
+
+**Construido:**
+
+- **Fase 0 (gobierno, 2026-11-19):** aclaración PATCH 1.7.2 del principio XII y de "Restricciones", aplicada; ADR-034
+  (k6 en contenedor) y ADR-035 (publicación de la demo) aprobados en sus
+  [borradores](borradores/), **sin aplicar**: no están registrados en `docs/01-analisis-de-sistema/07-decisiones-arquitectonicas.md`.
+- **Fase 1, US3 (arranque reproducible y semilla, 2026-11-19):** `preparar-entorno` en bash y PowerShell, guardián de
+  `COMPOSE_PROJECT_NAME`, semilla idempotente por la API, `revisar-secretos`, `validar-compose` y el trabajo
+  `herramientas` de la CI. Verificada con Docker real en una copia aislada (T025). Sin cumplir todavía: SC-001, el
+  arranque cronometrado en bash y PowerShell (T026, del responsable).
+
+**No construido** (ninguna cifra, prueba ni configuración de estas fases existe en el repositorio):
+
+| Fase | Historia | Qué queda sin hacer                                                                                                                        | Criterio  |
+| ---- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------ | --------- |
+| 2    | US1      | Carga con k6 (ADR-034): escenarios, umbrales de EQ-01 y EQ-02 y resultados en `evidencia/carga/`                                           | 13 y 8    |
+| 3    | US2      | Recorridos E2E con Playwright, accesibilidad con axe y rendimiento con Lighthouse, automatizados                                           | 6, 8 y 12 |
+| 4    | US4      | Interfaz de producción servida por Nginx y PR03 (agregar una instancia, medido)                                                            | 8         |
+| 5    | US6      | Cobertura (`jest --coverage` y Vitest), insignia de la CI y tratamiento de las pruebas frágiles                                            | 12 y 6    |
+| 6    | US5      | Base de datos con volumen, planes con índices, cálculo del pool y simulacro de respaldo y restauración con `pg_dump` y `pg_restore` (PR22) | 9         |
+| 7    | US7      | Dominio propio con túnel de Cloudflare, CDN y despliegue continuo (ADR-035)                                                                | 10 y 12   |
+| 8    | US8      | Subdominio por barbería                                                                                                                    | 10        |
+
+**Desviación sobre el plan.** El plan declaraba US1 y US2 como **no recortables** (P1). Esta decisión también las
+aplaza: es una desviación explícita del responsable, no un recorte por líneas de corte. Tampoco se ejecutó la fase 9
+completa: no hay corrida final de totales (T165) ni CI verificada tras el cierre (T168).

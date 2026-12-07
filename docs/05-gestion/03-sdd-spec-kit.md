@@ -33,15 +33,16 @@ flowchart TB
 Leyenda: todos los pasos se aplicaron en las cuatro funcionalidades. Entre la especificación y el plan se usó `/speckit-clarify` cuando hubo dudas, y entre las tareas y la implementación, `/speckit-analyze` para revisar la consistencia.
 
 Evidencia: `.specify/memory/constitution.md` (versión 1.8.0), `specs/001-registro-acceso-barberia/`, `specs/002-catalogo-citas-cliente/`, `specs/003-suscripciones-pagos/` y `specs/006-escalado-cache-balanceo/` (cada una con `spec.md`, `plan.md`, `research.md`, `data-model.md`, `contracts/`, `quickstart.md` y `tasks.md`).
-| Paso                   | Contenido en este proyecto                                                                                                 | Relación con el backlog                 |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| Constitución           | `.specify/memory/constitution.md` (1.8.0, doce principios): monolito modular, 4 capas, aislamiento de tenant, sin datos de tarjeta, pruebas obligatorias | Vincula todas las HU |
-| Especificación         | Por funcionalidad: HU, escenarios, límites                                                                                 | Una especificación por HU o grupo de HU |
-| Requisitos y criterios | RF y criterios de aceptación de [02](../01-analisis-de-sistema/02-historias-del-usuario.md)                                | HU → RF                                 |
-| Diseño técnico         | Decisiones y diagramas ya documentados ([ADR](../01-analisis-de-sistema/07-decisiones-arquitectonicas.md), C4)             | ADR                                     |
-| Tareas                 | Lista ordenada derivada del plan                                                                                           | Sprint Backlog                          |
-| Implementación         | Código por módulo                                                                                                          | Incremento                              |
-| Verificación           | Pruebas PRnn contra EQ y criterios                                                                                         | DoD                                     |
+
+| Paso                   | Contenido en este proyecto                                                                                                                               | Relación con el backlog                 |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| Constitución           | `.specify/memory/constitution.md` (1.8.0, doce principios): monolito modular, 4 capas, aislamiento de tenant, sin datos de tarjeta, pruebas obligatorias | Vincula todas las HU                    |
+| Especificación         | Por funcionalidad: HU, escenarios, límites                                                                                                               | Una especificación por HU o grupo de HU |
+| Requisitos y criterios | RF y criterios de aceptación de [02](../01-analisis-de-sistema/02-historias-del-usuario.md)                                                              | HU → RF                                 |
+| Diseño técnico         | Decisiones y diagramas ya documentados ([ADR](../01-analisis-de-sistema/07-decisiones-arquitectonicas.md), C4)                                           | ADR                                     |
+| Tareas                 | Lista ordenada derivada del plan                                                                                                                         | Sprint Backlog                          |
+| Implementación         | Código por módulo                                                                                                                                        | Incremento                              |
+| Verificación           | Pruebas PRnn contra EQ y criterios                                                                                                                       | DoD                                     |
 
 ## 2. Estructura de carpetas
 
@@ -56,9 +57,15 @@ specs/
   006-escalado-cache-balanceo/        implementada
   007-indicadores-datos-personales/   implementada (sin las partes que su especificación deja como no construidas)
   008-adelanto-reserva-qr/            implementada (verificación manual del pago)
+  009-evidencia-calidad/              parcial: fases 0 y 1 (arranque y semilla); k6, E2E, axe, Lighthouse,
+                                      cobertura, base de datos con volumen y publicación planificados para
+                                      después del despliegue
+  010-acceso-verificado/              implementada
+  011-carga-masiva-catalogo/          implementada
 docs/                                 análisis, arquitectura, diseño, C4, gestión (ADR en 07-decisiones)
 tecnologia/plataforma-barberias/      backend/ y frontend/: la aplicación
 ```
+
 ## 3. Spec Kit (herramienta en uso)
 
 Spec Kit es un conjunto de herramientas de código abierto para desarrollo guiado por especificaciones (repositorio `github/spec-kit`). Lo registrado en el README consultado:
@@ -80,30 +87,30 @@ Spec Kit es un conjunto de herramientas de código abierto para desarrollo guiad
 
 ## 5. Los 22 puntos de SDD y dónde están en el repositorio
 
-| N.° | Punto SDD                    | Archivo                                                                                                                                   |
-| --- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Constitución del proyecto    | `.specify/memory/constitution.md` (1.8.0)                                                                                                 |
-| 2   | Contexto y problema          | [00-contexto](../00-contexto-negocio-y-evidencias.md)                                                                                     |
-| 3   | Actores                      | [01-actores](../01-analisis-de-sistema/01-actores.md)                                                                                     |
-| 4   | Alcance y exclusiones        | [README](../../README.md), [05-restricciones](../01-analisis-de-sistema/05-restricciones.md)                                              |
-| 5   | Historias de usuario         | [02-historias-del-usuario](../01-analisis-de-sistema/02-historias-del-usuario.md)                                                         |
-| 6   | Requisitos funcionales       | [03-requisitos-funcionales](../01-analisis-de-sistema/03-requisitos-funcionales.md)                                                       |
-| 7   | Atributos de calidad         | [04-atributos-de-calidad](../01-analisis-de-sistema/04-atributos-de-calidad.md)                                                           |
-| 8   | Restricciones                | [05-restricciones](../01-analisis-de-sistema/05-restricciones.md)                                                                         |
-| 9   | Drivers                      | [06-driver-arquitectonicos](../01-analisis-de-sistema/06-driver-arquitectonicos.md)                                                       |
-| 10  | Escenarios de calidad        | [08-escenarios](../01-analisis-de-sistema/08-escenarios-atributos-calidad.md)                                                             |
-| 11  | Decisiones (ADR)             | [07-decisiones](../01-analisis-de-sistema/07-decisiones-arquitectonicas.md)                                                               |
-| 12  | Modelo de datos              | [multi-tenancy-y-datos](../02-arquitectura-software/multi-tenancy-y-datos.md)                                                             |
-| 13  | Diseño de API                | [api-rest](../02-arquitectura-software/api-rest.md)                                                                                       |
-| 14  | Estilo y componentes         | [estilo](../02-arquitectura-software/estilo-arquitectonico.md), [componentes](../02-arquitectura-software/componentes-arquitectonicos.md) |
-| 15  | Seguridad y privacidad       | [seguridad-y-privacidad](../02-arquitectura-software/seguridad-y-privacidad.md)                                                           |
+| N.° | Punto SDD                    | Archivo                                                                                                                                                 |
+| --- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Constitución del proyecto    | `.specify/memory/constitution.md` (1.8.0)                                                                                                               |
+| 2   | Contexto y problema          | [00-contexto](../00-contexto-negocio-y-evidencias.md)                                                                                                   |
+| 3   | Actores                      | [01-actores](../01-analisis-de-sistema/01-actores.md)                                                                                                   |
+| 4   | Alcance y exclusiones        | [README](../../README.md), [05-restricciones](../01-analisis-de-sistema/05-restricciones.md)                                                            |
+| 5   | Historias de usuario         | [02-historias-del-usuario](../01-analisis-de-sistema/02-historias-del-usuario.md)                                                                       |
+| 6   | Requisitos funcionales       | [03-requisitos-funcionales](../01-analisis-de-sistema/03-requisitos-funcionales.md)                                                                     |
+| 7   | Atributos de calidad         | [04-atributos-de-calidad](../01-analisis-de-sistema/04-atributos-de-calidad.md)                                                                         |
+| 8   | Restricciones                | [05-restricciones](../01-analisis-de-sistema/05-restricciones.md)                                                                                       |
+| 9   | Drivers                      | [06-driver-arquitectonicos](../01-analisis-de-sistema/06-driver-arquitectonicos.md)                                                                     |
+| 10  | Escenarios de calidad        | [08-escenarios](../01-analisis-de-sistema/08-escenarios-atributos-calidad.md)                                                                           |
+| 11  | Decisiones (ADR)             | [07-decisiones](../01-analisis-de-sistema/07-decisiones-arquitectonicas.md)                                                                             |
+| 12  | Modelo de datos              | [multi-tenancy-y-datos](../02-arquitectura-software/multi-tenancy-y-datos.md)                                                                           |
+| 13  | Diseño de API                | [api-rest](../02-arquitectura-software/api-rest.md)                                                                                                     |
+| 14  | Estilo y componentes         | [estilo](../02-arquitectura-software/estilo-arquitectonico.md), [componentes](../02-arquitectura-software/componentes-arquitectonicos.md)               |
+| 15  | Seguridad y privacidad       | [seguridad-y-privacidad](../02-arquitectura-software/seguridad-y-privacidad.md)                                                                         |
 | 16  | IA con herramientas cerradas | Especificaciones de ejemplo IA-001 e IA-002 (sección 6, anteriores a 005); lo construido, en [specs/005](../../specs/005-asistente-ia-reportes/spec.md) |
-| 17  | Diseño interno               | [diseño interno](../03-diseño-de-software/diseño-interno/)                                                                                |
-| 18  | Modelo C4                    | [modelo C4](../04-modelo-c4/)                                                                                                             |
-| 19  | Despliegue                   | [despliegue-y-escalabilidad](../02-arquitectura-software/despliegue-y-escalabilidad.md)                                                   |
-| 20  | Pruebas                      | [04-pruebas](04-pruebas.md)                                                                                                               |
-| 21  | Backlog y sprints            | [02-backlog-y-sprints](02-backlog-y-sprints.md)                                                                                           |
-| 22  | Trazabilidad                 | [trazabilidad](../trazabilidad.md)                                                                                                        |
+| 17  | Diseño interno               | [diseño interno](../03-diseño-de-software/diseño-interno/)                                                                                              |
+| 18  | Modelo C4                    | [modelo C4](../04-modelo-c4/)                                                                                                                           |
+| 19  | Despliegue                   | [despliegue-y-escalabilidad](../02-arquitectura-software/despliegue-y-escalabilidad.md)                                                                 |
+| 20  | Pruebas                      | [04-pruebas](04-pruebas.md)                                                                                                                             |
+| 21  | Backlog y sprints            | [02-backlog-y-sprints](02-backlog-y-sprints.md)                                                                                                         |
+| 22  | Trazabilidad                 | [trazabilidad](../trazabilidad.md)                                                                                                                      |
 
 ## 6. Especificaciones de ejemplo
 
@@ -113,13 +120,13 @@ Son ejemplos cortos para la exposición. Las especificaciones completas son los 
 
 **Como** cliente **quiero** reservar un servicio con un barbero en un horario libre **para** asegurar mi atención.
 
-| Criterio | Dado / Cuando / Entonces                                                                                                            |
-| -------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| CA1      | Dado un horario libre, cuando el cliente confirma, entonces se crea la cita en estado CONFIRMADA                                    |
-| CA2      | Dado un horario ya ocupado, cuando otro cliente intenta reservarlo, entonces recibe 409 `HORARIO_NO_DISPONIBLE` y no se crea nada   |
-| CA3      | Dadas 200 solicitudes simultáneas por el mismo horario, entonces solo una cita queda creada                                         |
-| CA4      | Dada una barbería con suscripción vencida o suspendida, entonces la reserva se rechaza con 403                                      |
-| CA5      | Dado un cliente de otra barbería, entonces no puede ver ni modificar esta cita (RLS)                                                |
+| Criterio | Dado / Cuando / Entonces                                                                                                          |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| CA1      | Dado un horario libre, cuando el cliente confirma, entonces se crea la cita en estado CONFIRMADA                                  |
+| CA2      | Dado un horario ya ocupado, cuando otro cliente intenta reservarlo, entonces recibe 409 `HORARIO_NO_DISPONIBLE` y no se crea nada |
+| CA3      | Dadas 200 solicitudes simultáneas por el mismo horario, entonces solo una cita queda creada                                       |
+| CA4      | Dada una barbería con suscripción vencida o suspendida, entonces la reserva se rechaza con 403                                    |
+| CA5      | Dado un cliente de otra barbería, entonces no puede ver ni modificar esta cita (RLS)                                              |
 
 Fuera de alcance: cobro de la cita (los pagos son solo de la suscripción). Verificación: `backend/test/integration/citas/reservar.spec.ts`, `concurrencia-reservas.spec.ts` (PR16), `suscripciones/restricciones-estado.spec.ts` y `aislamiento/aislamiento-tenant.spec.ts`. Estado: **implementado** (002 y 003; especificación completa en `specs/002-catalogo-citas-cliente/spec.md`).
 
