@@ -140,7 +140,7 @@ Fuente: `specs/006-escalado-cache-balanceo/research.md`. Decisiones: ADR-029 (ca
 | ----------------------------- | ------------------------------------------------------------------------------ | --------------------------- | ---------------------------------------------------------------------------------------------------------- | ------------- |
 | Cliente de Redis              | `ioredis` **5.4.2**                                                            | MIT                         | Caché del catálogo público y contadores del límite por IP; tiempo límite de 100 ms por operación, sin cola | R05           |
 | Límite general de solicitudes | `@nestjs/throttler` 6.7 con almacenamiento propio (`AlmacenLimitesCompartido`) | MIT                         | Ahora **compartido entre réplicas** en Redis, con respaldo en memoria por instancia si Redis no responde   | R09           |
-| Balanceador local             | Imagen `nginx:1.27-alpine`                                                     | BSD de 2 cláusulas (Nginx)  | Reparto por turnos, salud pasiva, IP real del cliente y 503 `SERVICIO_NO_DISPONIBLE`                       | R01, R02, R04 |
+| Balanceador local             | Imagen `nginx:1.27-alpine`                                                     | BSD de 2 cláusulas (Nginx)  | Reparto por turnos, salud pasiva, IP real del cliente y 503 `SERVICIO_NO_DISPONIBLE`. Desde 009 (fase 4), también sirve la interfaz compilada en el 8080, con caché inmutable y gzip, y acepta réplicas extra (`upstream-extra/`) | R01, R02, R04; 009 R06 |
 | Caché local                   | Imagen `redis:7.4-alpine`, sin persistencia (`--save ""`, `--appendonly no`)   | RSALv2 / SSPLv1 (Redis 7.4) | Datos tolerantes a pérdida (principio VIII); nunca fuente de verdad                                        | R12           |
 | Pruebas                       | Testcontainers 12 (`GenericContainer` de Redis y de Nginx)                     | MIT                         | Dos instancias en proceso sobre el mismo Redis; Nginx delante de ellas                                     | R15           |
 
@@ -158,6 +158,8 @@ La licencia de Redis 7.4 (RSALv2 o SSPLv1) permite usarlo como caché interna de
 | `nginx`             | 32 MB  | 3–5 MB                               |
 | `pasarela-simulada` | 64 MB  | No medido por separado               |
 | `frontend` (Vite)   | 512 MB | 136–149 MB                           |
+| `preparar-frontend` (009, fase 4, perfil `produccion`) | 1 GB | Solo mientras compila (`npm ci` y `npm run build`, 2,2 min en la copia de verificación); luego termina |
+| `backend-3` (009, fase 4, perfil `escalado`) | 384 MB | Solo durante la medición de PR03 |
 
 ### 5.4 Funcionalidad 003 (suscripciones y pagos)
 
@@ -184,16 +186,16 @@ habla por HTTP a través del adaptador.
 
 Herramientas principales y complementos elegidos por el responsable para medir los atributos de calidad
 ([04-atributos-de-calidad.md](../01-analisis-de-sistema/04-atributos-de-calidad.md) §5). **Todas están
-planificadas, salvo k6 (fase 2 de 009) y Playwright, axe y Lighthouse automatizados (fase 3 de 009), usadas desde
-el 2026-12-07.** Las que ya se usaron a mano (Jest, Testcontainers, dependency-cruiser, Docker Compose, Lighthouse 12.3
+planificadas, salvo k6 (fases 2 y 4 de 009) y Playwright, axe y Lighthouse automatizados (fases 3 y 4 de 009),
+usadas desde el 2026-12-07.** Las que ya se usaron a mano (Jest, Testcontainers, dependency-cruiser, Docker Compose, Lighthouse 12.3
 y axe-core 4.10) están en las secciones anteriores.
 
 | Herramienta              | Atributos        | Cómo se ejecutaría                                                                                                                                                                                          | Licencia                                                                                |
 | ------------------------ | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| k6                       | AC05, AC03, AC02 | **Usada (009, fase 2):** imagen oficial `grafana/k6:2.4.0` como servicio `k6` de Docker Compose (perfil `carga`), con `carga/medir.sh` o `carga/medir.ps1`; **sin dependencia en `package.json`** (ADR-034) | **AGPL-3.0** (verificada el 2026-11-06 en el `LICENSE.md` del repositorio `grafana/k6`) |
+| k6                       | AC05, AC03, AC02 | **Usada (009, fases 2 y 4):** imagen oficial `grafana/k6:2.4.0` como servicio `k6` de Docker Compose (perfil `carga`), con `carga/medir.sh` o `carga/medir.ps1` y, para PR03 (tasa constante mientras se agrega `backend-3`), `carga/escalado/agregar-instancia.sh` o `.ps1`; **sin dependencia en `package.json`** (ADR-034) | **AGPL-3.0** (verificada el 2026-11-06 en el `LICENSE.md` del repositorio `grafana/k6`) |
 | Playwright (`@playwright/test` **1.65.1**) | HU11 (PR23) | **Usada (009, fase 3):** imagen oficial `mcr.microsoft.com/playwright:v1.65.1-noble` (trae su Chromium) como servicio `e2e` de Docker Compose (perfil `e2e`), desde el paquete propio `e2e/` (solo dependencias de prueba; no toca `frontend/`): 5 recorridos, `e2e/estabilidad.sh` o `.ps1` y el trabajo manual `e2e` de la CI | **Apache-2.0** (del registro de npm, 2026-12-07) |
 | axe (`@axe-core/playwright` **4.14.0**, `axe-core` 4.14) | AC06 (PR29) | **Usada (009, fase 3):** dentro de Playwright, con las etiquetas `wcag2a`, `wcag2aa`, `wcag21a` y `wcag21aa`, por `e2e/calidad-web.sh` o `.ps1` | **MPL-2.0** (del registro de npm, 2026-12-07): se usa sin modificarla y no se distribuye con la aplicación |
-| Lighthouse **13.6.0** | AC05 (PR30) | **Usada (009, fase 3):** desde Node en el contenedor `e2e`, conectada al Chromium de Playwright por el puerto de depuración (sesión iniciada sin contraseñas en la URL), solo la categoría `performance`, móvil a 360 px y escritorio, contra `vite preview` | **Apache-2.0** (del registro de npm, 2026-12-07) |
+| Lighthouse **13.6.0** | AC05 (PR30) | **Usada (009, fase 3):** desde Node en el contenedor `e2e`, conectada al Chromium de Playwright por el puerto de depuración (sesión iniciada sin contraseñas en la URL), solo la categoría `performance`, móvil a 360 px y escritorio, contra `vite preview` (fase 3) y contra la interfaz de producción de Nginx en el 8080 (fase 4) | **Apache-2.0** (del registro de npm, 2026-12-07) |
 | OWASP ZAP (escaneo base) | AC01             | Herramienta externa contra la plataforma en local                                                                                                                                                           | Por verificar antes de usarla                                                           |
 | gitleaks                 | AC01             | Herramienta externa sobre el repositorio y su historial                                                                                                                                                     | Por verificar antes de usarla                                                           |
 | Prometheus + Grafana     | AC03             | Contenedores aparte para observar la plataforma                                                                                                                                                             | Por verificar antes de usarlas                                                          |

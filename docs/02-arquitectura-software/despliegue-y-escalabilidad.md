@@ -113,12 +113,14 @@ flowchart TB
 
 Leyenda: azul grisáceo = sistema propio; azul = datos; naranja = sistema externo (aquí, simulado). La línea discontinua indica que el sistema funciona sin Redis. Cualquiera de las dos réplicas puede crear la sesión de pago o recibir la notificación (paso 6 desde `backend-2` omitido por claridad).
 
-- **Puertos del equipo:** 3000 (API por Nginx), 5173 (interfaz), 3100 (pasarela simulada), 5433 (PostgreSQL) y 6380 (Redis). Las réplicas no publican puertos.
-- **Red fija** `172.28.0.0/24`: nginx `.10`, backend-1 `.11`, backend-2 `.12`, redis `.13`, pasarela-simulada `.14`.
-- **Memoria:** db 512 MB, backend-1 y backend-2 384 MB cada una, redis 64 MB, pasarela-simulada 64 MB, nginx 32 MB, frontend 512 MB; `preparar-backend` (1 GB) corre una vez: instala, compila y migra, antes de que arranquen las réplicas.
+- **Puertos del equipo:** 3000 (API por Nginx), 5173 (interfaz de desarrollo, Vite), 8080 (interfaz de producción por Nginx, `WEB_PUERTO`; 009, fase 4), 3100 (pasarela simulada), 5433 (PostgreSQL) y 6380 (Redis). Las réplicas no publican puertos.
+- **Red fija** `172.28.0.0/24`: nginx `.10`, backend-1 `.11`, backend-2 `.12`, redis `.13`, pasarela-simulada `.14`; `backend-3` `.18` (`IP_BACKEND_3`), solo durante la medición de PR03.
+- **Memoria:** db 512 MB, backend-1 y backend-2 384 MB cada una, redis 64 MB, pasarela-simulada 64 MB, nginx 32 MB, frontend 512 MB; `preparar-backend` (1 GB) corre una vez: instala, compila y migra, antes de que arranquen las réplicas. `preparar-frontend` (1 GB, perfil `produccion`) corre una vez cuando se pide y `backend-3` (384 MB, perfil `escalado`) solo durante PR03.
+- **Interfaz de producción (009, fase 4):** `docker compose --profile produccion run --rm preparar-frontend` ejecuta `npm ci && npm run build` (con `tsc --noEmit`) y copia el resultado al volumen `frontend-dist`. El **mismo Nginx** lo monta en solo lectura y lo sirve en su puerto 8080, publicado como `${WEB_PUERTO:-8080}` (`nginx/templates/web.conf.template`), con las cabeceras de la [§4.1](#41-aplicación-web-archivos-estáticos); `/api/` va al mismo `upstream api` que el puerto 80, con las mismas cabeceras de IP, tiempos, límites del cuerpo y `@sin_servicio`. El 8080 se publica siempre: responde 404 hasta el primer build, y si otro programa ocupa el puerto, Nginx no arranca (se cambia con `WEB_PUERTO`). Vite (5173) sigue igual para desarrollo.
+- **Instancias extra (009, fase 4):** `default.conf.template` incluye `/etc/nginx/upstream-extra/*.conf` dentro de `upstream api`. La carpeta `nginx/upstream-extra/` está vacía (solo `.gitkeep`; los `.conf` están en `.gitignore`), y Nginx acepta el comodín sin coincidencias (la prueba `balanceador` sigue en verde). `carga/escalado/agregar-instancia.(sh|ps1)` arranca `backend-3` (perfil `escalado`), espera su `/salud/listo`, escribe `backend-3.conf` y recarga Nginx (`nginx -s reload`, sin cortar el tráfico); al terminar lo borra, recarga y la detiene.
 - **Salud pasiva de Nginx:** `max_fails=3 fail_timeout=10s`, conexión de 1 s; reintenta en la otra réplica solo GET y HEAD.
 
-Evidencia: `docker-compose.yml`, `nginx/templates/default.conf.template`, `frontend/vite.config.ts` (proxy `/api` → `nginx:80`), `backend/simulador-pagos/servidor.ts`; pruebas `backend/test/integration/escalado/balanceador.spec.ts`, `salud-listo.spec.ts` y `redis-caido.spec.ts`.
+Evidencia: `docker-compose.yml`, `nginx/templates/default.conf.template`, `nginx/templates/web.conf.template`, `frontend/vite.config.ts` (proxy `/api` → `nginx:80`), `backend/simulador-pagos/servidor.ts`; pruebas `backend/test/integration/escalado/balanceador.spec.ts`, `web-estaticos.spec.ts`, `salud-listo.spec.ts` y `redis-caido.spec.ts`.
 
 | Local                     | Nube (equivalente)                                                                      |
 | ------------------------- | --------------------------------------------------------------------------------------- |
@@ -182,6 +184,8 @@ Varias instancias del mismo monolito **siguen siendo una arquitectura monolític
 
 La interfaz se publica como archivos estáticos (`npm run build` en `frontend/` genera `dist/`) en un servidor de estáticos o CDN, por ejemplo Amazon S3 con CloudFront (**por validar**), separado de las instancias del backend.
 
+**Implementado en local (009, fase 4):** Nginx sirve el build en el 8080 con las filas de esta tabla, salvo la conservación de la versión anterior (sin despliegues sucesivos en local) y Brotli (solo gzip, que trae la imagen oficial de Nginx). Lo comprueban la prueba `backend/test/integration/escalado/web-estaticos.spec.ts` y las cabeceras tomadas con `curl -sI` en la copia de verificación ([`evidencia/despliegue/2026-12-07-1905-cabeceras-local/`](../../tecnologia/plataforma-barberias/evidencia/despliegue/2026-12-07-1905-cabeceras-local/cabeceras.txt)): `assets/*` con `public, max-age=31536000, immutable` y gzip; `/`, `/index.html` y `/app/agenda` con `no-cache` y el mismo `index.html`; `favicon.svg` y `robots.txt` con `public, max-age=3600`; un archivo de `assets/` que no existe da 404, sin caché.
+
 | Tema                            | Diseño                                                                                                                                                                                                                                                         |
 | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Mismo sitio que la API          | Servir la interfaz y `/api/*` bajo el mismo dominio (la CDN reenvía `/api/*` al ALB). La cookie de renovación `rt` es `SameSite=Strict` con `Path=/api/v1/auth` y el indicador `hay_sesion` (ADR-017) se lee desde la interfaz: ambos necesitan el mismo sitio |
@@ -233,3 +237,14 @@ Hasta cumplirlas, se habla de **tolerancia a la falla de una instancia del backe
 | Lecturas pesadas (reportes)                                          | Réplica de lectura                                                   |
 | Un tenant domina la carga                                            | Evaluar esquema o base dedicada (ADR-003)                            |
 | Un módulo (p. ej. IA) tiene carga muy distinta                       | Evaluar su extracción (opción futura condicionada)                   |
+
+**Agregar una instancia, medido en local (PR03, EQ-03; 009, fase 4, 2026-12-07).** Con tráfico constante de k6 sobre
+los horarios libres, se agregó `backend-3` sin cambios de código ni corte: arranque, `/salud/listo`, archivo en
+`nginx/upstream-extra/` y `nginx -s reload`. Recibió su parte del tráfico enseguida (reparto parejo entre las 3) y no se
+perdió **ninguna** solicitud durante el alta (0 errores de red y 0 respuestas 5xx en las dos corridas). El throughput
+**no** llegó a 1,6 veces: 1,09× a 40 llegadas por segundo (con 3 réplicas el sistema atendió todo lo enviado, así que esa
+cifra la limita la tasa de k6) y **1,35×** a 80 por segundo (47,12 → 63,51 respuestas por segundo). En un solo equipo
+las tres réplicas, PostgreSQL y k6 comparten la misma CPU: una réplica más no agrega CPU, y el resultado no representa
+instancias en máquinas separadas. Resúmenes: [40/s](../../tecnologia/plataforma-barberias/evidencia/carga/2026-12-07-1906-escalado-pr03/resumen.md)
+y [80/s](../../tecnologia/plataforma-barberias/evidencia/carga/2026-12-07-1912-escalado-pr03/resumen.md). El pool de
+conexiones con 3 instancias frente a `max_connections=100` queda para la fase 6 de 009 (US5), no construida.

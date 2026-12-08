@@ -583,10 +583,10 @@ interfaz, así que se recorta con ella.
 
 ### Pruebas (primero)
 
-- [ ] T072 [P] [US4] Crear `backend/test/helpers/nginx-web.ts`, con el patrón de `test/helpers/nginx.ts`: copia
+- [X] T072 [P] [US4] Crear `backend/test/helpers/nginx-web.ts`, con el patrón de `test/helpers/nginx.ts`: copia
       `nginx.conf`, `default.conf.template` y `web.conf.template`, más un `dist` de prueba con `index.html` y
       `assets/app-<hash>.js`.
-- [ ] T073 [US4] Crear `backend/test/integration/escalado/web-estaticos.spec.ts` (FR-021):
+- [X] T073 [US4] Crear `backend/test/integration/escalado/web-estaticos.spec.ts` (FR-021):
   - `/assets/app-<hash>.js` responde con `public, max-age=31536000, immutable`;
   - `/` y `/index.html` responden con `no-cache`;
   - `/app/agenda` responde con el `index.html`;
@@ -595,18 +595,22 @@ interfaz, así que se recorta con ella.
 
 ### Implementación
 
-- [ ] T074 [US4] Crear `nginx/templates/web.conf.template` según
+- [X] T074 [US4] Crear `nginx/templates/web.conf.template` según
       [contracts/nginx-y-publicacion.md](contracts/nginx-y-publicacion.md) §1: escucha en el 8080 dentro del contenedor,
       con el mismo bloque `/api/` que `default.conf.template` (las cabeceras de IP, los tiempos y `@sin_servicio`) y un
       comentario de cabecera.
-- [ ] T075 [US4] En `nginx/templates/default.conf.template`, agregar **solo** la línea
+- [X] T075 [US4] En `nginx/templates/default.conf.template`, agregar **solo** la línea
       `include /etc/nginx/upstream-extra/*.conf;` dentro de `upstream api`, con un comentario (R06). Crear
       `nginx/upstream-extra/.gitkeep`.
-- [ ] T076 [US4] Ejecutar **sola** la prueba `escalado/balanceador.spec.ts`. Debe seguir en verde con la línea nueva,
+- [X] T076 [US4] Ejecutar **sola** la prueba `escalado/balanceador.spec.ts`. Debe seguir en verde con la línea nueva,
       lo que confirma el "por verificar" de R06.
   - Si nginx no acepta un comodín sin coincidencias, montar en la prueba un directorio vacío y documentarlo, sin
     cambiar las aserciones.
-- [ ] T077 [US4] En `docker-compose.yml`:
+
+  > 2026-12-07: nginx acepta el comodín sin coincidencias (comprobado con `nginx -t`), así que no hizo falta el
+  > directorio vacío. `balanceador` sola: la primera corrida dio 6 de 8 (PR16 y la de conexiones cortadas bajo carga,
+  > por tiempo); la segunda, sin cambiar nada, 8 de 8. Se registra como intermitente (ya era una prueba frágil).
+- [X] T077 [US4] En `docker-compose.yml`:
   - servicio `preparar-frontend` (perfil `produccion`, `node:22`, `npm ci && npm run build`, copia `dist/` al
     volumen `frontend-dist`);
   - en `nginx`: monta `frontend-dist:/usr/share/nginx/html:ro` y `./nginx/upstream-extra:/etc/nginx/upstream-extra`,
@@ -618,9 +622,9 @@ interfaz, así que se recorta con ella.
 
   El modo de desarrollo (5173) no cambia (FR-022).
 
-- [ ] T078 [US4] Hacer pasar T073, y en la copia de verificación comprobar las cabeceras de `http://localhost:8080`
+- [X] T078 [US4] Hacer pasar T073, y en la copia de verificación comprobar las cabeceras de `http://localhost:8080`
       con `curl -sI`. Guardar la salida en `evidencia/despliegue/<fecha>-cabeceras-local/`, sin cookies.
-- [ ] T079 [US4] Crear `carga/escalado/agregar-instancia.sh` y `.ps1`:
+- [X] T079 [US4] Crear `carga/escalado/agregar-instancia.sh` y `.ps1`:
   1. el guardián del proyecto;
   2. k6 con carga constante (escenario `horarios` en el modo `constant-arrival-rate`, por variable);
   3. a los 60 s, `docker compose --profile escalado up -d --no-deps backend-3`;
@@ -631,16 +635,25 @@ interfaz, así que se recorta con ella.
   8. guarda el throughput antes y después, las solicitudes perdidas (errores de red y 5xx) durante el alta y el
      reparto por instancia en `evidencia/carga/<fecha>-escalado-pr03/`, con la nota "las instancias comparten la
      CPU de un solo equipo" (US4-2).
-- [ ] T080 [US4] Medir PR03 en la copia de verificación, sin ninguna suite en marcha, y guardar el resultado tal como
+- [X] T080 [US4] Medir PR03 en la copia de verificación, sin ninguna suite en marcha, y guardar el resultado tal como
       salga, frente a EQ-03 (≥ 1,6 veces y 0 perdidas).
+
+  > 2026-12-07: dos corridas, guardadas las dos. `2026-12-07-1906` (40/s): 36,74 → 39,99 por segundo, 1,09×, el
+  > "después" topado por la tasa enviada; `2026-12-07-1912` (80/s, repetida solo por ese motivo de método):
+  > 47,12 → 63,51 por segundo, 1,35×. 0 perdidas en las dos. **No cumple** el throughput; las réplicas comparten la
+  > CPU de un solo equipo.
   - **PR02 no se mide otra vez** (análisis M11): el resumen de PR03 y la documentación citan la carpeta `reserva` de
     T044, porque `/api/` va al mismo `upstream api`. Una medición a través del 8080 mediría lo mismo con otro puerto.
-- [ ] T081 [US4] Volver a ejecutar `calidad-web` con el objetivo `http://nginx:8080` (análisis M6) y guardar los 8
+- [X] T081 [US4] Volver a ejecutar `calidad-web` con el objetivo `http://nginx:8080` (análisis M6) y guardar los 8
       informes de Lighthouse en una carpeta nueva, junto a los de `vite preview` de T066. Comparar las dos en
       `resumen.md`.
-- [ ] T082 [US4] Confirmar que la CI incluye lo nuevo: `web-estaticos` corre en `test:int` (sin cambios en el flujo),
+- [X] T082 [US4] Confirmar que la CI incluye lo nuevo: `web-estaticos` corre en `test:int` (sin cambios en el flujo),
       y `carga/escalado` en Prettier y ESLint del trabajo `herramientas` (ampliar las rutas si hace falta).
-- [ ] T083 [US4] Actualizar **en este commit**:
+
+  > 2026-12-07: sin cambios en el flujo. `test:int` recoge `web-estaticos` por su ruta; el trabajo `herramientas` ya
+  > pasa `carga` (y `e2e`) a `node --test`, Prettier y ESLint, así que cubre `carga/escalado/` y
+  > `carga/test/escalado.test.mjs`, y también `e2e/test/objetivo.test.mjs`.
+- [X] T083 [US4] Actualizar **en este commit**:
   - `docs/02-arquitectura-software/despliegue-y-escalabilidad.md`: §2.1 (8080, `WEB_PUERTO`, `backend-3`,
     `upstream-extra`), §4.1 (implementado en local) y §8;
   - `docs/01-analisis-de-sistema/08-escenarios-atributos-calidad.md`: EQ-03, y EQ-02/PR02 citado de US1;
@@ -653,6 +666,13 @@ interfaz, así que se recorta con ella.
   - `npm run test:arch` en verde;
   - `revisar-secretos`, Prettier y ESLint en verde;
   - CI en verde tras el push.
+
+  > 2026-12-07: hecho en local lo que no depende del push: `npm run test:int -- escalado` 7 archivos y 64 de 64
+  > (con `balanceador` y `web-estaticos`); `npm run test:arch` 52 de 52; `revisar-secretos` sin hallazgos;
+  > `node --test` 86 de 86; Prettier y ESLint en verde (herramientas y los archivos nuevos del backend, más
+  > `tsc --noEmit` del backend); `validar-compose` y `docker compose config -q` con los perfiles `produccion` y
+  > `escalado` con código 0. Falta la CI tras el push (del responsable).
+
 - [ ] T085 [US4] **Del responsable:** commit y push de la fase 4: `feat(009): interfaz de producción en Nginx y
 escalado medido con una tercera instancia (fase 4, US4)`.
 

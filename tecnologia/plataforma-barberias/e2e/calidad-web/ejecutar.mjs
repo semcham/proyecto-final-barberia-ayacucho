@@ -11,7 +11,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { selloAhora } from '../apoyo/sello.mjs';
 import { generarResumen, leerAxe, leerLighthouse } from './resumen.mjs';
-import { elegirObjetivo } from './lighthouse.mjs';
+import { elegirObjetivo } from './objetivo.mjs';
 import { writeFileSync } from 'node:fs';
 
 const entrada = process.stdin.isTTY ? '' : readFileSync(0, 'utf8');
@@ -43,7 +43,7 @@ const raizLh = '/evidencia/rendimiento-web';
 const carpetaLh = existsSync(raizLh) ? readdirSync(raizLh).find((n) => n.startsWith(`${sello}-`)) : undefined;
 if (existsSync(carpetaAxe) && carpetaLh) {
   const objetivo = carpetaLh.endsWith('nginx-8080')
-    ? 'interfaz de producción (http://nginx:8080)'
+    ? 'interfaz de producción (Nginx en el 8080: `preparar-frontend` con `npm run build`; el navegador la abre en http://localhost:8080, puente TCP a http://nginx:8080)'
     : 'vite preview (`vite build` y `vite preview` en el contenedor frontend, puerto 4173; nunca el servidor de desarrollo)';
   const decisiones = existsSync(join(carpetaAxe, 'decisiones.json'))
     ? JSON.parse(readFileSync(join(carpetaAxe, 'decisiones.json'), 'utf8'))

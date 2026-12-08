@@ -21,8 +21,10 @@ funcionalidades:
 - [009 · Evidencia de calidad y despliegue](../../specs/009-evidencia-calidad/spec.md), **parcial**: fases 0 y 1
   construidas (arranque reproducible y semilla, US3) y fase 2 (carga con k6, US1), medida en local el 2026-12-07 sin
   cumplir EQ-01 ni EQ-02 ([pruebas §2.9](../../docs/05-gestion/04-pruebas.md)), y fase 3 (E2E con Playwright, axe y
-  Lighthouse, US2), ejecutada en local el 2026-12-07: 5 de 5 recorridos en 5 corridas seguidas. Cobertura, base de
-  datos con volumen y publicación, **planificados para después del despliegue**
+  Lighthouse, US2), ejecutada en local el 2026-12-07: 5 de 5 recorridos en 5 corridas seguidas, y fase 4 (interfaz de
+  producción en Nginx en el 8080 y PR03, US4), medida en local el 2026-12-07: PR03 no cumple el throughput (1,35×
+  frente a 1,6×) y tiene 0 solicitudes perdidas. Cobertura, base de datos con volumen y publicación, **planificados
+  para después del despliegue**
   ([desviaciones](../../specs/009-evidencia-calidad/spec.md#desviaciones)).
 
 Las guías completas (requisitos, escenarios manuales, criterios de cierre y registro de ejecuciones) están en
@@ -44,19 +46,23 @@ Las guías completas (requisitos, escenarios manuales, criterios de cierre y reg
 | `backend/simulador-whatsapp/` | Simulador de WhatsApp (servicio `whatsapp-simulado`, ADR-026); fuera del monolito                                                                                                                                                                               |
 | `frontend/`                   | Aplicación web en React 19 + Vite 6 con sistema de diseño propio y Radix UI (ADR-014, ADR-016)                                                                                                                                                                  |
 | `db/init/`                    | Roles de PostgreSQL que crea el contenedor de la base al iniciar por primera vez                                                                                                                                                                                |
-| `docker-compose.yml`          | Entorno de desarrollo escalado: `db`, `redis`, `preparar-backend`, `backend-1`, `backend-2`, `nginx`, `pasarela-simulada`, `mailpit`, `whatsapp-simulado` y `frontend`; con perfil: `semilla`, `k6` y `e2e`                                                    |
-| `nginx/`                      | Configuración del balanceador local (`nginx.conf` y la plantilla del upstream, ADR-030)                                                                                                                                                                         |
+| `docker-compose.yml`          | Entorno de desarrollo escalado: `db`, `redis`, `preparar-backend`, `backend-1`, `backend-2`, `nginx`, `pasarela-simulada`, `mailpit`, `whatsapp-simulado` y `frontend`; con perfil: `semilla`, `k6`, `e2e`, `preparar-frontend` (`produccion`) y `backend-3` (`escalado`) |
+| `nginx/`                      | Configuración del balanceador local (`nginx.conf` y la plantilla del upstream, ADR-030), la interfaz de producción en el 8080 (`templates/web.conf.template`, 009 fase 4) y `upstream-extra/` (réplicas extra de PR03)                                       |
 | `.env.example`                | Variables de entorno de desarrollo (`scripts/preparar-entorno` crea el `.env` a partir de él)                                                                                                                                                                   |
 | `scripts/`                    | 009: `preparar-entorno` (genera el `.env` de desarrollo, en bash y PowerShell) y el guardián de `COMPOSE_PROJECT_NAME` (`lib/proyecto`)                                                                                                                         |
 | `semilla/`                    | 009: semilla de demostración por la API pública (dos barberías inventadas), idempotente; ver su [README](semilla/README.md)                                                                                                                                     |
-| `carga/`                      | 009, fase 2: escenarios de k6 (`escenarios/`), su preparación, métricas y resumen (`lib/`) y `medir.sh` / `medir.ps1` (ADR-034)                                                                                                                                 |
+| `carga/`                      | 009, fase 2: escenarios de k6 (`escenarios/`), su preparación, métricas y resumen (`lib/`) y `medir.sh` / `medir.ps1` (ADR-034); fase 4: `escalado/` (PR03, `agregar-instancia.sh` / `.ps1`)                                                                  |
 | `e2e/`                        | 009, fase 3: paquete propio de Playwright, axe y Lighthouse: 5 recorridos (`recorridos/`), calidad web (`calidad-web/`), informe filtrado, `estabilidad` y `calidad-web` en bash y PowerShell                                                                   |
-| `evidencia/`                  | Capturas de interfaz (`interfaz-cliente/`, `interfaz-carga-masiva/`), los scripts `revisar-secretos` y `registrar-entorno` de 009 los resultados de carga con k6 (`carga/`, fase 2) y, de la fase 3, los informes filtrados de E2E (`e2e/`), axe (`accesibilidad/`) y Lighthouse (`rendimiento-web/`); `no-versionado/` lo ignora git. Las demás evidencias de 009 llegarán con sus fases 4 a 8, no construidas |
+| `evidencia/`                  | Capturas de interfaz (`interfaz-cliente/`, `interfaz-carga-masiva/`), los scripts `revisar-secretos` y `registrar-entorno` de 009 los resultados de carga con k6 (`carga/`, fase 2) y, de la fase 3, los informes filtrados de E2E (`e2e/`), axe (`accesibilidad/`) y Lighthouse (`rendimiento-web/`) y, de la fase 4, las cabeceras del 8080 (`despliegue/`), PR03 (`carga/*-escalado-pr03/`) y Lighthouse contra el 8080; `no-versionado/` lo ignora git. Las demás evidencias de 009 llegarán con sus fases 5 a 8, no construidas |
 
 ## Ejecutar con Docker Compose
 
 Requisitos: Docker Desktop con Compose v2, **3 GB de memoria asignados a Docker** y los puertos 5433, 6380,
-3000, 3100, 3200, 1025, 8025 y 5173 libres.
+3000, 3100, 3200, 1025, 8025, 5173 y **8080** libres.
+
+> **Puerto 8080 (009, fase 4):** Nginx publica siempre la interfaz de producción en el 8080, también en la demo de
+> desarrollo. Si otro programa del equipo ya usa el 8080, `nginx` no arranca (y con él, la API en el 3000): agrega
+> `WEB_PUERTO=8081` (u otro libre) a tu `.env`. Sin la variable, el valor es 8080.
 
 **Arranque reproducible (009, US3).** El script crea el `.env` de desarrollo a partir de `.env.example`, con claves
 JWT (ES256) y sales nuevas, sin openssl y sin pegar nada a mano. **Nunca escribe en un `.env` que ya exista:** de
@@ -84,7 +90,8 @@ docker compose --profile herramientas run --rm semilla
 - La semilla se carga **solo con ese comando**, nunca al levantar la demo. Una segunda carga dice "0 creadas".
 - **Una demo a la vez:** la demo de desarrollo y una copia de verificación (y, cuando exista, la demo publicada de 009,
   hoy no construida) comparten los puertos del equipo y unos 1,9 GB de memoria cada una. Se levantan de una en una.
-- **Scripts de medición de 009** (hoy, `carga/medir` y `evidencia/scripts/registrar-entorno`): exigen
+- **Scripts de medición de 009** (hoy, `carga/medir`, `carga/escalado/agregar-instancia`, `e2e/estabilidad`,
+  `e2e/calidad-web` y `evidencia/scripts/registrar-entorno`): exigen
   `COMPOSE_PROJECT_NAME` con un proyecto propio y se niegan (código 6) con el proyecto por defecto,
   `plataforma-barberias`, para no tocar nunca el volumen de desarrollo.
 - `--subred a.b.c` (`-Subred` en PowerShell) fija otra subred y otras IP fijas al **crear** un `.env` nuevo, para una
@@ -147,10 +154,50 @@ $env:COMPOSE_PROJECT_NAME = 'barberias-verificacion'
   guarda en `localhost`, y Vite solo atiende `localhost` o una IP.
 - Sin el lanzador: `E2E_IA_PROVEEDOR=$(docker compose exec -T backend-1 printenv IA_PROVEEDOR) docker compose --profile
 e2e run --rm e2e`.
+- Si Nginx ya sirve la interfaz de producción en el 8080 (abajo), `calidad-web` mide esa, no `vite preview`: el
+  navegador la abre en `http://localhost:8080` por un puente TCP a `nginx:8080`, y los informes de Lighthouse quedan en
+  `evidencia/rendimiento-web/<sello>-nginx-8080/`.
+
+**Interfaz de producción en el 8080 (009, fase 4).** Además de Vite (5173, con recarga en caliente, que no cambia),
+la demo puede servir la interfaz **compilada**, como en producción, desde el mismo Nginx:
+
+```bash
+docker compose --profile produccion run --rm preparar-frontend   # npm ci y npm run build; copia el build a frontend-dist
+# abre http://localhost:8080 (o el puerto de WEB_PUERTO); /api/ va al mismo balanceador que el 3000
+```
+
+- `assets/*` (con hash en el nombre) se sirven con `Cache-Control: public, max-age=31536000, immutable` y gzip;
+  `index.html` y las rutas de la aplicación (`/app/agenda`, `/b/{slug}`…), con `no-cache`; `favicon.svg` y
+  `robots.txt`, con 1 hora. Plantilla: [`nginx/templates/web.conf.template`](nginx/templates/web.conf.template).
+- Mientras no se ejecute `preparar-frontend`, el 8080 responde 404. Tras cambiar el frontend se vuelve a ejecutar; Nginx
+  sirve lo nuevo sin reiniciarse.
+- Para iniciar sesión en el 8080 usa `http://localhost:8080`, no la IP del equipo: la cookie de renovación es `Secure`
+  y el navegador solo la guarda en `localhost` (o con HTTPS).
+
+**Escalado con una tercera réplica: PR03 (009, fase 4).** En una copia de verificación, sin ninguna suite en marcha:
+
+```bash
+export COMPOSE_PROJECT_NAME=barberias-verificacion
+./carga/escalado/agregar-instancia.sh     # K6_TASA=40, K6_DURACION=4m y ESPERA_ALTA=60 por defecto
+```
+
+```powershell
+$env:COMPOSE_PROJECT_NAME = 'barberias-verificacion'
+.\carga\escalado\agregar-instancia.ps1
+```
+
+- k6 envía una tasa constante de consultas de horarios; a los 60 s el script arranca `backend-3` (perfil `escalado`, IP
+  `IP_BACKEND_3`), espera su `/salud/listo`, escribe `nginx/upstream-extra/backend-3.conf` y recarga Nginx sin cortar
+  el tráfico. Al terminar (también si algo falla) borra ese archivo, recarga, detiene `backend-3` y restaura el límite.
+- Deja `evidencia/carga/<AAAA-MM-DD-HHMM>-escalado-pr03/` con el throughput con 2 y 3 réplicas, las solicitudes
+  perdidas durante el alta, el reparto por réplica y la serie por ventana de 10 s, frente a EQ-03 (≥ 1,6 veces y 0
+  perdidas). Las réplicas comparten la CPU del equipo: el resultado no representa máquinas separadas.
 
 | Servicio            | Puerto en el equipo | Memoria | Qué hace                                                                                                                          |
 | ------------------- | ------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `nginx`             | **3000**            | 32 MB   | Balanceador: la API entra siempre por aquí y se reparte entre las dos réplicas                                                    |
+| `nginx`             | **3000** y **8080** | 32 MB   | Balanceador: la API entra siempre por aquí y se reparte entre las dos réplicas. En el 8080 (`WEB_PUERTO`), la interfaz compilada (009, fase 4) |
+| `preparar-frontend` | —                   | 1 GB    | Perfil `produccion`, una vez cuando se pide: `npm ci` y `npm run build`; copia el build al volumen `frontend-dist` que sirve Nginx |
+| `backend-3`         | — (sin publicar)    | 384 MB  | Perfil `escalado`: tercera réplica, solo durante la medición de PR03 (`carga/escalado/agregar-instancia`)                          |
 | `backend-1`, `-2`   | — (sin publicar)    | 384 MB  | Réplicas del backend; responden con `X-Instancia` para ver cuál atendió                                                           |
 | `preparar-backend`  | —                   | 1 GB    | Una sola vez: `npm ci`, build y migraciones; copia el build a un volumen que leen las réplicas                                    |
 | `redis`             | 6380 (para depurar) | 64 MB   | Caché del catálogo público y contadores del límite por IP; sin persistencia                                                       |

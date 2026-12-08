@@ -4,8 +4,8 @@
 #   COMPOSE_PROJECT_NAME=barberias-verificacion ./e2e/calidad-web.sh
 #
 # 1. El guardián del proyecto (código 6) y /salud/listo.
-# 2. Levanta `vite preview` (vite build y preview en el puerto 4173) en el contenedor frontend si no responde. Nunca se
-#    mide el servidor de desarrollo.
+# 2. Si Nginx sirve la interfaz de producción en el 8080 (fase 4), mide esa. Si no, levanta `vite preview` (vite build y
+#    preview en el puerto 4173) en el contenedor frontend si no responde. Nunca se mide el servidor de desarrollo.
 # 3. Crea un administrador de la plataforma para esta corrida con `npm run plataforma:crear-admin --
 #    --contrasena-desde-entorno` (contraseña al azar por la variable de entorno, nunca como argumento) y toma de su
 #    salida la URI otpauth://. La salida, la contraseña y la URI SOLO viven en variables de este proceso: se pasan por
@@ -29,7 +29,11 @@ preview_responde() {
   docker compose exec -T frontend node -e \
     "fetch('http://127.0.0.1:4173/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" >/dev/null 2>&1
 }
-if ! preview_responde; then
+# 009 (US4): si Nginx ya sirve la interfaz de producción en el 8080 (preparar-frontend), se mide esa y no hace falta
+# vite preview (ni el contenedor frontend).
+if docker compose exec -T nginx wget -q -O /dev/null http://127.0.0.1:8080/ 2>/dev/null; then
+  echo "Nginx sirve la interfaz de producción en el 8080: se mide esa (no vite preview)."
+elif ! preview_responde; then
   echo "Construyendo la interfaz y levantando vite preview en el contenedor frontend (puerto 4173)..."
   # Solo `vite build`: `npm run build` también corre `tsc --noEmit`, que no cabe en los 512 MiB del contenedor
   # (la comprobación de tipos ya la hacen la CI y el frontend). El heap se acota por debajo de ese límite.

@@ -17,7 +17,7 @@ _Figura 1. C4 nivel 2: contenedores._
 flowchart TB
     USR(["Personas<br/>4 roles"])
     subgraph LIMITE["Plataforma de barberías"]
-        WEB["Interfaz web<br/>React + Vite"]
+        WEB["Interfaz web<br/>React + Vite<br/>en local: build servido por Nginx :8080<br/>(desarrollo: Vite :5173)"]
         API["Backend<br/>NestJS, monolito modular<br/>2 réplicas en local"]
         PG[("PostgreSQL 16<br/>fuente de verdad, RLS")]
         RD[("Redis 7.4<br/>caché y límites")]
@@ -47,13 +47,15 @@ flowchart TB
 
 Leyenda: la [leyenda común](Nivel1-DiagramadeContextodelSistema.md#leyenda-común-de-todos-los-diagramas). La línea discontinua hacia Redis indica que el backend funciona sin él. El balanceador Nginx no aparece porque es despliegue: está en la [comunicación del entorno local](../02-arquitectura-software/despliegue-y-escalabilidad.md#21-entorno-escalado-local-funcionalidad-006).
 
-Evidencia: `frontend/` (React 19, Vite 6), `backend/` (NestJS 11), `docker-compose.yml` (servicios `db`, `redis`, `backend-1`, `backend-2`, `pasarela-simulada`), `backend/src/shared/cache/` y `backend/src/shared/persistence/`.
+Evidencia: `frontend/` (React 19, Vite 6), `backend/` (NestJS 11), `docker-compose.yml` (servicios `db`, `redis`, `backend-1`, `backend-2`, `pasarela-simulada` y, desde 009 fase 4, `preparar-frontend` y el volumen `frontend-dist`), `nginx/templates/web.conf.template`, `backend/src/shared/cache/` y `backend/src/shared/persistence/`.
+
+> **Imagen pendiente de regenerar:** el código Mermaid de arriba ya muestra que, en local, Nginx sirve la interfaz compilada en el 8080 (009, fase 4); la figura PNG (`img/c4-nivel2-contenedores.png`) todavía es la anterior.
 
 ## Contenedores
 
 | Contenedor                 | Responsabilidad                                                                            | Tecnología                                                           | Origen           | ADR                         | Estado                                                                                                           |
 | -------------------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- | ---------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Interfaz web               | Presentación para los cuatro roles y el administrador; consume la API; sin reglas críticas | React 19, Vite 6 y TypeScript; sistema de diseño propio con Radix UI | RC01, RC03, AC06 | ADR-002, 014, 016, 017, 018 | Implementado (001, 002 y 003): registro, ingreso, panel, catálogo público, reservas, suscripción y `/plataforma` |
+| Interfaz web               | Presentación para los cuatro roles y el administrador; consume la API; sin reglas críticas | React 19, Vite 6 y TypeScript; sistema de diseño propio con Radix UI | RC01, RC03, AC06 | ADR-002, 014, 016, 017, 018 | Implementado (001, 002 y 003): registro, ingreso, panel, catálogo público, reservas, suscripción y `/plataforma`. En local, como en producción: archivos compilados servidos por Nginx en el 8080 con caché inmutable para `assets/` (009, fase 4); en desarrollo, Vite (5173) |
 | Backend monolítico modular | Casos de uso, reglas, seguridad e integraciones; módulos con 4 capas; sin estado           | TypeScript con NestJS 11                                             | Todos los RF     | ADR-001, 002, 011           | Implementado: M01, M02, M03, M04 (005), M05 (004) y M06 (parcial)                                                |
 | PostgreSQL                 | Fuente de verdad: datos de negocio, restricciones de exclusión, RLS, auditoría             | PostgreSQL 16                                                        | RC04, RF12       | ADR-003, 004, 009, 015      | Implementado: 39 tablas (migraciones 0001 a 0027; las 7 de 004 desde la 0021)                                    |
 | Redis                      | Caché del catálogo público y contadores del límite por IP                                  | Redis 7.4, sin persistencia                                          | AC05, DA03       | ADR-005, 029                | Implementado (006)                                                                                               |
@@ -71,6 +73,7 @@ Evidencia: `frontend/` (React 19, Vite 6), `backend/` (NestJS 11), `docker-compo
 ## Notas
 
 - **Balanceador de carga:** pertenece al **despliegue**, no a la arquitectura lógica. En local es **Nginx** delante de dos réplicas (ADR-030); en la nube sería el **Application Load Balancer de AWS** (planificado). Ver [despliegue-y-escalabilidad.md](../02-arquitectura-software/despliegue-y-escalabilidad.md). Las réplicas son copias del **mismo** contenedor backend.
+- **Servidor de la interfaz (009, fase 4):** en local, el **mismo Nginx** sirve los archivos estáticos de la interfaz compilada en el puerto 8080 (`WEB_PUERTO`) y reenvía `/api/` al mismo grupo de réplicas, en el mismo origen. Es despliegue, como el balanceador; en la nube serían S3 con CloudFront (planificado, [despliegue §4.1](../02-arquitectura-software/despliegue-y-escalabilidad.md#41-aplicación-web-archivos-estáticos)).
 - El backend es el **único** componente que accede a PostgreSQL y Redis. Ni la interfaz web ni los sistemas externos tienen acceso directo a la base de datos.
 - Los pagos se tratan solo en el backend; la interfaz redirige a la página alojada del proveedor (hoy, la del simulador) y no maneja datos de tarjeta (RC12).
 - No existe un contenedor de aplicación móvil: queda como evolución futura.

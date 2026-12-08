@@ -58,7 +58,8 @@ specs/
   007-indicadores-datos-personales/   implementada (sin las partes que su especificación deja como no construidas)
   008-adelanto-reserva-qr/            implementada (verificación manual del pago)
   009-evidencia-calidad/              parcial: fases 0 y 1 (arranque y semilla), 2 (carga con k6, medida)
-                                      y 3 (E2E con Playwright, axe y Lighthouse, en local); cobertura,
+                                      3 (E2E con Playwright, axe y Lighthouse, en local) y 4 (interfaz
+                                      de producción en Nginx y PR03, medidos en local); cobertura,
                                       base de datos con volumen y publicación planificados para después
                                       del despliegue
   010-acceso-verificado/              implementada

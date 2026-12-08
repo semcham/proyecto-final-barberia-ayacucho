@@ -19,6 +19,8 @@
 upstream api {
     server ${BACKEND_1} max_fails=3 fail_timeout=10s;
     server ${BACKEND_2} max_fails=3 fail_timeout=10s;
+    # 009 (US4, research R06): réplicas extra (backend-3 en la medición de PR03). Vacío salvo durante la medición.
+    include /etc/nginx/upstream-extra/*.conf;
     keepalive 16;
 }
 

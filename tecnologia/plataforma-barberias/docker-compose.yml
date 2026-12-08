@@ -289,6 +289,19 @@ services:
       plataforma:
         ipv4_address: ${IP_BACKEND_2:-172.28.0.12}
 
+  # 009 (US4, research R06): réplica extra SOLO para la medición de PR03 (carga/escalado/agregar-instancia.sh o .ps1).
+  # Perfil `escalado`: no arranca con `docker compose up`. Nginx la conoce cuando el script escribe
+  # nginx/upstream-extra/backend-3.conf y recarga; al terminar, el script borra ese archivo, recarga y la detiene.
+  backend-3:
+    <<: *backend
+    profiles: [escalado]
+    environment:
+      <<: *backend-entorno
+      INSTANCIA_ID: backend-3
+    networks:
+      plataforma:
+        ipv4_address: ${IP_BACKEND_3:-172.28.0.18}
+
   nginx:
     image: nginx:1.27-alpine
     environment:
@@ -297,9 +310,23 @@ services:
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
       - ./nginx/templates:/etc/nginx/templates:ro
+      # 009 (US4): réplicas extra del upstream api (vacío salvo durante la medición de PR03).
+      - ./nginx/upstream-extra:/etc/nginx/upstream-extra:ro
+      # 009 (US4): la interfaz compilada que copia preparar-frontend (perfil produccion). Sin `nocopy`, Docker llenaría
+      # el volumen vacío con la página de bienvenida de la imagen y el 8080 la serviría antes del primer build.
+      - type: volume
+        source: frontend-dist
+        target: /usr/share/nginx/html
+        read_only: true
+        volume:
+          nocopy: true
     ports:
       # La API se publica por el balanceador, en el mismo puerto de siempre.
       - "3000:80"
+      # 009 (US4): la interfaz de producción (nginx/templates/web.conf.template). Se publica siempre, también en la demo de
+      # desarrollo, y responde 404 hasta que preparar-frontend llene frontend-dist. Si otro programa del equipo ocupa el
+      # 8080, nginx no arranca: cambia el puerto con WEB_PUERTO en .env (README).
+      - "${WEB_PUERTO:-8080}:8080"
     depends_on:
       backend-1:
         condition: service_healthy
@@ -341,6 +368,34 @@ services:
       resources:
         limits:
           memory: 512M
+
+  # 009 (US4, FR-021; research R06): compila la interfaz UNA vez (`npm ci && npm run build`, con la comprobación de tipos)
+  # y copia el resultado al volumen frontend-dist, que Nginx sirve en el 8080 (nginx/templates/web.conf.template).
+  # Mismo patrón que preparar-backend, sin Dockerfile. Perfil `produccion`: no arranca con `docker compose up`.
+  #   docker compose --profile produccion run --rm preparar-frontend
+  # Tras cambiar código del frontend se vuelve a ejecutar; Nginx sirve lo nuevo sin reiniciarse. El build se escribe en
+  # /tmp del contenedor (no en frontend/dist del equipo). Usa su propio volumen de dependencias para no reescribir las del
+  # servicio frontend (Vite, 5173), que sigue igual (FR-022).
+  preparar-frontend:
+    image: node:22
+    profiles: [produccion]
+    working_dir: /app
+    command: >
+      sh -c "npm ci --no-audit --no-fund && npm run build -- --outDir /tmp/dist --emptyOutDir &&
+             rm -rf /srv/dist/* && cp -r /tmp/dist/. /srv/dist/"
+    environment:
+      # tsc --noEmit no cabe en el límite por defecto de Node con 512 MB (medido en la fase 3 de 009).
+      NODE_OPTIONS: --max-old-space-size=768
+    volumes:
+      - ./frontend:/app
+      - frontend-node-modules-produccion:/app/node_modules
+      - frontend-dist:/srv/dist
+    restart: "no"
+    networks: [plataforma]
+    deploy:
+      resources:
+        limits:
+          memory: 1G
 
   # 009 (US3, FR-019; research R04): semilla de demostración, por la API PÚBLICA y a través de Nginx, como un usuario.
   # No usa ningún rol de base de datos y es idempotente. Perfil `herramientas`: no arranca con `docker compose up`.
@@ -425,3 +480,7 @@ volumes:
   frontend-node-modules:
   # 009 (US2): dependencias del paquete e2e/ (npm ci en la imagen de Playwright).
   e2e-node-modules:
+  # 009 (US4): la interfaz compilada (la escribe preparar-frontend; Nginx la lee en solo lectura) y las dependencias de
+  # esa compilación, aparte de las del servicio frontend.
+  frontend-dist:
+  frontend-node-modules-produccion:

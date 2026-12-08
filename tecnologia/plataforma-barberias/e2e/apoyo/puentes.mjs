@@ -1,5 +1,6 @@
 // 009 (US2; research R05): dentro del contenedor `e2e`, el navegador ve la demo como en el equipo de quien la levanta:
-// http://localhost:5173 (frontend), http://localhost:4173 (vite preview) y http://127.0.0.1:3100 (pasarela simulada).
+// http://localhost:5173 (frontend), http://localhost:4173 (vite preview), http://127.0.0.1:3100 (pasarela simulada) y
+// http://localhost:8080 (la interfaz de producción en Nginx, fase 4).
 // Son puentes TCP a los servicios de la red de Compose. Hacen falta porque:
 // - la cookie de renovación es `Secure`: Chromium solo la guarda en https o en localhost, y sin ella la sesión se
 //   pierde al recargar la página;
@@ -13,6 +14,8 @@ export const PUENTES = [
   { puerto: 5173, destino: process.env.E2E_FRONTEND ?? 'frontend', puertoDestino: 5173 },
   { puerto: 4173, destino: process.env.E2E_FRONTEND ?? 'frontend', puertoDestino: 4173 },
   { puerto: 3100, destino: process.env.E2E_PASARELA ?? 'pasarela-simulada', puertoDestino: 3100 },
+  // 009 (US4): la interfaz de producción, que Nginx sirve en el 8080 (calidad-web/objetivo.mjs).
+  { puerto: 8080, destino: 'nginx', puertoDestino: 8080 },
 ];
 
 function puente({ puerto, destino, puertoDestino }, direccion) {

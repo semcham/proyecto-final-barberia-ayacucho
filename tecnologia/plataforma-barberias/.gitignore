@@ -15,6 +15,9 @@ coverage/
 # cabeceras, cuerpos y cookies: nunca se versionan. De Playwright solo se versiona el JSON filtrado.
 evidencia/**/no-versionado/
 
+# 009 (US4; research R06): la réplica extra que escribe carga/escalado/agregar-instancia solo durante la medición de PR03.
+nginx/upstream-extra/*.conf
+
 # Sistema y editores
 .DS_Store
 Thumbs.db

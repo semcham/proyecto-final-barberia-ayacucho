@@ -1,0 +1,124 @@
+$ curl -sI http://localhost:8080/
+HTTP/1.1 200 OK
+Server: nginx
+Date: Tue, 08 Dec 2026 00:05:41 GMT
+Content-Type: text/html; charset=utf-8
+Content-Length: 1261
+Last-Modified: Mon, 07 Dec 2026 23:53:05 GMT
+Connection: keep-alive
+Vary: Accept-Encoding
+ETag: "6b1746e1-4ed"
+Cache-Control: no-cache
+Accept-Ranges: bytes
+
+$ curl -sI http://localhost:8080/index.html
+HTTP/1.1 200 OK
+Server: nginx
+Date: Tue, 08 Dec 2026 00:05:41 GMT
+Content-Type: text/html; charset=utf-8
+Content-Length: 1261
+Last-Modified: Mon, 07 Dec 2026 23:53:05 GMT
+Connection: keep-alive
+Vary: Accept-Encoding
+ETag: "6b1746e1-4ed"
+Cache-Control: no-cache
+Accept-Ranges: bytes
+
+$ curl -sI http://localhost:8080/app/agenda
+HTTP/1.1 200 OK
+Server: nginx
+Date: Tue, 08 Dec 2026 00:05:41 GMT
+Content-Type: text/html; charset=utf-8
+Content-Length: 1261
+Last-Modified: Mon, 07 Dec 2026 23:53:05 GMT
+Connection: keep-alive
+Vary: Accept-Encoding
+ETag: "6b1746e1-4ed"
+Cache-Control: no-cache
+Accept-Ranges: bytes
+
+$ curl -sI http://localhost:8080/assets/index-SxhTjeUB.js
+HTTP/1.1 200 OK
+Server: nginx
+Date: Tue, 08 Dec 2026 00:05:42 GMT
+Content-Type: application/javascript; charset=utf-8
+Content-Length: 69683
+Last-Modified: Mon, 07 Dec 2026 23:53:05 GMT
+Connection: keep-alive
+Vary: Accept-Encoding
+ETag: "6b1746e1-11033"
+Cache-Control: public, max-age=31536000, immutable
+Accept-Ranges: bytes
+
+$ curl -sI -H 'Accept-Encoding: gzip' http://localhost:8080/assets/index-SxhTjeUB.js
+HTTP/1.1 200 OK
+Server: nginx
+Date: Tue, 08 Dec 2026 00:05:42 GMT
+Content-Type: application/javascript; charset=utf-8
+Last-Modified: Mon, 07 Dec 2026 23:53:05 GMT
+Connection: keep-alive
+Vary: Accept-Encoding
+ETag: W/"6b1746e1-11033"
+Cache-Control: public, max-age=31536000, immutable
+Content-Encoding: gzip
+
+$ curl -sI -H 'Accept-Encoding: gzip' http://localhost:8080/assets/index-B6yvtYhA.css
+HTTP/1.1 200 OK
+Server: nginx
+Date: Tue, 08 Dec 2026 00:05:42 GMT
+Content-Type: text/css
+Last-Modified: Mon, 07 Dec 2026 23:53:05 GMT
+Connection: keep-alive
+Vary: Accept-Encoding
+ETag: W/"6b1746e1-5484"
+Cache-Control: public, max-age=31536000, immutable
+Content-Encoding: gzip
+
+$ curl -sI http://localhost:8080/assets/app-noexiste.js
+HTTP/1.1 404 Not Found
+Server: nginx
+Date: Tue, 08 Dec 2026 00:05:42 GMT
+Content-Type: text/html; charset=utf-8
+Content-Length: 146
+Connection: keep-alive
+
+$ curl -sI http://localhost:8080/favicon.svg
+HTTP/1.1 200 OK
+Server: nginx
+Date: Tue, 08 Dec 2026 00:05:42 GMT
+Content-Type: image/svg+xml
+Content-Length: 610
+Last-Modified: Mon, 07 Dec 2026 23:53:05 GMT
+Connection: keep-alive
+ETag: "6b1746e1-262"
+Cache-Control: public, max-age=3600
+Accept-Ranges: bytes
+
+$ curl -sI http://localhost:8080/robots.txt
+HTTP/1.1 200 OK
+Server: nginx
+Date: Tue, 08 Dec 2026 00:05:42 GMT
+Content-Type: text/plain; charset=utf-8
+Content-Length: 159
+Last-Modified: Mon, 07 Dec 2026 23:53:05 GMT
+Connection: keep-alive
+ETag: "6b1746e1-9f"
+Cache-Control: public, max-age=3600
+Accept-Ranges: bytes
+
+$ curl -sI http://localhost:8080/api/v1/salud/listo
+HTTP/1.1 200 OK
+Server: nginx
+Date: Tue, 08 Dec 2026 00:05:42 GMT
+Content-Type: application/json; charset=utf-8
+Content-Length: 18
+Connection: keep-alive
+X-Instancia: backend-1
+X-Correlation-Id: 2570626a-4a8e-45a4-aa1c-9ec8de29a7d5
+Access-Control-Allow-Origin: http://localhost:5173
+Vary: Origin
+Access-Control-Allow-Credentials: true
+ETag: W/"12-wCZoUZGxZK6ZLt5H1F0PTS8TCxY"
+
+$ curl -s http://localhost:8080/app/agenda   (comparado con el cuerpo de GET /)
+contiene el div root: True; igual al cuerpo de GET /: True

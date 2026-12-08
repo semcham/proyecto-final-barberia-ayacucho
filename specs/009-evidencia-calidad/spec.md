@@ -5,8 +5,8 @@
 **Created**: 2026-11-18
 
 **Status**: Parcial: fases 0 y 1 construidas (2026-11-19); fase 2, carga con k6, construida y medida, y fase 3, E2E
-con Playwright, axe y Lighthouse, construida y ejecutada en local (2026-12-07). Las fases 4 a 8 no están construidas:
-se harán después del despliegue (ver [Desviaciones](#desviaciones)). Cierre reducido de la documentación: 2026-12-07.
+con Playwright, axe y Lighthouse, construida y ejecutada en local (2026-12-07). Fase 4, interfaz de producción en Nginx y
+PR03, construida y medida en local (2026-12-07). Las fases 5 a 8 no están construidas: se harán después del despliegue (ver [Desviaciones](#desviaciones)). Cierre reducido de la documentación: 2026-12-07.
 
 **Input**: User description: "Funcionalidad 009 "Evidencia de calidad y despliegue". Debe poder cortarse por historia. Fecha de entrega: finales de noviembre. US1 (P1) pruebas de carga con k6 (imagen oficial de Docker) sobre el Compose con 2 réplicas: catálogo público, horarios libres y reserva (EQ-01, EQ-02, PR02), con umbrales y resultados guardados; registrar el cambio respecto a 006. US2 (P1) pruebas End to End con Playwright contra el Compose (4 a 5 flujos), evaluar si pueden correr en el CI, y comprobaciones de accesibilidad (axe) y rendimiento (Lighthouse) de las pantallas principales a 360 px y en escritorio, con informes guardados. US3 (P1) arranque reproducible: script que genere las claves y sales de desarrollo sin tocar un .env existente, comandos para bash y PowerShell y una semilla versionada sin datos reales. US4 (P2) frontend de producción en Compose con cabeceras de caché y medición de PR02 y PR03. US5 (P2) escalabilidad de base de datos con evidencia: EXPLAIN, pool, mayor volumen, simulacro de respaldo y restauración (PR22) y lo no construido. US6 (P2) cobertura, insignia de CI y endurecer las pruebas de tiempo frágiles sin quitar aserciones de comportamiento. US7 (P3) subdominio, CDN y CD reales si son viables; si no, documentar el porqué. Condiciones: no cambiar el comportamiento de lo construido, proveedor de IA falso, secretos fuera del repositorio, no leer el .env del responsable, no inventar resultados."
 
@@ -562,11 +562,72 @@ desde el subdominio de otra no ve datos de esta última.
 Aquí se registra cada recorte aplicado, con la fecha y el motivo. Cada desviación también va en la fila de 009 de
 `docs/trazabilidad.md`.
 
+### 2026-12-07 (después del cierre reducido): la fase 4 deja de estar aplazada
+
+**Decisión del responsable.** La fase 4 (US4: interfaz de producción servida por Nginx en el 8080, tercera instancia
+y medición de PR03, y Lighthouse contra el 8080) se construye y se mide ahora, en local, en la copia aislada
+`barberias-verificacion` (subred 172.29.0.0/24, proveedor de IA falso), sin ninguna suite en marcha durante las
+mediciones. Las fases 5 a 8 siguen aplazadas hasta después del despliegue.
+
+- **Construido:**
+  - `nginx/templates/web.conf.template`, que escucha en el 8080. Sirve el build con caché `immutable` en `/assets/`,
+    `no-cache` en el `index.html`, gzip y la vuelta al `index.html` en las rutas de la aplicación. Tiene el mismo
+    bloque `/api/` que el puerto 80, con las excepciones de 6 MB.
+  - En `default.conf.template`, solo la línea `include /etc/nginx/upstream-extra/*.conf;` y su comentario. Nginx
+    acepta el comodín sin coincidencias, así que no hizo falta un directorio vacío en la prueba.
+  - En Compose: los servicios `preparar-frontend` (perfil `produccion`) y `backend-3` (perfil `escalado`), los
+    volúmenes `frontend-dist` y `frontend-node-modules-produccion`, y `${WEB_PUERTO:-8080}` en `nginx`.
+    `IP_BACKEND_3` y `WEB_PUERTO` están solo en `.env.example`.
+  - `carga/escalado/`, con `agregar-instancia.sh` y `.ps1`.
+  - `e2e/calidad-web/objetivo.mjs`.
+  - Las pruebas `web-estaticos` (13), `carga/test/escalado.test.mjs` (8) y `e2e/test/objetivo.test.mjs` (3). Todas
+    fallaron primero.
+- **Cabeceras del 8080**
+  ([resumen](../../tecnologia/plataforma-barberias/evidencia/despliegue/2026-12-07-1905-cabeceras-local/resumen.md)):
+  - La primera captura encontró que el 404 de un archivo inexistente en `/assets/` llevaba la caché `immutable`.
+  - Se agregó primero la aserción a `web-estaticos` (falló) y luego se quitó `always` de la plantilla.
+  - Las dos capturas quedan guardadas.
+- **PR03 (EQ-03)** mide de 2 a 3 réplicas con carga constante. Hay dos corridas, guardadas las dos, y las dos **no
+  cumplen** el throughput (meta 1,6×), pero sí cumplen con **0 solicitudes perdidas**:
+  - A 40 por segundo:
+    [1,09×](../../tecnologia/plataforma-barberias/evidencia/carga/2026-12-07-1906-escalado-pr03/resumen.md).
+  - A 80 por segundo: 47,12 → 63,51 respuestas por segundo,
+    [1,35×](../../tecnologia/plataforma-barberias/evidencia/carga/2026-12-07-1912-escalado-pr03/resumen.md).
+
+  La segunda corrida se hizo por un motivo de método: a 40 por segundo, el "después" quedaba topado por la tasa
+  enviada. No se hizo para buscar el cumplimiento, y la meta no cambió. Las réplicas comparten la CPU de un solo
+  equipo. PR02 no se midió otra vez: se cita la carpeta `reserva` de la fase 2.
+- **Lighthouse contra el 8080 (PR30)**
+  ([resumen con la comparación](../../tecnologia/plataforma-barberias/evidencia/rendimiento-web/2026-12-07-1917-nginx-8080/resumen.md)):
+
+  | Pantalla   | Celular, 8080 | Celular, `vite preview` | Escritorio, 8080 | Escritorio, `vite preview` |
+  | ---------- | ------------- | ----------------------- | ---------------- | -------------------------- |
+  | Catálogo   | 66            | 53                      | 70               | 96                         |
+  | Reserva    | 72            | 67                      | 98               | 92                         |
+  | Panel      | 79            | 74                      | 100              | 92                         |
+  | Plataforma | 97            | 90                      | 100              | 99                         |
+
+  - En celular sigue sin cumplir en 3 de 4 pantallas.
+  - El catálogo en escritorio baja por el TBT (130 → 580 ms). Con una sola corrida no se atribuye a Nginx.
+  - axe en la misma corrida: 0 incumplimientos.
+- **Cambios frente a lo planificado, sin tocar el comportamiento de la aplicación:**
+  - El navegador abre la interfaz en `http://localhost:8080`, por un puente TCP a `nginx:8080`, y no en
+    `http://nginx:8080`. Es el mismo motivo de la fase 3: la cookie `Secure` solo se guarda en `localhost`.
+  - `preparar-frontend` ejecuta `npm run build` completo (con `tsc`) con un límite de 1 GB y
+    `--max-old-space-size=768`. Tardó unos 2 min.
+  - El volumen `frontend-dist` se monta en `nginx` con `read_only` y `nocopy`.
+- **`balanceador` sola tras el `include` (T076):**
+  - La primera corrida dio 6 de 8: PR16 y la de las conexiones cortadas bajo carga fallaron por tiempo.
+  - La segunda, sin cambiar nada, dio 8 de 8.
+  - Ya figuraba entre las pruebas frágiles.
+- **Pendiente del responsable:** el commit de la fase (T085), la CI en verde tras el push (T084) y regenerar la imagen
+  del diagrama C4 de contenedores.
 ### 2026-12-07 (después del cierre reducido): la fase 3 deja de estar aplazada
 
 **Decisión del responsable.** La fase 3 (US2: recorridos E2E con Playwright, accesibilidad con axe y rendimiento de la
 interfaz con Lighthouse) se construye y se ejecuta ahora, en local, en la copia aislada `barberias-verificacion`
-(subred 172.29.0.0/24, proveedor de IA falso). Las fases 4 a 8 siguen aplazadas hasta después del despliegue.
+(subred 172.29.0.0/24, proveedor de IA falso). Las fases 4 a 8 siguen aplazadas hasta después del despliegue (la fase 4,
+ya no: ver arriba).
 
 - **Construido:** el paquete `e2e/` (Playwright 1.65.1, `@axe-core/playwright` 4.14.0, Lighthouse 13.6.0; 5
   recorridos, `calidad-web/`, `informe-filtrado.mjs`, `evaluacion.mjs`, `estabilidad` y `calidad-web` en bash y
@@ -625,7 +686,7 @@ desviación de abajo (la fase 3, ya no: ver arriba).
   `docs/05-gestion/04-pruebas.md` §2.9).
 - **Pendiente:** la CI en verde tras el push y su duración (T027), y el commit de la fase (T048), del responsable.
 
-### 2026-12-07: cierre reducido, fases 2 a 8 aplazadas hasta después del despliegue (las fases 2 y 3, ya no: ver arriba)
+### 2026-12-07: cierre reducido, fases 2 a 8 aplazadas hasta después del despliegue (las fases 2, 3 y 4, ya no: ver arriba)
 
 **Decisión del responsable.** La funcionalidad se cierra solo con lo construido. Las fases 2 a 8 no se construyen
 ahora: se construirán o se medirán cuando la plataforma esté desplegada y lista. Medir antes, sobre el Compose local,
@@ -646,7 +707,7 @@ daría cifras de un entorno que no es el de uso.
 | Fase | Historia | Qué queda sin hacer                                                                                                                        | Criterio  |
 | ---- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------ | --------- |
 | 3    | US2      | Recorridos E2E con Playwright, accesibilidad con axe y rendimiento con Lighthouse, automatizados (**construida después**, ver arriba)      | 6, 8 y 12 |
-| 4    | US4      | Interfaz de producción servida por Nginx y PR03 (agregar una instancia, medido)                                                            | 8         |
+| 4    | US4      | Interfaz de producción servida por Nginx y PR03 (agregar una instancia, medido) (**construida después**, ver arriba)                       | 8         |
 | 5    | US6      | Cobertura (`jest --coverage` y Vitest), insignia de la CI y tratamiento de las pruebas frágiles                                            | 12 y 6    |
 | 6    | US5      | Base de datos con volumen, planes con índices, cálculo del pool y simulacro de respaldo y restauración con `pg_dump` y `pg_restore` (PR22) | 9         |
 | 7    | US7      | Dominio propio con túnel de Cloudflare, CDN y despliegue continuo (ADR-035)                                                                | 10 y 12   |
@@ -654,5 +715,5 @@ daría cifras de un entorno que no es el de uso.
 
 **Desviación sobre el plan.** El plan declaraba US1 y US2 como **no recortables** (P1). Esta decisión también las
 aplazaba: es una desviación explícita del responsable, no un recorte por líneas de corte. US1 (fase 2) se construyó
-después, el mismo día, y US2 (fase 3) también (ver arriba). Tampoco se ejecutó la fase 9
+después, el mismo día, y US2 (fase 3) también (ver arriba), igual que US4 (fase 4). Tampoco se ejecutó la fase 9
 completa: no hay corrida final de totales (T165) ni CI verificada tras el cierre (T168).

@@ -6,9 +6,9 @@
 // pantalla, y Lighthouse se conecta al MISMO navegador por ese puerto, con disableStorageReset (si no, borraría la
 // sesión). Así no viaja ninguna contraseña en la URL.
 //
-// Objetivo: la interfaz de producción (http://nginx:8080, fase 4) si responde; si no, `vite preview`
-// (http://localhost:4173 por el puente local, que el lanzador calidad-web.sh/.ps1 levanta en el contenedor frontend).
-// Nunca el servidor de desarrollo.
+// Objetivo (objetivo.mjs): la interfaz de producción (nginx:8080, fase 4, por el puente localhost:8080) si responde; si
+// no, `vite preview` (http://localhost:4173 por el puente local, que el lanzador calidad-web.sh/.ps1 levanta en el
+// contenedor frontend). Nunca el servidor de desarrollo.
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -17,6 +17,9 @@ import { chromium } from '@playwright/test';
 import lighthouse from 'lighthouse';
 import desktopConfig from 'lighthouse/core/config/desktop-config.js';
 import { abrirPuentes } from '../apoyo/puentes.mjs';
+import { elegirObjetivo } from './objetivo.mjs';
+
+export { elegirObjetivo };
 
 const PUERTO_DEPURACION = 9222;
 const LIMITE_BYTES = 5 * 1024 * 1024;
@@ -39,24 +42,6 @@ export const CONFIGURACIONES = [
   ['movil', MOVIL],
   ['escritorio', ESCRITORIO],
 ];
-
-/** El objetivo de la medición: el 8080 de producción si existe; si no, vite preview. */
-export async function elegirObjetivo() {
-  try {
-    const r = await fetch('http://nginx:8080/', { signal: AbortSignal.timeout(3000) });
-    if (r.ok)
-      return {
-        nombre: 'nginx-8080',
-        base: 'http://nginx:8080',
-        descripcion: 'interfaz de producción (http://nginx:8080)',
-      };
-  } catch {}
-  return {
-    nombre: 'vite-preview',
-    base: 'http://localhost:4173',
-    descripcion: 'vite preview (vite build; http://frontend:4173 por el puente localhost:4173)',
-  };
-}
 
 function guardar(carpeta, nombre, lhr) {
   const texto = `${JSON.stringify(lhr, null, 2)}\n`;
