@@ -1,0 +1,30 @@
+# Despliegue en AWS (EC2): solo Nginx escucha, y solo en 127.0.0.1; Caddy publica el HTTPS.
+# El correo sale por SMTP real (Gmail, puerto 587 con STARTTLS); usuario y clave vienen del .env del servidor (no van al repositorio).
+services:
+  nginx:
+    ports: !override
+      - "127.0.0.1:8080:8080"
+  db:
+    ports: !reset []
+  redis:
+    ports: !reset []
+  mailpit:
+    ports: !override
+      - "127.0.0.1:8025:8025"
+      - "127.0.0.1:1025:1025"
+  backend-1:
+    environment:
+      SMTP_HOST: smtp.gmail.com
+      SMTP_PUERTO: "587"
+      SMTP_TLS: starttls
+      SMTP_USUARIO: ${SMTP_AWS_USUARIO}
+      SMTP_CLAVE: ${SMTP_AWS_CLAVE}
+      CORREO_REMITENTE: ${SMTP_AWS_USUARIO}
+  backend-2:
+    environment:
+      SMTP_HOST: smtp.gmail.com
+      SMTP_PUERTO: "587"
+      SMTP_TLS: starttls
+      SMTP_USUARIO: ${SMTP_AWS_USUARIO}
+      SMTP_CLAVE: ${SMTP_AWS_CLAVE}
+      CORREO_REMITENTE: ${SMTP_AWS_USUARIO}

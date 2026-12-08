@@ -1,0 +1,7 @@
+ayacuchobarber.shop {
+	encode gzip
+	reverse_proxy 127.0.0.1:8080
+}
+www.ayacuchobarber.shop {
+	redir https://ayacuchobarber.shop{uri} permanent
+}
