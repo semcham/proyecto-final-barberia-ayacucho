@@ -18,6 +18,9 @@ import { cerrarPools, poolDe } from '../../helpers/test-db';
 // pago se consulta una sola vez.
 
 const seed = () => poolDe('seed');
+/** El interruptor de la pasarela se abre con 5 fallos en 60 s y queda abierto 30 s (pasarela-simulada.adapter.ts). */
+const PAUSA_DEL_INTERRUPTOR_MS = 30_000;
+const esperar = (ms: number) => new Promise((resolver) => setTimeout(resolver, ms));
 
 describe('Conciliación de pagos en línea (T040)', () => {
   let entorno: EntornoDePagos;
@@ -154,7 +157,14 @@ describe('Conciliación de pagos en línea (T040)', () => {
     }
     expect((await filaDePago(pagoId)).status).toBe('APROBADO');
     expect(await periodosDe(b.suscripcionId)).toHaveLength(1);
-  });
+
+    // 009 (US6, T101; FR-033): espera nueva, sin cambiar ninguna aserción. Antes: ninguna; ahora: la pausa del
+    // interruptor de la pasarela (30 s, R13 de 003) más 1 s. Motivo: en la suite completa la base compartida tiene
+    // pagos pendientes de otros archivos, así que esta conciliación con la pasarela caída suma 5 fallos o más y abre el
+    // interruptor de `entorno.prueba`; la prueba siguiente recibía entonces 503 al crear su pago (corrida 1 de T107, y
+    // la fase 4 de 005). Sola no llega a 5 fallos.
+    await esperar(PAUSA_DEL_INTERRUPTOR_MS + 1_000);
+  }, 90_000);
 
   it('dos réplicas a la vez consultan cada pago una sola vez', async () => {
     const { pagoId, referencia } = await pagoPendiente();

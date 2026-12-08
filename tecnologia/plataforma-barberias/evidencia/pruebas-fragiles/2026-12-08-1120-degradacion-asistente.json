@@ -1,0 +1,203 @@
+{
+  "prueba": "degradacion-asistente",
+  "entradas": [
+    {
+      "prueba": "degradacion-asistente",
+      "caso": "cliente, proveedor caído",
+      "meta": 3000,
+      "techo": 6000,
+      "percentil": 50,
+      "repeticiones": [
+        233,
+        165,
+        423,
+        224,
+        508
+      ],
+      "valor": 233,
+      "cumple": true,
+      "tiemposExigidos": true,
+      "fecha": "2026-12-08T16:38:17.014Z"
+    },
+    {
+      "prueba": "degradacion-asistente",
+      "caso": "cliente, proveedor lento (más que el tiempo límite de 2,5 s)",
+      "meta": 3000,
+      "techo": 6000,
+      "percentil": 50,
+      "repeticiones": [
+        2259,
+        2358,
+        2459,
+        2287,
+        2646
+      ],
+      "valor": 2358,
+      "cumple": true,
+      "tiemposExigidos": true,
+      "fecha": "2026-12-08T16:38:30.296Z"
+    },
+    {
+      "prueba": "degradacion-asistente",
+      "caso": "cliente, proveedor con error 500 (reintenta una vez y falla)",
+      "meta": 3000,
+      "techo": 6000,
+      "percentil": 50,
+      "repeticiones": [
+        163,
+        87,
+        258,
+        89,
+        371
+      ],
+      "valor": 163,
+      "cumple": true,
+      "tiemposExigidos": true,
+      "fecha": "2026-12-08T16:38:32.384Z"
+    },
+    {
+      "prueba": "degradacion-asistente",
+      "caso": "cliente, proveedor con error 429 que no se recupera",
+      "meta": 3000,
+      "techo": 6000,
+      "percentil": 50,
+      "repeticiones": [
+        166,
+        85,
+        92,
+        99,
+        180
+      ],
+      "valor": 99,
+      "cumple": true,
+      "tiemposExigidos": true,
+      "fecha": "2026-12-08T16:38:34.104Z"
+    },
+    {
+      "prueba": "degradacion-asistente",
+      "caso": "cliente, proveedor con una respuesta rota (JSON inválido)",
+      "meta": 3000,
+      "techo": 6000,
+      "percentil": 50,
+      "repeticiones": [
+        175,
+        102,
+        122,
+        129,
+        93
+      ],
+      "valor": 122,
+      "cumple": true,
+      "tiemposExigidos": true,
+      "fecha": "2026-12-08T16:38:35.962Z"
+    },
+    {
+      "prueba": "degradacion-asistente",
+      "caso": "propietario, proveedor caído",
+      "meta": 3000,
+      "techo": 6000,
+      "percentil": 50,
+      "repeticiones": [
+        462,
+        97,
+        73,
+        82,
+        155
+      ],
+      "valor": 97,
+      "cumple": true,
+      "tiemposExigidos": true,
+      "fecha": "2026-12-08T16:38:39.082Z"
+    },
+    {
+      "prueba": "degradacion-asistente",
+      "caso": "propietario, proveedor lento (más que el tiempo límite de 2,5 s)",
+      "meta": 3000,
+      "techo": 6000,
+      "percentil": 50,
+      "repeticiones": [
+        3104,
+        2483,
+        2332,
+        2554,
+        2326
+      ],
+      "valor": 2483,
+      "cumple": true,
+      "tiemposExigidos": true,
+      "fecha": "2026-12-08T16:38:55.010Z"
+    },
+    {
+      "prueba": "degradacion-asistente",
+      "caso": "propietario, proveedor con error 500 (reintenta una vez y falla)",
+      "meta": 3000,
+      "techo": 6000,
+      "percentil": 50,
+      "repeticiones": [
+        226,
+        501,
+        157,
+        149,
+        165
+      ],
+      "valor": 165,
+      "cumple": true,
+      "tiemposExigidos": true,
+      "fecha": "2026-12-08T16:38:58.683Z"
+    },
+    {
+      "prueba": "degradacion-asistente",
+      "caso": "10 a la vez (propietario y cliente), la más lenta",
+      "meta": 3000,
+      "techo": 6000,
+      "percentil": 50,
+      "repeticiones": [
+        2536,
+        2860,
+        2731,
+        2625,
+        2870
+      ],
+      "valor": 2731,
+      "cumple": true,
+      "tiemposExigidos": true,
+      "fecha": "2026-12-08T16:39:13.887Z"
+    },
+    {
+      "prueba": "degradacion-asistente",
+      "caso": "un 429 que se recupera al reintentar",
+      "meta": 3000,
+      "techo": 6000,
+      "percentil": 50,
+      "repeticiones": [
+        187,
+        558,
+        122,
+        131,
+        120
+      ],
+      "valor": 131,
+      "cumple": true,
+      "tiemposExigidos": true,
+      "fecha": "2026-12-08T16:39:16.261Z"
+    },
+    {
+      "prueba": "degradacion-asistente",
+      "caso": "10 a la vez de la misma barbería, la más lenta",
+      "meta": 3000,
+      "techo": 6000,
+      "percentil": 50,
+      "repeticiones": [
+        2822,
+        2593,
+        2953,
+        2760,
+        2676
+      ],
+      "valor": 2760,
+      "cumple": true,
+      "tiemposExigidos": true,
+      "fecha": "2026-12-08T16:39:34.582Z"
+    }
+  ]
+}

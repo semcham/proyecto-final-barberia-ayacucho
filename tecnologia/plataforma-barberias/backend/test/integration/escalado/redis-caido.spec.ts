@@ -4,6 +4,7 @@ import { CacheCompartida } from '../../../src/shared';
 import { CacheInactiva } from '../../../src/shared/cache/cache-inactiva';
 import { LecturaPublica } from '../../../src/shared/lectura-publica';
 import { type AppDePrueba, crearApp } from '../../helpers/app';
+import { medirMeta } from '../../helpers/medir-meta';
 import { iniciarRedis, type RedisDePrueba } from '../../helpers/redis';
 import {
   type BarberiaParaReservar,
@@ -20,6 +21,13 @@ import { cerrarPools } from '../../helpers/test-db';
 // vuelve a usar sola, sin reiniciar la aplicación.
 
 const INTERRUPTOR = { CACHE_FALLOS_PARA_ABRIR: '5', CACHE_PAUSA_MS: '1000' };
+/** 006 SC-005: p95 ≤ 2 s con la caché caída (009, T098). */
+const META_SIN_REDIS = {
+  prueba: 'redis-caido',
+  meta: 2_000,
+  percentil: 95 as const,
+  repeticiones: 20,
+};
 const esperar = (ms: number) => new Promise((resolver) => setTimeout(resolver, ms));
 
 type Linea = [unknown, ...unknown[]];
@@ -77,16 +85,27 @@ describe('PR05 · La plataforma sigue funcionando si Redis cae o se pone lento',
     const horariosAntes = (await horarios(app, e).expect(200)).body;
 
     await redis.detener();
-    for (let i = 0; i < 3; i += 1) {
-      const c = await medir(catalogo(app, e));
-      expect(c.respuesta.status).toBe(200);
-      expect(c.respuesta.body).toEqual(catalogoAntes);
-      expect(c.ms).toBeLessThan(2_000);
-      const h = await medir(horarios(app, e));
-      expect(h.respuesta.status).toBe(200);
-      expect(sinHora(h.respuesta.body)).toEqual(sinHora(horariosAntes));
-      expect(h.ms).toBeLessThan(2_000);
-    }
+    // 009 (US6, T098; FR-034): los 2 s son la meta de 006 SC-005 (EQ-05, p95 ≤ 2 s). No cambia: se comprueba con
+    // `medirMeta` como p95 de 20 lecturas seguidas de cada ruta (techo de 4 s por lectura), en lugar de exigir cada
+    // lectura suelta bajo 2 s. Los datos de cada lectura se comprueban igual que antes.
+    await medirMeta(
+      async () => {
+        const c = await medir(catalogo(app, e));
+        expect(c.respuesta.status).toBe(200);
+        expect(c.respuesta.body).toEqual(catalogoAntes);
+        return c.ms;
+      },
+      { ...META_SIN_REDIS, caso: 'catálogo con Redis detenido' },
+    );
+    await medirMeta(
+      async () => {
+        const h = await medir(horarios(app, e));
+        expect(h.respuesta.status).toBe(200);
+        expect(sinHora(h.respuesta.body)).toEqual(sinHora(horariosAntes));
+        return h.ms;
+      },
+      { ...META_SIN_REDIS, caso: 'horarios con Redis detenido' },
+    );
   });
 
   it('escrituras sin Redis: reservar, cancelar y cambiar estado dan lo mismo que con Redis, y la doble reserva sigue en 409 (escenario 2)', async () => {

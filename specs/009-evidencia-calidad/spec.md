@@ -6,7 +6,8 @@
 
 **Status**: Parcial: fases 0 y 1 construidas (2026-11-19); fase 2, carga con k6, construida y medida, y fase 3, E2E
 con Playwright, axe y Lighthouse, construida y ejecutada en local (2026-12-07). Fase 4, interfaz de producción en Nginx y
-PR03, construida y medida en local (2026-12-07). Las fases 5 a 8 no están construidas: se harán después del despliegue (ver [Desviaciones](#desviaciones)). Cierre reducido de la documentación: 2026-12-07.
+PR03, construida y medida en local (2026-12-07). Fase 5, cobertura, insignia de la CI y pruebas frágiles, construida y
+ejecutada en local (2026-12-08). Las fases 6 a 8 no están construidas: se harán después del despliegue (ver [Desviaciones](#desviaciones)). Cierre reducido de la documentación: 2026-12-07.
 
 **Input**: User description: "Funcionalidad 009 "Evidencia de calidad y despliegue". Debe poder cortarse por historia. Fecha de entrega: finales de noviembre. US1 (P1) pruebas de carga con k6 (imagen oficial de Docker) sobre el Compose con 2 réplicas: catálogo público, horarios libres y reserva (EQ-01, EQ-02, PR02), con umbrales y resultados guardados; registrar el cambio respecto a 006. US2 (P1) pruebas End to End con Playwright contra el Compose (4 a 5 flujos), evaluar si pueden correr en el CI, y comprobaciones de accesibilidad (axe) y rendimiento (Lighthouse) de las pantallas principales a 360 px y en escritorio, con informes guardados. US3 (P1) arranque reproducible: script que genere las claves y sales de desarrollo sin tocar un .env existente, comandos para bash y PowerShell y una semilla versionada sin datos reales. US4 (P2) frontend de producción en Compose con cabeceras de caché y medición de PR02 y PR03. US5 (P2) escalabilidad de base de datos con evidencia: EXPLAIN, pool, mayor volumen, simulacro de respaldo y restauración (PR22) y lo no construido. US6 (P2) cobertura, insignia de CI y endurecer las pruebas de tiempo frágiles sin quitar aserciones de comportamiento. US7 (P3) subdominio, CDN y CD reales si son viables; si no, documentar el porqué. Condiciones: no cambiar el comportamiento de lo construido, proveedor de IA falso, secretos fuera del repositorio, no leer el .env del responsable, no inventar resultados."
 
@@ -562,12 +563,52 @@ desde el subdominio de otra no ve datos de esta última.
 Aquí se registra cada recorte aplicado, con la fecha y el motivo. Cada desviación también va en la fila de 009 de
 `docs/trazabilidad.md`.
 
+### 2026-12-08 (después del cierre reducido): la fase 5 deja de estar aplazada
+
+**Decisión del responsable.** La fase 5 (US6: cobertura, insignia de la CI y pruebas frágiles) se construye y se
+ejecuta ahora, en local, en la copia aislada `barberias-verificacion` (proveedor de IA falso), sin ninguna otra corrida
+en paralelo. Las fases 6 a 8 siguen aplazadas hasta después del despliegue.
+
+- **Construido:**
+  - la cobertura sin umbral (FR-029 y FR-030): `test:cobertura` en el backend (unidad e integración, con
+    `COBERTURA=1`) y en el frontend (`@vitest/coverage-v8` 3.2.7), y `evidencia/scripts/guardar-cobertura.mjs` con su
+    prueba;
+  - en la CI, la cobertura de las unitarias del backend y la del frontend, cada una subida como artefacto; la
+    integración no lleva cobertura;
+  - la insignia del flujo en los dos README (FR-031);
+  - `backend/test/helpers/medir-meta.ts`, con su prueba unitaria.
+- **Pruebas frágiles (FR-032 a FR-034):** antes de tocarlas, cada una se ejecutó sola 3 veces: 32 de 33 en verde, y la
+  única falla fue de tiempo (`degradacion-asistente`, 3 064 ms frente a 3 000 ms).
+  - Las 4 metas de un requisito (`degradacion-asistente`, `proveedor-caido`, `indicadores-plataforma` y
+    `redis-caido`) pasan a `medirMeta`: mediana de 5, o p95 de 20 en `redis-caido`, con techo de 2 veces la meta.
+    **Ninguna meta cambió.**
+  - Márgenes: `proveedor-caido` con el circuito abierto, de `< 100` a `< 500` ms, y `conciliacion`, una espera de
+    31 s para que se cierre el interruptor de la pasarela. Las otras 5 frágiles del backend y las 2 del frontend
+    quedaron igual.
+  - Solo bajaron los `expect(` de los 4 archivos de metas: los 11 de tiempo que reemplaza `medirMeta`, anotados uno
+    por uno en `docs/05-gestion/04-pruebas.md` §2.9.
+- **SC-009:** en 3 corridas completas seguidas, sin cobertura, **ninguna de las 11 falló**. Totales: 4 088, 4 090 y
+  4 089 pasan, con 2, 0 y 1 fallas. Las 3 fallas fueron de tiempo, en pruebas que no están entre las 11
+  (`carga-barberos`, `carga-servicios` y `registro-indicadores`), y pasan 3 de 3 solas. Las metas medidas cumplen
+  ([`pruebas-fragiles/`](../../tecnologia/plataforma-barberias/evidencia/pruebas-fragiles/)); no hizo falta
+  `test:metas`.
+- **Cobertura (SC-008), corrida aparte que no cuenta para SC-009:**
+  - backend: líneas 98.2 %, ramas 84.23 %
+    ([resumen](../../tecnologia/plataforma-barberias/evidencia/cobertura/2026-12-08-1529-backend/resumen.md));
+  - frontend: líneas 94.49 %, ramas 83.57 %
+    ([resumen](../../tecnologia/plataforma-barberias/evidencia/cobertura/2026-12-08-1529-frontend/resumen.md)).
+
+  El frontend se midió con `--maxWorkers=2`: con los procesos por defecto, 2 o 3 primeras pruebas de páginas cargadas
+  con `React.lazy` no llegaron a tiempo en este equipo, y Vitest no escribe la cobertura si falla una prueba.
+- **Pendiente del responsable:** el commit (T111), la CI en verde con los dos artefactos de cobertura y la insignia
+  con la corrida de `main` tras el push (T110).
+
 ### 2026-12-07 (después del cierre reducido): la fase 4 deja de estar aplazada
 
 **Decisión del responsable.** La fase 4 (US4: interfaz de producción servida por Nginx en el 8080, tercera instancia
 y medición de PR03, y Lighthouse contra el 8080) se construye y se mide ahora, en local, en la copia aislada
 `barberias-verificacion` (subred 172.29.0.0/24, proveedor de IA falso), sin ninguna suite en marcha durante las
-mediciones. Las fases 5 a 8 siguen aplazadas hasta después del despliegue.
+mediciones. Las fases 5 a 8 siguen aplazadas hasta después del despliegue (la fase 5, ya no: ver arriba).
 
 - **Construido:**
   - `nginx/templates/web.conf.template`, que escucha en el 8080. Sirve el build con caché `immutable` en `/assets/`,
@@ -686,7 +727,7 @@ desviación de abajo (la fase 3, ya no: ver arriba).
   `docs/05-gestion/04-pruebas.md` §2.9).
 - **Pendiente:** la CI en verde tras el push y su duración (T027), y el commit de la fase (T048), del responsable.
 
-### 2026-12-07: cierre reducido, fases 2 a 8 aplazadas hasta después del despliegue (las fases 2, 3 y 4, ya no: ver arriba)
+### 2026-12-07: cierre reducido, fases 2 a 8 aplazadas hasta después del despliegue (las fases 2, 3, 4 y 5, ya no: ver arriba)
 
 **Decisión del responsable.** La funcionalidad se cierra solo con lo construido. Las fases 2 a 8 no se construyen
 ahora: se construirán o se medirán cuando la plataforma esté desplegada y lista. Medir antes, sobre el Compose local,
@@ -708,7 +749,7 @@ daría cifras de un entorno que no es el de uso.
 | ---- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------ | --------- |
 | 3    | US2      | Recorridos E2E con Playwright, accesibilidad con axe y rendimiento con Lighthouse, automatizados (**construida después**, ver arriba)      | 6, 8 y 12 |
 | 4    | US4      | Interfaz de producción servida por Nginx y PR03 (agregar una instancia, medido) (**construida después**, ver arriba)                       | 8         |
-| 5    | US6      | Cobertura (`jest --coverage` y Vitest), insignia de la CI y tratamiento de las pruebas frágiles                                            | 12 y 6    |
+| 5    | US6      | Cobertura (`jest --coverage` y Vitest), insignia de la CI y tratamiento de las pruebas frágiles (**construida después**, ver arriba)       | 12 y 6    |
 | 6    | US5      | Base de datos con volumen, planes con índices, cálculo del pool y simulacro de respaldo y restauración con `pg_dump` y `pg_restore` (PR22) | 9         |
 | 7    | US7      | Dominio propio con túnel de Cloudflare, CDN y despliegue continuo (ADR-035)                                                                | 10 y 12   |
 | 8    | US8      | Subdominio por barbería                                                                                                                    | 10        |

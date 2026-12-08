@@ -6,7 +6,7 @@ La columna **Estado** dice qué pruebas ya se ejecutaron en local con las funcio
 
 | Nivel                        | Qué verifica                                                           | Herramientas posibles                                                                                | Evidencia esperada                                                                  |
 | ---------------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Unitarias                    | Dominio: `RangoHorario`, transiciones de estado, `PoliticaDeOperacion` | Jest 29                                                                                              | Informe de ejecución (cobertura con `jest --coverage`: **planificada**, 009 fase 5) |
+| Unitarias                    | Dominio: `RangoHorario`, transiciones de estado, `PoliticaDeOperacion` | Jest 29                                                                                              | Informe de ejecución (cobertura con `jest --coverage`: **medida**, 009 fase 5, §2.9) |
 | Integración                  | Repositorios con PostgreSQL real, RLS, restricción de exclusión, caché | Testcontainers 12 (PostgreSQL, Redis y Nginx)                                                        | Informe en CI                                                                       |
 | API                          | Contratos REST, códigos HTTP, validación                               | Supertest; esquemas de `openapi.yaml` con `ajv`                                                      | Colección ejecutada                                                                 |
 | Aceptación                   | Criterios de cada HU de extremo a extremo                              | Playwright 1.65.1 en contenedor (`e2e/recorridos/`, 009 fase 3): 5 recorridos contra la demo         | Informe JSON filtrado por corrida y evaluación de estabilidad (`evidencia/e2e/`)   |
@@ -131,6 +131,10 @@ En el cierre de 008 no se repitió la suite completa después de corregir `event
 | `redis-caido` (006)                            | ninguna solicitud espera el tiempo límite de Redis (< 1 000 ms; 1 105 ms)                                                  | 008 fase 5; 007 fase 3                                |
 | `conciliacion` (003)                           | tiempos de la conciliación con el equipo cargado; en la fase 4 de 005, la pasarela simulada respondió 503 al crear el pago | 004 fase 1; 005 fases 2 y 4                           |
 | `historial-pagos` y `transferencia` (frontend) | 5 s por prueba de Vitest                                                                                                   | lotes de interfaz y cierre de 004                     |
+
+En la fase 5 de 009 (2026-12-08) estas 11 se trataron sin quitar aserciones de comportamiento: las metas de un
+requisito se miden con `medirMeta` (mediana de 5, la meta no cambia) y los márgenes solo se tocaron donde una corrida
+lo mostró. En 3 corridas completas seguidas ninguna falló. Detalle, valor anterior y nuevo y motivo en §2.9, fase 5.
 
 **Inestabilidad corregida en 008 (Mailpit):** el primer envío SMTP de cada archivo de pruebas a un Mailpit recién arrancado podía tardar 14,5 o 24 s, más que los 5 s que espera la aplicación (`CORREO_TIEMPO_LIMITE_MS`): el aviso quedaba en `CANAL_NO_DISPONIBLE` y la prueba no veía el correo (`avisos-adelanto`, `avisos-suscripcion`, `salida-eventos-caida`). El error registrado fue `DNS lookup for localhost timed out`: nodemailer resolvía el nombre `localhost` con su propia consulta DNS. El ayudante `test/helpers/mailpit.ts` usa ahora `127.0.0.1`, desactiva la búsqueda inversa de Mailpit (`MP_SMTP_DISABLE_RDNS`) y hace un envío de calentamiento antes de las pruebas. Es un cambio solo de pruebas; el código de la aplicación no cambió.
 
@@ -307,11 +311,10 @@ Evidencia: `backend/test/` (`unit/`, `integration/`, `contract/`, `architecture/
 ### 2.9 Funcionalidad 009 (evidencia de calidad y despliegue), por fases
 
 009 iba a producir la evidencia de PR01, PR02, PR03, PR22, PR23, PR29 y PR30, una fase por commit. **Estado
-(2026-12-07): parcial.** Están construidas las fases 0, 1, 2, 3 y 4 (abajo). Las fases 5 a 8 **no están construidas** y
-se harán cuando la plataforma esté desplegada, por decisión del responsable
-([desviaciones](../../specs/009-evidencia-calidad/spec.md#desviaciones)): cobertura,
-base de datos con volumen y simulacro de respaldo, y publicación con dominio y subdominios. No hay cifras de
-cobertura ni de base de datos de 009.
+(2026-12-08): parcial.** Están construidas las fases 0, 1, 2, 3, 4 y 5 (abajo). Las fases 6 a 8 **no están
+construidas** y se harán cuando la plataforma esté desplegada, por decisión del responsable
+([desviaciones](../../specs/009-evidencia-calidad/spec.md#desviaciones)): base de datos con volumen y simulacro de
+respaldo, y publicación con dominio y subdominios. No hay cifras de base de datos de 009.
 
 **Fase 1 (US3, arranque reproducible y semilla), 2026-11-19.** Pruebas de Node (`node --test`, sin dependencias ni
 Docker) de las herramientas nuevas: **36 en verde**.
@@ -526,6 +529,111 @@ ninguna suite ni otra medición en marcha.
 - **`balanceador` sola tras el `include` (T076):** la primera corrida dio 6 de 8. Fallaron PR16 y la de las
   conexiones cortadas bajo carga, por tiempo. La segunda, sin cambiar nada, dio 8 de 8. Se registra como
   intermitente; `balanceador` ya figura entre las pruebas frágiles de §2.4.
+
+**Fase 5 (US6, cobertura, insignia de la CI y pruebas frágiles: criterios 12 y 6), 2026-12-07 y 2026-12-08.**
+Construida y ejecutada en la copia aislada `barberias-verificacion`, con el proveedor de IA falso, sin ninguna otra
+corrida ni medición en paralelo.
+
+- **Construido:**
+  - `backend/jest.cobertura-opciones.ts` (exclusiones compartidas por `jest.config.ts` y `jest.int.config.ts`),
+    `backend/jest.cobertura.config.ts` (unidad e integración en una sola corrida, con `COBERTURA=1`) y el script
+    `test:cobertura`;
+  - `@vitest/coverage-v8` **3.2.7** (la misma versión que `vitest`), `test.coverage` en `vite.config.ts` y el script
+    `test:cobertura` del frontend;
+  - `evidencia/scripts/guardar-cobertura.mjs` con su prueba (6 casos);
+  - `backend/test/helpers/medir-meta.ts` con su prueba unitaria (11 casos, incluido `COBERTURA=1`);
+  - la insignia del flujo en los dos README, y la cobertura en la CI (abajo).
+  - Ninguno tiene umbral (FR-030).
+- **Cobertura (T108), corrida aparte, 2026-12-08. Esta corrida no cuenta para SC-009:** va con la instrumentación
+  y con `COBERTURA=1`, que registra los tiempos de `medirMeta` sin exigirlos. Cifras tal como salieron:
+
+  | Lado                                     | Líneas                   | Ramas                  | Funciones              | Sentencias               | Resumen                                                                                                      |
+  | ---------------------------------------- | ------------------------ | ---------------------- | ---------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------ |
+  | Backend (unidad e integración, `src/`)   | 98.2 % (9 728 de 9 906)  | 84.23 % (2 500 de 2 968) | 97.41 % (2 338 de 2 400) | 96.8 % (11 013 de 11 377) | [`2026-12-08-1529-backend`](../../tecnologia/plataforma-barberias/evidencia/cobertura/2026-12-08-1529-backend/resumen.md)   |
+  | Frontend (`src/`)                        | 94.49 % (13 641 de 14 435) | 83.57 % (2 645 de 3 165) | 86.45 % (798 de 923)   | 94.49 % (13 641 de 14 435) | [`2026-12-08-1529-frontend`](../../tecnologia/plataforma-barberias/evidencia/cobertura/2026-12-08-1529-frontend/resumen.md) |
+
+  - Exclusiones: en el backend, `test/`, los simuladores de pagos y de WhatsApp, `scripts/`, `migrations/` y
+    `*.d.ts`; en el frontend, `test/**` y `src/api/schema*.d.ts`.
+  - Backend: 3 613 pasan, 1 falla y 3 omitidas, en 65,5 min. La falla es de `balanceador` (el QR de 4 MB por Nginx,
+    `ECONNRESET`, con la instrumentación); no falló en ninguna de las 3 corridas sin cobertura. Jest escribe la
+    cobertura aunque falle una prueba.
+  - Frontend: 424 de 424 con `--maxWorkers=2`. Con los procesos por defecto de Vitest, 3 intentos fallaron: la
+    primera prueba de `carga-barberos` y la de `carga-servicios`, y una vez también la de `historial-pagos`. Su página,
+    cargada con `React.lazy`, no apareció en los 10 s de espera, en un equipo de 8 hilos y 7,8 GB con Docker en
+    marcha. Solas pasan. Vitest no escribe la cobertura si falla una prueba.
+  - En la CI: el trabajo `backend` ejecuta las unitarias con `--coverage` (la integración, sin cobertura) y el
+    `frontend` ejecuta `test:cobertura`. Cada uno sube su `coverage-summary.json` como artefacto (`cobertura-backend` y
+    `cobertura-frontend`). La CI tras el push la verifica el responsable (T110).
+- **Las 11 frágiles, solas, 3 veces cada una, antes de tocarlas (T093):** 32 de 33 corridas en verde. La única
+  falla fue de tiempo, no de comportamiento: `degradacion-asistente`, 3.ª vez, "5 preguntas del propietario y 5 del
+  cliente a la vez", 3 064 ms frente a ≤ 3 000 ms.
+
+  | Prueba                   | 1.ª vez | 2.ª vez | 3.ª vez               |
+  | ------------------------ | ------- | ------- | --------------------- |
+  | `balanceador`            | 160 s   | 51 s    | 44 s                  |
+  | `cache-catalogo`         | 31 s    | 22 s    | 31 s                  |
+  | `cache-compartida`       | 29 s    | 23 s    | 35 s                  |
+  | `conciliacion`           | 25 s    | 17 s    | 25 s                  |
+  | `confirmacion-adelanto`  | 51 s    | 24 s    | 27 s                  |
+  | `degradacion-asistente`  | 40 s    | 31 s    | 48 s (1 falla, 3 064 ms) |
+  | `historial-pagos`        | 7,0 s   | 3,4 s   | 5,6 s                 |
+  | `indicadores-plataforma` | 40 s    | 30 s    | 35 s                  |
+  | `proveedor-caido`        | 24 s    | 16 s    | 21 s                  |
+  | `redis-caido`            | 63 s    | 43 s    | 45 s                  |
+  | `transferencia`          | 5,9 s   | 5,3 s   | 11,1 s                |
+
+- **Qué cambió en cada una (FR-033).** Las metas de un requisito se miden con `medirMeta`: mediana de 5
+  repeticiones (o p95), y cada repetición por debajo de un techo de 2 veces la meta. **Ninguna meta cambió.** Los
+  márgenes solo se tocaron donde una corrida lo mostró.
+
+  | Prueba                   | Meta o margen                         | Valor anterior                                                         | Valor nuevo                                                                                                     | Motivo                                                                                                                                                                                                                                      |
+  | ------------------------ | ------------------------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | `degradacion-asistente`  | Meta ≤ 3 s (005 FR-008, SC-003)       | Cada solicitud ≤ 3 000 ms, una medición                                | Mediana de 5 ≤ 3 000 ms, techo 6 000 ms; cada repetición en una aplicación nueva (el circuito es por instancia) | T093: 3 064 ms una vez. Se conservan el mensaje "no disponible", la alternativa manual, el resto de la plataforma y el circuito (`< 500` ms con el circuito abierto, sin cambio)                                                         |
+  | `proveedor-caido`        | Meta ≤ 3 s (003 FR-044, SC-005)       | Una medición ≤ 3 000 ms (caída y colgada)                              | Mediana de 5 ≤ 3 000 ms, techo 6 000 ms; cada repetición en un entorno de pagos nuevo                          | Meta de un requisito. Se conservan la cota inferior ≥ 1 900 ms y la anulación del pago en cada repetición                                                                                                                                |
+  | `proveedor-caido`        | Margen (circuito abierto)             | `< 100` ms; la prueba provocaba 3 fallos                               | `< 500` ms; provoca 5 fallos                                                                                    | 121 ms en la verificación de esta fase (112 a 449 ms en suites anteriores, §2.4). Los 5 fallos: las metas ya usan su propio entorno, y el circuito se abre con 5 fallos en 60 s (R13 de 003); no cambia el comportamiento que se comprueba |
+  | `indicadores-plataforma` | Meta ≤ 3 s con volumen (007 SC-005)   | Una medición ≤ 3 000 ms (500 barberías y 52 000 citas)                 | Mediana de 5 ≤ 3 000 ms, techo 6 000 ms                                                                         | Meta de un requisito. Se conservan los conteos exactos, el borde del mes y el mínimo de citas                                                                                                                                           |
+  | `redis-caido`            | Meta p95 ≤ 2 s (006 SC-005)           | Cada solicitud `< 2 000` ms, 3 vueltas (catálogo y horarios)           | p95 de 20 solicitudes ≤ 2 000 ms, techo 4 000 ms (catálogo y horarios)                                         | La meta es un p95. Los márgenes de 1 s y los derivados de `CACHE_TIMEOUT_MS` (con `>= limiteMs * 0.9`) no cambiaron: T093 no los mostró frágiles                                                                                       |
+  | `conciliacion`           | Margen (espera)                       | Sin espera entre "con el proveedor caído…" y "dos réplicas a la vez…" | Espera de 31 s (la pausa de 30 s del interruptor de la pasarela + 1 s) al final de la primera; su tiempo límite, 90 s | En la suite completa (corrida del 2026-12-07, 22:13, descartada) la conciliación con la pasarela caída sumó 5 fallos con pagos pendientes de otros archivos y abrió el interruptor de la aplicación compartida: 503 al crear el pago siguiente. Sola pasó 3 de 3. Sin cambios en las aserciones |
+  | `balanceador`            | Margen                                | `AbortSignal.timeout` y esperas                                        | Sin cambio                                                                                                      | T093 la mostró estable (3 de 3) y no falló en las 3 corridas                                                                                                                                                                            |
+  | `confirmacion-adelanto`  | Margen                                | 60 s por prueba                                                        | Sin cambio                                                                                                      | Igual                                                                                                                                                                                                                                       |
+  | `cache-catalogo`         | Margen                                | Esperas del TTL                                                        | Sin cambio                                                                                                      | Igual                                                                                                                                                                                                                                       |
+  | `cache-compartida`       | Margen                                | `< 50` ms y `< 600` ms                                                 | Sin cambio                                                                                                      | Igual                                                                                                                                                                                                                                       |
+  | `historial-pagos`        | Margen (tiempo por prueba de Vitest)  | 5 s (antes de 009)                                                     | Sin cambio en esta fase: `testTimeout: 30_000` de `vite.config.ts` ya lo resolvía                               | T093: 3 de 3 en verde                                                                                                                                                                                                                       |
+  | `transferencia`          | Margen (tiempo por prueba de Vitest)  | 5 s (antes de 009)                                                     | Sin cambio en esta fase, por el mismo `testTimeout`                                                             | Igual                                                                                                                                                                                                                                       |
+
+- **Aserciones (T106), con `git diff`:** solo bajó el número de `expect(` de los 4 archivos de metas, por los
+  `expect` de tiempo que reemplazó `medirMeta`; todos los demás archivos quedaron igual. Los 11 reemplazados:
+  - `degradacion-asistente` (36 → 31): `expect(ms).toBeLessThanOrEqual(LIMITE_MS)` en `esperarNoDisponible`, en el
+    caso del propietario, en el bucle de "10 a la vez", en el 429 que se recupera y en el bucle de "10 de la misma
+    barbería";
+  - `redis-caido` (56 → 54): `c.ms < 2_000` y `h.ms < 2_000`;
+  - `proveedor-caido` (14 → 12): `intento.ms ≤ 3 000` en la pasarela caída y en la colgada (el `< 100` pasó a `< 500`,
+    no se quitó);
+  - `indicadores-plataforma` (29 → 27): `duracion ≤ LIMITE_MS` con 500 barberías y con 52 000 citas.
+- **Tres corridas completas seguidas, sin cobertura (T107), 2026-12-08:** backend (`test`, `test:int` y `test:arch`) y
+  frontend. La 1.ª, con `MEDIR_METAS=1`. **Las 11 frágiles no fallaron en ninguna (SC-009).**
+
+  | Corrida                 | Unitarias   | Integración                         | Arquitectura | Frontend    | Total                |
+  | ----------------------- | ----------- | ----------------------------------- | ------------ | ----------- | -------------------- |
+  | 1 (`MEDIR_METAS=1`)     | 1 242/1 242 | 2 372, 3 omitidas, 0 fallas (56,6 min) | 52/52     | 422/424     | 4 088 pasan, 2 fallan |
+  | 2                       | 1 242/1 242 | 2 372, 3 omitidas, 0 fallas (47,7 min) | 52/52     | 424/424     | 4 090 pasan, 0 fallan |
+  | 3                       | 1 241/1 242 | 2 372, 3 omitidas, 0 fallas (31,3 min) | 52/52     | 424/424     | 4 089 pasan, 1 falla  |
+
+  - Las omitidas son `canal-sandbox`, `gateway-sandbox` y `ai-provider-openrouter` (sin credenciales ni llave).
+  - Las 3 fallas son de pruebas que **no** están entre las 11, y todas de tiempo con el equipo cargado: en la 1.ª,
+    la primera prueba de `carga-barberos` y la de `carga-servicios` (011; la lista no apareció a tiempo, con 340 s de
+    preparación y carga del frontend); en la 3.ª, "calcula las fuentes a la vez" de `registro-indicadores` (007; 623 ms
+    frente a `< 290`). Solas, 3 veces cada una: **3 de 3 en verde**. No se cambiaron: quedan como pruebas de tiempo
+    intermitentes, fuera del alcance de esta fase.
+  - Metas medidas en la 1.ª corrida
+    ([`evidencia/pruebas-fragiles/`](../../tecnologia/plataforma-barberias/evidencia/pruebas-fragiles/)): todas
+    **cumplen**. `degradacion-asistente`, medianas de 97 a 2 760 ms (10 a la vez, la más lenta: 2 731 y 2 760 ms; una
+    repetición de 3 104 ms, bajo el techo); `proveedor-caido`, 101 ms caída y 2 311 ms colgada;
+    `indicadores-plataforma`, 37 y 243 ms; `redis-caido`, p95 de 52 y 85,5 ms. Ninguna quedó inestable: no hizo falta
+    la suite aparte `test:metas`.
+  - Una corrida anterior del 2026-12-07 (22:13) se descartó: dio la falla de `conciliacion` de la tabla y, en las
+    unitarias, `totp` pasó los 5 s de Jest con unos 13 MB de memoria libre. Otra quedó cortada sin resultados por un
+    reinicio del equipo.
 
 ### 2.10 Funcionalidad 010 (acceso verificado)
 

@@ -1,0 +1,71 @@
+{
+  "prueba": "redis-caido",
+  "entradas": [
+    {
+      "prueba": "redis-caido",
+      "caso": "catálogo con Redis detenido",
+      "meta": 2000,
+      "techo": 4000,
+      "percentil": 95,
+      "repeticiones": [
+        128,
+        34,
+        37,
+        45,
+        41,
+        40,
+        36,
+        37,
+        36,
+        47,
+        35,
+        42,
+        35,
+        48,
+        37,
+        33,
+        28,
+        26,
+        31,
+        31
+      ],
+      "valor": 52,
+      "cumple": true,
+      "tiemposExigidos": true,
+      "fecha": "2026-12-08T16:33:19.616Z"
+    },
+    {
+      "prueba": "redis-caido",
+      "caso": "horarios con Redis detenido",
+      "meta": 2000,
+      "techo": 4000,
+      "percentil": 95,
+      "repeticiones": [
+        60,
+        48,
+        47,
+        36,
+        37,
+        54,
+        45,
+        43,
+        170,
+        81,
+        57,
+        49,
+        64,
+        51,
+        52,
+        48,
+        37,
+        45,
+        52,
+        46
+      ],
+      "valor": 85.5,
+      "cumple": true,
+      "tiemposExigidos": true,
+      "fecha": "2026-12-08T16:33:20.816Z"
+    }
+  ]
+}

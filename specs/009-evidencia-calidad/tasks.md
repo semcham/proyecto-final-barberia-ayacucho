@@ -691,15 +691,15 @@ porcentajes y las exclusiones.
 
 ### Cobertura e insignia
 
-- [ ] T086 [P] [US6] En `backend/package.json`, agregar el script `test:cobertura`: Jest con `--coverage`, los
+- [X] T086 [P] [US6] En `backend/package.json`, agregar el script `test:cobertura`: Jest con `--coverage`, los
       reportes `json-summary`, `text-summary` y `lcov`, y `collectCoverageFrom` sobre `src/**/*.ts`, excluyendo
       `**/*.d.ts`. Declarar las exclusiones (simuladores, scripts, migraciones y pruebas) en `jest.config.ts` y en
       `jest.int.config.ts`, o en un archivo de cobertura compartido. Sin umbral (FR-030).
-- [ ] T087 [P] [US6] En `frontend/package.json`, agregar `@vitest/coverage-v8` en la versión exacta que corresponde
+- [X] T087 [P] [US6] En `frontend/package.json`, agregar `@vitest/coverage-v8` en la versión exacta que corresponde
       a `vitest@3.2.7` y el script `test:cobertura` (`vitest run --coverage`). En `vite.config.ts`, agregar
       `test.coverage` con `provider: 'v8'`, los reportes `json-summary`, `text-summary` y `lcov`, y las exclusiones
       `src/api/schema*.d.ts` y `test/**`. Sin umbral.
-- [ ] T088 [US6] En `.github/workflows/plataforma-barberias.yml`:
+- [X] T088 [US6] En `.github/workflows/plataforma-barberias.yml`:
   - el trabajo `backend` usa `npm test -- --coverage` en lugar de `npm test`;
   - el trabajo `frontend` usa `npm run test:cobertura` en lugar de `npm test`;
   - cada uno hace `upload-artifact` del `coverage-summary.json`;
@@ -707,28 +707,28 @@ porcentajes y las exclusiones.
 
   La integración no lleva cobertura en la CI.
 
-- [ ] T089 [P] [US6] Crear `evidencia/scripts/test/guardar-cobertura.test.mjs`: a partir de un `coverage-summary.json`
+- [X] T089 [P] [US6] Crear `evidencia/scripts/test/guardar-cobertura.test.mjs`: a partir de un `coverage-summary.json`
       de ejemplo, el resumen tiene las líneas y ramas, las exclusiones y la fecha, y no inventa un total si falta un
       lado.
-- [ ] T090 [US6] Crear `evidencia/scripts/guardar-cobertura.mjs`: copia el `coverage-summary.json` y escribe
+- [X] T090 [US6] Crear `evidencia/scripts/guardar-cobertura.mjs`: copia el `coverage-summary.json` y escribe
       `resumen.md` con las líneas y ramas por backend y frontend, más las exclusiones y si la corrida fue con
       `COBERTURA=1`, en `evidencia/cobertura/<fecha>-<lado>/`. Debe hacer pasar T089.
-- [ ] T091 [US6] Insignia del flujo
+- [X] T091 [US6] Insignia del flujo
       (`https://github.com/<dueño>/<repo>/actions/workflows/plataforma-barberias.yml/badge.svg?branch=main`, con el
       dueño y el repositorio tomados de `git remote get-url origin`) en el `README.md` raíz y en el de la plataforma
       (FR-031).
-- [ ] T092 [US6] Confirmar que el trabajo `herramientas` de la CI ejecuta `guardar-cobertura.test.mjs` (lo cubre
+- [X] T092 [US6] Confirmar que el trabajo `herramientas` de la CI ejecuta `guardar-cobertura.test.mjs` (lo cubre
       `evidencia/scripts/test/`) y que Prettier y ESLint cubren `guardar-cobertura.mjs`.
 
 ### Pruebas frágiles (FR-032 a FR-034): primero se confirma la causa
 
-- [ ] T093 [US6] Ejecutar **sola**, 3 veces, cada una de las 11 pruebas frágiles y anotar la duración y el resultado
+- [X] T093 [US6] Ejecutar **sola**, 3 veces, cada una de las 11 pruebas frágiles y anotar la duración y el resultado
       en una tabla de trabajo. Confirmar que cada falla es de tiempo, y no de comportamiento, antes de tocarla. Si una
       falla por comportamiento, detenerse e informar.
 
 #### Metas de un requisito (mediana de 5 repeticiones; la meta no cambia)
 
-- [ ] T094 [US6] Crear `backend/test/helpers/medir-meta.ts`:
+- [X] T094 [US6] Crear `backend/test/helpers/medir-meta.ts`:
   - `medirMeta(fn, { repeticiones: 5, meta, techo: 2 * meta, percentil })` devuelve la mediana (o el p95) y cada
     repetición;
   - aserciones: mediana ≤ meta (o p95 ≤ meta) y cada repetición ≤ techo;
@@ -738,15 +738,15 @@ porcentajes y las exclusiones.
 
   Prueba unitaria en `backend/test/unit/helpers/medir-meta.spec.ts`, que incluye el caso `COBERTURA=1`.
 
-- [ ] T095 [P] [US6] `backend/test/integration/asistente/degradacion-asistente.spec.ts`: la meta ≤ 3 s (005 FR-008,
+- [X] T095 [P] [US6] `backend/test/integration/asistente/degradacion-asistente.spec.ts`: la meta ≤ 3 s (005 FR-008,
       SC-003) pasa a medirse con `medirMeta` (mediana de 5 y techo de 6 s). Conservar **todas** las aserciones de
       comportamiento (mensaje "no disponible", alternativa manual, el resto de la plataforma igual, el circuito).
-- [ ] T096 [P] [US6] `backend/test/integration/pagos/proveedor-caido.spec.ts`: la meta ≤ 3 s (003 FR-044, SC-005)
+- [X] T096 [P] [US6] `backend/test/integration/pagos/proveedor-caido.spec.ts`: la meta ≤ 3 s (003 FR-044, SC-005)
       pasa a `medirMeta`. Conservar la cota inferior de ≥ 1 900 ms, la respuesta inmediata con el circuito abierto
       (< 100 ms; subir su margen solo si T093 lo muestra frágil) y la anulación del pago.
-- [ ] T097 [P] [US6] `backend/test/integration/plataforma/indicadores-plataforma.spec.ts`: la meta ≤ 3 s con volumen
+- [X] T097 [P] [US6] `backend/test/integration/plataforma/indicadores-plataforma.spec.ts`: la meta ≤ 3 s con volumen
       (007 SC-005) pasa a `medirMeta`. Conservar los conteos exactos, el borde del mes y el mínimo de citas del volumen.
-- [ ] T098 [P] [US6] `backend/test/integration/escalado/redis-caido.spec.ts`:
+- [X] T098 [P] [US6] `backend/test/integration/escalado/redis-caido.spec.ts`:
   - el límite de 2 s con la caché caída (006 SC-005, p95 ≤ 2 s) pasa a `medirMeta` con `percentil: 95`;
   - los límites de 1 s y los derivados de `CACHE_TIMEOUT_MS` son márgenes: se suben según T093 sin quitar el
     `>= limiteMs * 0.9`;
@@ -754,33 +754,33 @@ porcentajes y las exclusiones.
 
 #### Resto de las frágiles (solo márgenes; se registra el valor anterior, el nuevo y el motivo)
 
-- [ ] T099 [P] [US6] `backend/test/integration/escalado/balanceador.spec.ts`: subir solo los `AbortSignal.timeout` y
+- [X] T099 [P] [US6] `backend/test/integration/escalado/balanceador.spec.ts`: subir solo los `AbortSignal.timeout` y
       las esperas que T093 señale. Conservar el reparto, la caída de una réplica y `cortadas.length >= 1`.
-- [ ] T100 [P] [US6] `backend/test/integration/adelantos/confirmacion-adelanto.spec.ts` (y
+- [X] T100 [P] [US6] `backend/test/integration/adelantos/confirmacion-adelanto.spec.ts` (y
       `confirmacion-adelanto-concurrencia.spec.ts` si T093 lo señala): solo las esperas y el `testTimeout`. Conservar los
       estados de la cita y del adelanto y el recordatorio.
-- [ ] T101 [P] [US6] `backend/test/integration/pagos/conciliacion.spec.ts`: solo las esperas. Conservar
+- [X] T101 [P] [US6] `backend/test/integration/pagos/conciliacion.spec.ts`: solo las esperas. Conservar
       `fallidos >= 1` y "el dinero recibido nunca se ignora".
-- [ ] T102 [P] [US6] `backend/test/integration/escalado/cache-catalogo.spec.ts`: solo las esperas. Conservar el TTL
+- [X] T102 [P] [US6] `backend/test/integration/escalado/cache-catalogo.spec.ts`: solo las esperas. Conservar el TTL
       `> 0` y `≤ 10` y los casos de invalidación.
-- [ ] T103 [P] [US6] `backend/test/integration/shared/cache-compartida.spec.ts`: subir los márgenes de respuesta
+- [X] T103 [P] [US6] `backend/test/integration/shared/cache-compartida.spec.ts`: subir los márgenes de respuesta
       (`< 50` ms y `< 600` ms) solo si T093 lo muestra. Conservar los TTL (110 a 120, > 86 000, 50 000 a 60 000).
-- [ ] T104 [P] [US6] `frontend/test/pages/historial-pagos.spec.tsx`: solo las esperas de Testing Library y el
+- [X] T104 [P] [US6] `frontend/test/pages/historial-pagos.spec.tsx`: solo las esperas de Testing Library y el
       tiempo límite por prueba, si T093 lo muestra. `vite.config.ts` ya tiene `testTimeout: 30_000`: comprobar si eso ya
       lo resolvió. Conservar las aserciones de los textos de estado.
-- [ ] T105 [P] [US6] `frontend/test/pages/transferencia.spec.tsx`: igual que T104. Conservar el flujo "elegir un plan
+- [X] T105 [P] [US6] `frontend/test/pages/transferencia.spec.tsx`: igual que T104. Conservar el flujo "elegir un plan
       y pagar por transferencia".
-- [ ] T106 [US6] Comprobar que ninguna aserción de comportamiento se quitó. Comparar con `git diff` el número de
+- [X] T106 [US6] Comprobar que ninguna aserción de comportamiento se quitó. Comparar con `git diff` el número de
       `expect(` por archivo, antes y después: solo puede igualarse o subir, salvo los `expect` de tiempo reemplazados por
       `medirMeta`, que se anotan uno por uno.
-- [ ] T107 [US6] Tres corridas completas seguidas, **sin cobertura**, del backend (`test`, `test:int` y `test:arch`) y
+- [X] T107 [US6] Tres corridas completas seguidas, **sin cobertura**, del backend (`test`, `test:int` y `test:arch`) y
       del frontend. Las 11 no fallan por tiempo (SC-009). Una de ellas, con `MEDIR_METAS=1`, guarda las repeticiones.
   - Si una meta sigue inestable con la mediana, pasarla a la suite aparte `test:metas` (un `jest.metas.config.ts` y
     un paso `continue-on-error` en la CI) y documentarlo. **La meta no cambia.**
-- [ ] T108 [US6] **Corrida aparte de cobertura** (análisis A4): `test:cobertura` del backend (unidad e integración) con
+- [X] T108 [US6] **Corrida aparte de cobertura** (análisis A4): `test:cobertura` del backend (unidad e integración) con
       `COBERTURA=1`, sin exigir las metas de tiempo, y la del frontend. Guardar con T090 en `evidencia/cobertura/`. Esta
       corrida no cuenta para SC-009, y así se escribe.
-- [ ] T109 [US6] Actualizar **en este commit**:
+- [X] T109 [US6] Actualizar **en este commit**:
   - `docs/05-gestion/04-pruebas.md`:
     - cobertura con su enlace y la nota de la corrida aparte;
     - tabla de las 11 pruebas con el valor anterior, el nuevo, el motivo y si es meta o margen (FR-033);
@@ -792,6 +792,11 @@ porcentajes y las exclusiones.
   - `revisar-secretos` en verde;
   - la CI en verde, con la cobertura subida como artefacto;
   - la insignia muestra la corrida de `main` tras el push.
+
+  Estado (2026-12-08): en local, `revisar-secretos`, `node --test` (92), Prettier y ESLint en verde. En las 3 corridas
+  de T107 las 11 no fallaron, pero no las 3 en verde del todo: 2, 0 y 1 fallas de tiempo en `carga-barberos`,
+  `carga-servicios` y `registro-indicadores`, que pasan 3 de 3 solas (`04-pruebas.md` §2.9). Falta la CI tras el push
+  (del responsable).
 - [ ] T111 [US6] **Del responsable:** commit y push de la fase 5: `test(009): cobertura, insignia de CI y pruebas de
 tiempo estabilizadas sin quitar aserciones (fase 5, US6)`.
 

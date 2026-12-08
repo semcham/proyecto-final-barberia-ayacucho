@@ -20,6 +20,7 @@ import {
   sembrarBarberiasEnBloque,
   sembrarCitasEnBloque,
 } from '../../helpers/indicadores';
+import { medirMeta } from '../../helpers/medir-meta';
 import { tokenPara, tokenPlataformaPara } from '../../helpers/sesiones';
 import { cerrarPools } from '../../helpers/test-db';
 
@@ -52,7 +53,11 @@ interface Indicadores {
 
 type EstadoCita = 'PENDIENTE' | 'CONFIRMADA' | 'COMPLETADA' | 'NO_ASISTIO' | 'CANCELADA';
 
+// 009 (US6, T097; FR-034): los 3 s con volumen son la meta de 007 SC-005. No cambia: se comprueba con `medirMeta`, la
+// mediana de 5 consultas seguidas ≤ 3 s y cada una ≤ 6 s (el techo), en lugar de una sola consulta, que fallaba por
+// picos del equipo en la corrida completa. Los conteos exactos y el mínimo de citas se comprueban en cada consulta.
 const LIMITE_MS = 3000;
+const PRUEBA = 'indicadores-plataforma';
 const BARBERIAS_DE_VOLUMEN = 500;
 const CITAS_DE_VOLUMEN = 52_000;
 
@@ -283,11 +288,16 @@ describe('T027 · Indicadores de la plataforma: barberías por estado (US2, FR-0
     const ids = await sembrarBarberiasEnBloque(BARBERIAS_DE_VOLUMEN);
     try {
       const antes = await consultar();
-      const inicio = performance.now();
-      const despues = await consultar();
-      const duracion = performance.now() - inicio;
-      expect(despues.barberias.activas).toBe(antes.barberias.activas);
-      expect(duracion).toBeLessThanOrEqual(LIMITE_MS);
+      await medirMeta(
+        async () => {
+          const inicio = performance.now();
+          const despues = await consultar();
+          const duracion = performance.now() - inicio;
+          expect(despues.barberias.activas).toBe(antes.barberias.activas);
+          return duracion;
+        },
+        { prueba: PRUEBA, caso: `con ${BARBERIAS_DE_VOLUMEN} barberías más`, meta: LIMITE_MS },
+      );
     } finally {
       await borrarBarberiasEnBloque(ids);
     }
@@ -307,13 +317,18 @@ describe('T027 · Indicadores de la plataforma: barberías por estado (US2, FR-0
       }
       expect(reparto.reduce((x, y) => x + y, 0)).toBe(CITAS_DE_VOLUMEN);
       await consultar();
-      const inicio = performance.now();
-      const indicadores = await consultar();
-      const duracion = performance.now() - inicio;
-      const total = (indicadores.citasPorMes as CitasDelMes[]).reduce((suma, m) => suma + m.total, 0);
-      // Las registradas antes del primer día del mes más antiguo de la ventana quedan fuera (unas 8 de cada 100).
-      expect(total).toBeGreaterThanOrEqual(Math.floor(CITAS_DE_VOLUMEN * 0.85));
-      expect(duracion).toBeLessThanOrEqual(LIMITE_MS);
+      await medirMeta(
+        async () => {
+          const inicio = performance.now();
+          const indicadores = await consultar();
+          const duracion = performance.now() - inicio;
+          const total = (indicadores.citasPorMes as CitasDelMes[]).reduce((suma, m) => suma + m.total, 0);
+          // Las registradas antes del primer día del mes más antiguo de la ventana quedan fuera (unas 8 de cada 100).
+          expect(total).toBeGreaterThanOrEqual(Math.floor(CITAS_DE_VOLUMEN * 0.85));
+          return duracion;
+        },
+        { prueba: PRUEBA, caso: `con ${CITAS_DE_VOLUMEN} citas (volumen de escalado)`, meta: LIMITE_MS },
+      );
     } finally {
       for (const marcador of marcadores) await borrarCitasEnBloque(marcador);
     }

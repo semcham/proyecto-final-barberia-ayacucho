@@ -1,4 +1,5 @@
 import type { Config } from 'jest';
+import { opcionesDeCobertura } from './jest.cobertura-opciones';
 
 // Pruebas de integración y de contrato contra PostgreSQL real (RLS activo).
 // La base la levanta test/helpers/test-db.ts: Testcontainers o, si existe
@@ -16,6 +17,9 @@ const config: Config = {
   setupFiles: ['reflect-metadata', '<rootDir>/test/helpers/entorno.ts'],
   testTimeout: 60_000,
   clearMocks: true,
+  // 009 (US6, T086): opciones de cobertura para la corrida aparte (`npm run test:cobertura`, con COBERTURA=1). En la
+  // CI la integración no lleva cobertura. Sin umbral.
+  ...opcionesDeCobertura,
 };
 
 export default config;

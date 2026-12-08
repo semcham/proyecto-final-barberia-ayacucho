@@ -31,7 +31,15 @@ jobs:
       - run: npx prettier --check .
       - run: npm run lint
       - run: npm run build
-      - run: npm test
+      # 009 (US6, T088; research R08; FR-029 y FR-030): las unitarias con cobertura, sin umbral (nunca hace fallar la
+      # corrida). El resumen se sube como artefacto. La integración no lleva cobertura en la CI (ya es la más larga).
+      - run: npm test -- --coverage
+      - name: Resumen de cobertura del backend (artefacto)
+        uses: actions/upload-artifact@v4
+        with:
+          name: cobertura-backend
+          path: tecnologia/plataforma-barberias/backend/coverage/coverage-summary.json
+          if-no-files-found: error
       # Testcontainers usa el Docker del runner de GitHub (ubuntu-latest lo trae instalado).
       - run: npm run test:int
       - run: npm run test:arch
@@ -62,7 +70,14 @@ jobs:
       - run: npm run lint
       # Incluye tsc --noEmit (errores de tipos) y el build de producción de Vite.
       - run: npm run build
-      - run: npm test
+      # 009 (US6, T088): Vitest con cobertura (@vitest/coverage-v8), sin umbral. El resumen se sube como artefacto.
+      - run: npm run test:cobertura
+      - name: Resumen de cobertura del frontend (artefacto)
+        uses: actions/upload-artifact@v4
+        with:
+          name: cobertura-frontend
+          path: tecnologia/plataforma-barberias/frontend/coverage/coverage-summary.json
+          if-no-files-found: error
 
   # 009 (análisis A2 y M9): pruebas, formato y lint de las herramientas nuevas (scripts/, semilla/, evidencia/scripts/, carga/;
   # cada fase de 009 agrega sus carpetas) y revisión de secretos en evidencia/. Cabe en "verificar" y "probar"

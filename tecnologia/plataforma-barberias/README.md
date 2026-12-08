@@ -1,5 +1,7 @@
 # Plataforma de barberías: aplicación
 
+[![CI plataforma-barberias](https://github.com/semcham/proyecto-final-barberia-ayacucho/actions/workflows/plataforma-barberias.yml/badge.svg?branch=main)](https://github.com/semcham/proyecto-final-barberia-ayacucho/actions/workflows/plataforma-barberias.yml)
+
 Código de la plataforma, construido con desarrollo guiado por especificaciones (Spec Kit). Hoy contiene las
 funcionalidades:
 
@@ -53,7 +55,7 @@ Las guías completas (requisitos, escenarios manuales, criterios de cierre y reg
 | `semilla/`                    | 009: semilla de demostración por la API pública (dos barberías inventadas), idempotente; ver su [README](semilla/README.md)                                                                                                                                     |
 | `carga/`                      | 009, fase 2: escenarios de k6 (`escenarios/`), su preparación, métricas y resumen (`lib/`) y `medir.sh` / `medir.ps1` (ADR-034); fase 4: `escalado/` (PR03, `agregar-instancia.sh` / `.ps1`)                                                                  |
 | `e2e/`                        | 009, fase 3: paquete propio de Playwright, axe y Lighthouse: 5 recorridos (`recorridos/`), calidad web (`calidad-web/`), informe filtrado, `estabilidad` y `calidad-web` en bash y PowerShell                                                                   |
-| `evidencia/`                  | Capturas de interfaz (`interfaz-cliente/`, `interfaz-carga-masiva/`), los scripts `revisar-secretos` y `registrar-entorno` de 009 los resultados de carga con k6 (`carga/`, fase 2) y, de la fase 3, los informes filtrados de E2E (`e2e/`), axe (`accesibilidad/`) y Lighthouse (`rendimiento-web/`) y, de la fase 4, las cabeceras del 8080 (`despliegue/`), PR03 (`carga/*-escalado-pr03/`) y Lighthouse contra el 8080; `no-versionado/` lo ignora git. Las demás evidencias de 009 llegarán con sus fases 5 a 8, no construidas |
+| `evidencia/`                  | Capturas de interfaz (`interfaz-cliente/`, `interfaz-carga-masiva/`), los scripts `revisar-secretos` y `registrar-entorno` de 009 los resultados de carga con k6 (`carga/`, fase 2) y, de la fase 3, los informes filtrados de E2E (`e2e/`), axe (`accesibilidad/`) y Lighthouse (`rendimiento-web/`) y, de la fase 4, las cabeceras del 8080 (`despliegue/`), PR03 (`carga/*-escalado-pr03/`) y Lighthouse contra el 8080 y, de la fase 5, la cobertura (`cobertura/`, con el script `guardar-cobertura`) y las repeticiones de las metas de tiempo (`pruebas-fragiles/`); `no-versionado/` lo ignora git. Las demás evidencias de 009 llegarán con sus fases 6 a 8, no construidas |
 
 ## Ejecutar con Docker Compose
 
@@ -320,6 +322,14 @@ solicitudes en memoria, sin alertas.
 | `frontend/` | `npx prettier --check .` · `npm run lint` · `npm run build` (incluye `tsc --noEmit`) · `npm test`                                    |
 
 Son los mismos pasos que ejecuta el CI ([`.github/workflows/plataforma-barberias.yml`](../../.github/workflows/plataforma-barberias.yml)).
+
+**Cobertura (009, fase 5), sin umbral:** `npm run test:cobertura` en `backend/` (unidad e integración en una sola
+corrida, con `COBERTURA=1`: los tiempos de las metas se registran sin exigirse) y en `frontend/` (Vitest con
+`@vitest/coverage-v8`). Guardar el resumen con
+`node evidencia/scripts/guardar-cobertura.mjs --lado backend --origen backend/coverage/coverage-summary.json --cobertura-1 --comando "npm run test:cobertura"`
+(igual con `--lado frontend`). En el CI, `npm test -- --coverage` en `backend/` (sin la integración) y
+`npm run test:cobertura` en `frontend/`, con el `coverage-summary.json` como artefacto. Con `MEDIR_METAS=1`, las
+pruebas de metas guardan sus repeticiones en `evidencia/pruebas-fragiles/`.
 
 ## Funcionalidad 003: suscripciones y pagos
 

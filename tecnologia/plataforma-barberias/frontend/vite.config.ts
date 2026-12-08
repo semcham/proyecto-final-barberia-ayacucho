@@ -36,5 +36,15 @@ export default defineConfig({
     // Las esperas de Testing Library llegan a 10 s (test/setup.ts, pantallas con React.lazy): cada prueba
     // necesita más margen que esas esperas para no cortarse en equipos o CI cargados.
     testTimeout: 30_000,
+    // 009 (US6, T087; research R08; FR-029 y FR-030): cobertura con `npm run test:cobertura` (también en la CI). Sin
+    // umbral: se mide y se publica tal como sale. Se excluyen los tipos generados de la API (sin código ejecutable) y
+    // las propias pruebas.
+    coverage: {
+      provider: 'v8',
+      reporter: ['json-summary', 'text-summary', 'lcov'],
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: ['src/api/schema*.d.ts', 'test/**'],
+      reportsDirectory: './coverage',
+    },
   },
 });

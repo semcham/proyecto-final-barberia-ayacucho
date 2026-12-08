@@ -1,0 +1,41 @@
+{
+  "prueba": "proveedor-caido",
+  "entradas": [
+    {
+      "prueba": "proveedor-caido",
+      "caso": "pasarela caída",
+      "meta": 3000,
+      "techo": 6000,
+      "percentil": 50,
+      "repeticiones": [
+        207,
+        169,
+        101,
+        71,
+        86
+      ],
+      "valor": 101,
+      "cumple": true,
+      "tiemposExigidos": true,
+      "fecha": "2026-12-08T16:57:34.931Z"
+    },
+    {
+      "prueba": "proveedor-caido",
+      "caso": "pasarela colgada",
+      "meta": 3000,
+      "techo": 6000,
+      "percentil": 50,
+      "repeticiones": [
+        2457,
+        2329,
+        2267,
+        2189,
+        2311
+      ],
+      "valor": 2311,
+      "cumple": true,
+      "tiemposExigidos": true,
+      "fecha": "2026-12-08T16:57:48.540Z"
+    }
+  ]
+}

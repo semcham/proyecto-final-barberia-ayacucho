@@ -1,0 +1,41 @@
+{
+  "prueba": "indicadores-plataforma",
+  "entradas": [
+    {
+      "prueba": "indicadores-plataforma",
+      "caso": "con 500 barberías más",
+      "meta": 3000,
+      "techo": 6000,
+      "percentil": 50,
+      "repeticiones": [
+        43,
+        36,
+        36,
+        37,
+        47
+      ],
+      "valor": 37,
+      "cumple": true,
+      "tiemposExigidos": true,
+      "fecha": "2026-12-08T16:32:23.604Z"
+    },
+    {
+      "prueba": "indicadores-plataforma",
+      "caso": "con 52000 citas (volumen de escalado)",
+      "meta": 3000,
+      "techo": 6000,
+      "percentil": 50,
+      "repeticiones": [
+        210,
+        425,
+        1156,
+        243,
+        140
+      ],
+      "valor": 243,
+      "cumple": true,
+      "tiemposExigidos": true,
+      "fecha": "2026-12-08T16:32:38.370Z"
+    }
+  ]
+}
