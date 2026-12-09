@@ -700,3 +700,93 @@ No se registraron totales de una corrida completa de 011; los últimos totales c
 ## 4. Criterio de cierre
 
 Una prueba pasa a "ejecutada" cuando existe evidencia archivada (informe o registro) y el resultado se anota **tal como salió**, aunque no alcance la meta; en ese caso se registra la desviación y, si corresponde, se ajusta el diseño o la meta con un ADR.
+
+## 5. Despliegue y pruebas en producción (2026-12-08)
+
+### 5.1 Despliegue en producción (AWS)
+
+- **Servidor:** una EC2 `m7i-flex.large` con Ubuntu 24.04 en `us-east-2`, con IP elástica. Docker Compose con Caddy
+  (HTTPS automático, `reverse_proxy` a Nginx en el 8080), Nginx, 2 réplicas del backend, PostgreSQL 16 con RLS
+  forzado y Redis 7.4; además Mailpit, la pasarela de pago simulada y el WhatsApp simulado. Archivos en
+  [`despliegue-aws/`](../../tecnologia/plataforma-barberias/despliegue-aws/) (`Caddyfile`, `docker-compose.aws.yml` y
+  `desplegar.sh`).
+- **Dominio:** `ayacuchobarber.shop`, registrado en Namecheap, con el DNS en Cloudflare: registros A para la raíz y
+  `www`, y `www` redirige a la raíz. Sin CDN (solo DNS).
+- **Grupo de seguridad:** 80 y 443 abiertos; SSH solo desde la IP del desarrollador.
+- **Verificado:** HTTPS responde y `/api/v1/salud/listo` devuelve 200; 38 migraciones aplicadas (hasta
+  `0038_qr_adelanto_5mb`); administrador de plataforma creado con segundo factor TOTP y acceso comprobado.
+- **Limitaciones:** servidor único, sin balanceador externo ni respaldos de la base de datos; el despliegue continuo
+  sigue siendo manual (el flujo `.github/workflows/despliegue-aws.yml` está escrito para un runner self-hosted
+  `barberias-aws`, que aún no está instalado); pagos y WhatsApp simulados.
+
+### 5.2 Pruebas k6 contra producción (solo lectura del catálogo público)
+
+Solo `GET /publico/{slug}`: no crean datos. **No se ejecutaron `reserva.js` ni `escalado.js` contra producción.**
+Origen de la carga: una sola IP, un PC con Docker en Windows, por internet. Para poder medir se subió temporalmente
+`PUBLICO_LIMITE_POR_MINUTO` (valor por defecto del repo: 120).
+
+- **Scripts:** `carga/produccion/escalado-lectura.js` (tasa fija, `constant-arrival-rate`, 90 s por defecto) está en
+  el repo. `carga/produccion/lectura-publica.js` (verificación básica): **pendiente** de agregar al repo.
+- **Resultados detallados** (`RESULTADOS-PRODUCCION.md`): **pendiente** de agregar al repo. Las cifras de abajo son
+  las que registró el responsable.
+
+**Verificación básica (2 corridas):**
+
+| Corrida | p95       | Fallidas            | Observación                                                                                                       |
+| ------- | --------- | ------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| 1       | 582,64 ms | 2 de 152 (1,31 %)   | Umbral de errores **no cumple**: `connection refused`; Caddy no se reinició; causa **no determinada**             |
+| 2       | 244,13 ms | 0 de 191            |                                                                                                                   |
+
+**Carga con tasa fija, 2 réplicas, 90 s por tasa:**
+
+| Tasa pedida | Tasa entregada | p95      |
+| ----------- | -------------- | -------- |
+| 30/s        | 29,5/s         | 273 ms   |
+| 60/s        | 59,7/s         | 261 ms   |
+| 100/s       | 99,5/s         | 347 ms   |
+| 150/s       | 145,1/s        | 566 ms   |
+| 250/s       | 206,2/s        | 828 ms   |
+| 400/s       | 251,2/s        | 2 297 ms |
+
+- 0 respuestas 429. Máximo observado: **251 respuestas 200 por segundo**.
+- **No se comparó 1 réplica contra 2 en AWS y no se midió la CPU:** el cuello de botella **no está identificado**
+  Estas cifras no son PR03.
+
+### 5.3 Resultados locales (resumen, con enlace al detalle)
+
+Ya están en este documento; se citan sin repetir el detalle y coinciden con lo registrado:
+
+- **k6 local (PR01, PR02):** catálogo p95 2 015 ms, horarios p95 7 530,4 ms y reserva p95 3 213,5 ms con 74,8 % de
+  error técnico por 429 del límite de 300 solicitudes por minuto y por IP: **no cumplen** (§2.9, fase 2).
+- **Escalado (PR03):** 1,09× y 1,35× frente a la meta EQ-03 de ≥ 1,6×, con la CPU compartida: **no cumple**
+  (§2.9, fase 4).
+- **Lighthouse (PR30):** en celular, catálogo 53 a 66, reserva 67 a 72, panel del propietario 74 a 79 y plataforma 90
+  a 97; en escritorio, el catálogo pasó de 96 (`vite preview`) a 70 (Nginx 8080), una corrida por objetivo (§2.9,
+  fases 3 y 4).
+- **Accesibilidad (axe, PR29):** 0 incumplimientos tras la corrección de la fase 3. **E2E (Playwright, PR23):** 5 de 5
+  recorridos en 5 corridas seguidas (§2.9, fase 3).
+- **Pruebas automáticas, 3 corridas completas (§2.9, fase 5):** 4 088 pasan y 2 fallan; 4 090 pasan y 0 fallan; 4 089
+  pasan y 1 falla (unitarias 1 242, integración 2 372 con 3 omitidas, arquitectura 52 y frontend 424). Las 3 fallas
+  fueron de tiempo y pasaron 3 de 3 solas. **Cobertura** (corrida aparte): backend 98,2 % de líneas y frontend
+  94,49 %.
+
+### 5.4 Pruebas manuales en producción
+
+Pruebas **manuales**, hechas a mano en `https://ayacuchobarber.shop`; no son pruebas automáticas.
+
+| Prueba                                  | Resultado                                                                                                                                                                                                                                                                                                                                                                                       |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reserva de cita como cliente            | **Confirmada:** Corte + Barba, barbero Brayan Rojas, 14 de diciembre de 09:00 a 09:30, S/ 25,00                                                                                                                                                                                                                                                                                                 |
+| Disponibilidad de un barbero            | El sistema rechaza tramos fuera del horario de atención de la barbería (validación comprobada)                                                                                                                                                                                                                                                                                                  |
+| QR de adelanto Yape/Plin                | Cargado en el panel. El flujo completo del adelanto (el cliente paga y la barbería revisa): **pendiente**, no comprobado                                                                                                                                                                                                                                                                        |
+| Correo real por SMTP (Gmail)            | Configurado; entrega **no validada**. La prueba directa desde el servidor falló al iniciar sesión (`SMTPServerDisconnected` en el login), también con una clave de aplicación de 16 caracteres; antes se había detectado una clave guardada de 15 caracteres. Causa **no determinada**                                                                                                         |
+| Verificación del cliente de prueba      | **Cambio manual en la base de datos**, no verificación por correo: para poder reservar en la demo, el cliente de prueba se marcó como verificado a mano (`email_verified_via = ENLACE`)                                                                                                                                                                                                       |
+| Pago de suscripción simulado            | La pasarela simulada no es accesible desde fuera del servidor (puerto 3100 sin publicar); se accede por túnel SSH. Resultado de confirmar el pago en producción: **pendiente**                                                                                                                                                                                                                  |
+
+### 5.5 Contratos de API (OpenAPI)
+
+- **10 contratos** en `specs/00X-*/contracts/openapi.yaml`: 001 a 008, 010 y 011 (009 no tiene contrato),
+  visualizados con Swagger UI en Docker.
+- [`specs/openapi-backend-completo.yaml`](../../specs/openapi-backend-completo.yaml): inventario de **103 rutas (86
+  paths)** tomadas de los controladores del backend, agrupadas por módulo; solo rutas y métodos, sin esquemas. El
+  backend no sirve Swagger propio.

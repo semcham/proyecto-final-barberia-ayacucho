@@ -1,0 +1,786 @@
+openapi: 3.0.3
+info:
+  title: Barberías Ayacucho - API completa del backend
+  version: 1.0.0
+  description: Inventario de todas las rutas del código del backend (NestJS), agrupadas por módulo. Muestra rutas y métodos; los esquemas detallados de cada módulo están en los contratos de las specs.
+servers:
+  - url: https://ayacuchobarber.shop/api/v1
+  - url: http://localhost:8080/api/v1
+tags:
+  - name: host
+  - name: acceso-barberias
+  - name: asistente-reportes
+  - name: catalogo-citas
+  - name: suscripciones-pagos
+paths:
+  /adelantos/por-revisar:
+    get:
+      tags: [catalogo-citas]
+      summary: adelanto-citas
+      responses:
+        '200': {description: OK}
+  /agenda:
+    get:
+      tags: [catalogo-citas]
+      summary: agenda
+      responses:
+        '200': {description: OK}
+  /asistente/mensajes:
+    post:
+      tags: [asistente-reportes]
+      summary: asistente
+      responses:
+        '200': {description: OK}
+  /auth/activar:
+    post:
+      tags: [acceso-barberias]
+      summary: auth
+      responses:
+        '200': {description: OK}
+  /auth/barberia:
+    post:
+      tags: [acceso-barberias]
+      summary: auth
+      responses:
+        '200': {description: OK}
+  /auth/login:
+    post:
+      tags: [acceso-barberias]
+      summary: auth
+      responses:
+        '200': {description: OK}
+  /auth/logout:
+    post:
+      tags: [acceso-barberias]
+      summary: auth
+      responses:
+        '200': {description: OK}
+  /auth/refresh:
+    post:
+      tags: [acceso-barberias]
+      summary: auth
+      responses:
+        '200': {description: OK}
+  /auth/yo:
+    get:
+      tags: [acceso-barberias]
+      summary: auth
+      responses:
+        '200': {description: OK}
+  /barberia:
+    get:
+      tags: [acceso-barberias]
+      summary: barberia
+      responses:
+        '200': {description: OK}
+    patch:
+      tags: [acceso-barberias]
+      summary: barberia
+      responses:
+        '200': {description: OK}
+  /barberia/adelanto:
+    get:
+      tags: [suscripciones-pagos]
+      summary: adelanto-configuracion
+      responses:
+        '200': {description: OK}
+    put:
+      tags: [suscripciones-pagos]
+      summary: adelanto-configuracion
+      responses:
+        '200': {description: OK}
+  /barberia/adelanto/qr:
+    put:
+      tags: [suscripciones-pagos]
+      summary: adelanto-configuracion
+      responses:
+        '200': {description: OK}
+    get:
+      tags: [suscripciones-pagos]
+      summary: adelanto-configuracion
+      responses:
+        '200': {description: OK}
+  /barberia/horario:
+    get:
+      tags: [catalogo-citas]
+      summary: horario-atencion
+      responses:
+        '200': {description: OK}
+    put:
+      tags: [catalogo-citas]
+      summary: horario-atencion
+      responses:
+        '200': {description: OK}
+  /barberias:
+    post:
+      tags: [acceso-barberias]
+      summary: barberias
+      responses:
+        '200': {description: OK}
+  /barberos:
+    get:
+      tags: [catalogo-citas]
+      summary: barberos
+      responses:
+        '200': {description: OK}
+    post:
+      tags: [catalogo-citas]
+      summary: barberos
+      responses:
+        '200': {description: OK}
+  /barberos/lote:
+    post:
+      tags: [catalogo-citas]
+      summary: barberos
+      responses:
+        '200': {description: OK}
+  /barberos/lote/revision:
+    post:
+      tags: [catalogo-citas]
+      summary: barberos
+      responses:
+        '200': {description: OK}
+  /barberos/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+    patch:
+      tags: [catalogo-citas]
+      summary: barberos
+      responses:
+        '200': {description: OK}
+  /barberos/{id}/bloqueos:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+    get:
+      tags: [catalogo-citas]
+      summary: disponibilidad
+      responses:
+        '200': {description: OK}
+    post:
+      tags: [catalogo-citas]
+      summary: disponibilidad
+      responses:
+        '200': {description: OK}
+  /barberos/{id}/bloqueos/{bloqueoId}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+      - name: bloqueoId
+        in: path
+        required: true
+        schema: {type: string}
+    delete:
+      tags: [catalogo-citas]
+      summary: disponibilidad
+      responses:
+        '200': {description: OK}
+  /barberos/{id}/disponibilidad:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+    get:
+      tags: [catalogo-citas]
+      summary: disponibilidad
+      responses:
+        '200': {description: OK}
+    put:
+      tags: [catalogo-citas]
+      summary: disponibilidad
+      responses:
+        '200': {description: OK}
+  /citas:
+    post:
+      tags: [catalogo-citas]
+      summary: citas
+      responses:
+        '200': {description: OK}
+  /citas/{id}/adelanto:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+    get:
+      tags: [suscripciones-pagos]
+      summary: adelanto-cita
+      responses:
+        '200': {description: OK}
+  /citas/{id}/adelanto/captura:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+    get:
+      tags: [suscripciones-pagos]
+      summary: adelanto-cita
+      responses:
+        '200': {description: OK}
+  /citas/{id}/adelanto/confirmacion:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+    post:
+      tags: [catalogo-citas]
+      summary: adelanto-citas
+      responses:
+        '200': {description: OK}
+  /citas/{id}/adelanto/devolucion:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+    post:
+      tags: [suscripciones-pagos]
+      summary: adelanto-cita
+      responses:
+        '200': {description: OK}
+  /citas/{id}/adelanto/pago:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+    post:
+      tags: [suscripciones-pagos]
+      summary: adelanto-cita
+      responses:
+        '200': {description: OK}
+  /citas/{id}/adelanto/qr:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+    get:
+      tags: [suscripciones-pagos]
+      summary: adelanto-cita
+      responses:
+        '200': {description: OK}
+  /citas/{id}/adelanto/rechazo:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+    post:
+      tags: [suscripciones-pagos]
+      summary: adelanto-cita
+      responses:
+        '200': {description: OK}
+  /citas/{id}/cancelar:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+    post:
+      tags: [catalogo-citas]
+      summary: citas
+      responses:
+        '200': {description: OK}
+  /citas/{id}/estado:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+    post:
+      tags: [catalogo-citas]
+      summary: citas
+      responses:
+        '200': {description: OK}
+  /citas/{id}/reprogramar:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+    post:
+      tags: [catalogo-citas]
+      summary: citas
+      responses:
+        '200': {description: OK}
+  /clientes:
+    get:
+      tags: [acceso-barberias]
+      summary: clientes
+      responses:
+        '200': {description: OK}
+    post:
+      tags: [acceso-barberias]
+      summary: clientes
+      responses:
+        '200': {description: OK}
+  /clientes/registro:
+    post:
+      tags: [acceso-barberias]
+      summary: clientes
+      responses:
+        '200': {description: OK}
+  /clientes/yo/aviso:
+    get:
+      tags: [acceso-barberias]
+      summary: aviso-cliente
+      responses:
+        '200': {description: OK}
+    put:
+      tags: [acceso-barberias]
+      summary: aviso-cliente
+      responses:
+        '200': {description: OK}
+  /clientes/yo/aviso/consentimiento-whatsapp:
+    delete:
+      tags: [acceso-barberias]
+      summary: aviso-cliente
+      responses:
+        '200': {description: OK}
+  /clientes/yo/citas:
+    get:
+      tags: [catalogo-citas]
+      summary: historial-cliente
+      responses:
+        '200': {description: OK}
+  /cuenta/recuperacion:
+    post:
+      tags: [acceso-barberias]
+      summary: cuenta
+      responses:
+        '200': {description: OK}
+  /cuenta/recuperacion/contrasena:
+    post:
+      tags: [acceso-barberias]
+      summary: cuenta
+      responses:
+        '200': {description: OK}
+  /cuenta/verificacion:
+    post:
+      tags: [acceso-barberias]
+      summary: cuenta
+      responses:
+        '200': {description: OK}
+  /cuenta/verificacion/reenvio:
+    post:
+      tags: [acceso-barberias]
+      summary: cuenta
+      responses:
+        '200': {description: OK}
+  /datos-personales/solicitudes:
+    post:
+      tags: [acceso-barberias]
+      summary: solicitudes-datos
+      responses:
+        '200': {description: OK}
+    get:
+      tags: [acceso-barberias]
+      summary: solicitudes-datos
+      responses:
+        '200': {description: OK}
+  /datos-personales/solicitudes/en-nombre:
+    post:
+      tags: [acceso-barberias]
+      summary: solicitudes-datos
+      responses:
+        '200': {description: OK}
+  /datos-personales/solicitudes/mias:
+    get:
+      tags: [acceso-barberias]
+      summary: solicitudes-datos
+      responses:
+        '200': {description: OK}
+  /datos-personales/solicitudes/{id}/atencion:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+    post:
+      tags: [acceso-barberias]
+      summary: solicitudes-datos
+      responses:
+        '200': {description: OK}
+  /datos-personales/solicitudes/{id}/cierre:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+    post:
+      tags: [acceso-barberias]
+      summary: solicitudes-datos
+      responses:
+        '200': {description: OK}
+  /enlaces/accion:
+    get:
+      tags: [catalogo-citas]
+      summary: enlaces-accion
+      responses:
+        '200': {description: OK}
+  /enlaces/accion/cancelar:
+    post:
+      tags: [catalogo-citas]
+      summary: enlaces-accion
+      responses:
+        '200': {description: OK}
+  /enlaces/accion/confirmar:
+    post:
+      tags: [catalogo-citas]
+      summary: enlaces-accion
+      responses:
+        '200': {description: OK}
+  /enlaces/accion/reprogramar:
+    post:
+      tags: [catalogo-citas]
+      summary: enlaces-accion
+      responses:
+        '200': {description: OK}
+  /horarios:
+    get:
+      tags: [catalogo-citas]
+      summary: horarios
+      responses:
+        '200': {description: OK}
+  /pagos/notificaciones:
+    post:
+      tags: [suscripciones-pagos]
+      summary: notificaciones-pagos
+      responses:
+        '200': {description: OK}
+  /planes:
+    get:
+      tags: [suscripciones-pagos]
+      summary: suscripcion
+      responses:
+        '200': {description: OK}
+  /plataforma/auth/ingresar:
+    post:
+      tags: [acceso-barberias]
+      summary: plataforma-auth
+      responses:
+        '200': {description: OK}
+  /plataforma/auth/renovar:
+    post:
+      tags: [acceso-barberias]
+      summary: plataforma-auth
+      responses:
+        '200': {description: OK}
+  /plataforma/auth/salir:
+    post:
+      tags: [acceso-barberias]
+      summary: plataforma-auth
+      responses:
+        '200': {description: OK}
+  /plataforma/auth/segundo-factor:
+    post:
+      tags: [acceso-barberias]
+      summary: plataforma-auth
+      responses:
+        '200': {description: OK}
+  /plataforma/barberias:
+    get:
+      tags: [acceso-barberias]
+      summary: barberias-plataforma
+      responses:
+        '200': {description: OK}
+  /plataforma/barberias/{barberiaId}/activacion-manual:
+    parameters:
+      - name: barberiaId
+        in: path
+        required: true
+        schema: {type: string}
+    post:
+      tags: [suscripciones-pagos]
+      summary: suscripciones-plataforma
+      responses:
+        '200': {description: OK}
+  /plataforma/barberias/{barberiaId}/pagos/{pagoId}:
+    parameters:
+      - name: barberiaId
+        in: path
+        required: true
+        schema: {type: string}
+      - name: pagoId
+        in: path
+        required: true
+        schema: {type: string}
+    get:
+      tags: [suscripciones-pagos]
+      summary: comprobantes-plataforma
+      responses:
+        '200': {description: OK}
+  /plataforma/barberias/{barberiaId}/pagos/{pagoId}/comprobante:
+    parameters:
+      - name: barberiaId
+        in: path
+        required: true
+        schema: {type: string}
+      - name: pagoId
+        in: path
+        required: true
+        schema: {type: string}
+    get:
+      tags: [suscripciones-pagos]
+      summary: comprobantes-plataforma
+      responses:
+        '200': {description: OK}
+  /plataforma/barberias/{barberiaId}/pagos/{pagoId}/revision:
+    parameters:
+      - name: barberiaId
+        in: path
+        required: true
+        schema: {type: string}
+      - name: pagoId
+        in: path
+        required: true
+        schema: {type: string}
+    post:
+      tags: [suscripciones-pagos]
+      summary: comprobantes-plataforma
+      responses:
+        '200': {description: OK}
+  /plataforma/barberias/{barberiaId}/pagos/{pagoId}/revision/resolucion:
+    parameters:
+      - name: barberiaId
+        in: path
+        required: true
+        schema: {type: string}
+      - name: pagoId
+        in: path
+        required: true
+        schema: {type: string}
+    post:
+      tags: [suscripciones-pagos]
+      summary: pagos-plataforma
+      responses:
+        '200': {description: OK}
+  /plataforma/barberias/{barberiaId}/suscripcion/suspension:
+    parameters:
+      - name: barberiaId
+        in: path
+        required: true
+        schema: {type: string}
+    put:
+      tags: [suscripciones-pagos]
+      summary: suscripciones-plataforma
+      responses:
+        '200': {description: OK}
+    delete:
+      tags: [suscripciones-pagos]
+      summary: suscripciones-plataforma
+      responses:
+        '200': {description: OK}
+  /plataforma/barberias/{barberiaId}/suspension:
+    parameters:
+      - name: barberiaId
+        in: path
+        required: true
+        schema: {type: string}
+    put:
+      tags: [acceso-barberias]
+      summary: barberias-plataforma
+      responses:
+        '200': {description: OK}
+    delete:
+      tags: [acceso-barberias]
+      summary: barberias-plataforma
+      responses:
+        '200': {description: OK}
+  /plataforma/comprobantes:
+    get:
+      tags: [suscripciones-pagos]
+      summary: comprobantes-plataforma
+      responses:
+        '200': {description: OK}
+  /plataforma/indicadores:
+    get:
+      tags: [acceso-barberias]
+      summary: indicadores-plataforma
+      responses:
+        '200': {description: OK}
+  /plataforma/pagos/por-revisar:
+    get:
+      tags: [suscripciones-pagos]
+      summary: pagos-plataforma
+      responses:
+        '200': {description: OK}
+  /plataforma/planes:
+    get:
+      tags: [suscripciones-pagos]
+      summary: suscripciones-plataforma
+      responses:
+        '200': {description: OK}
+  /publico/{slug}:
+    parameters:
+      - name: slug
+        in: path
+        required: true
+        schema: {type: string}
+    get:
+      tags: [catalogo-citas]
+      summary: publico
+      responses:
+        '200': {description: OK}
+  /publico/{slug}/horarios:
+    parameters:
+      - name: slug
+        in: path
+        required: true
+        schema: {type: string}
+    get:
+      tags: [catalogo-citas]
+      summary: publico
+      responses:
+        '200': {description: OK}
+  /reportes:
+    get:
+      tags: [asistente-reportes]
+      summary: reportes
+      responses:
+        '200': {description: OK}
+  /salud:
+    get:
+      tags: [host]
+      summary: salud
+      responses:
+        '200': {description: OK}
+  /salud/listo:
+    get:
+      tags: [host]
+      summary: salud
+      responses:
+        '200': {description: OK}
+  /servicios:
+    get:
+      tags: [catalogo-citas]
+      summary: servicios
+      responses:
+        '200': {description: OK}
+    post:
+      tags: [catalogo-citas]
+      summary: servicios
+      responses:
+        '200': {description: OK}
+  /servicios/lote:
+    post:
+      tags: [catalogo-citas]
+      summary: servicios
+      responses:
+        '200': {description: OK}
+  /servicios/lote/revision:
+    post:
+      tags: [catalogo-citas]
+      summary: servicios
+      responses:
+        '200': {description: OK}
+  /servicios/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+    patch:
+      tags: [catalogo-citas]
+      summary: servicios
+      responses:
+        '200': {description: OK}
+  /suscripcion:
+    get:
+      tags: [suscripciones-pagos]
+      summary: suscripcion
+      responses:
+        '200': {description: OK}
+  /suscripcion/estado-operativo:
+    get:
+      tags: [suscripciones-pagos]
+      summary: suscripcion
+      responses:
+        '200': {description: OK}
+  /suscripcion/pagos:
+    post:
+      tags: [suscripciones-pagos]
+      summary: suscripcion
+      responses:
+        '200': {description: OK}
+    get:
+      tags: [suscripciones-pagos]
+      summary: suscripcion
+      responses:
+        '200': {description: OK}
+  /suscripcion/pagos/{pagoId}:
+    parameters:
+      - name: pagoId
+        in: path
+        required: true
+        schema: {type: string}
+    get:
+      tags: [suscripciones-pagos]
+      summary: suscripcion
+      responses:
+        '200': {description: OK}
+  /suscripcion/pagos/{pagoId}/comprobante:
+    parameters:
+      - name: pagoId
+        in: path
+        required: true
+        schema: {type: string}
+    post:
+      tags: [suscripciones-pagos]
+      summary: suscripcion
+      responses:
+        '200': {description: OK}
+    get:
+      tags: [suscripciones-pagos]
+      summary: suscripcion
+      responses:
+        '200': {description: OK}
+  /usuarios:
+    get:
+      tags: [acceso-barberias]
+      summary: usuarios
+      responses:
+        '200': {description: OK}
+    post:
+      tags: [acceso-barberias]
+      summary: usuarios
+      responses:
+        '200': {description: OK}
+  /usuarios/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+    get:
+      tags: [acceso-barberias]
+      summary: usuarios
+      responses:
+        '200': {description: OK}
+    patch:
+      tags: [acceso-barberias]
+      summary: usuarios
+      responses:
+        '200': {description: OK}
+  /usuarios/{id}/activacion:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+    post:
+      tags: [acceso-barberias]
+      summary: usuarios
+      responses:
+        '200': {description: OK}
