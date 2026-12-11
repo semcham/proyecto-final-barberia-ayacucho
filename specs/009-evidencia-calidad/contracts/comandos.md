@@ -1,5 +1,10 @@
 # Contrato: comandos de 009
 
+> **Diseño previo a ADR-037 (nota del 2026-12-11).** Los comandos de publicación (`publicacion/levantar.*`,
+> `reiniciar-publicacion.ps1`, `docker-compose.publicacion.yml`) no existen. En la EC2 se usan
+> `despliegue-aws/desplegar.sh`, `despliegue-aws/reiniciar-publicacion.sh` y el actualizador
+> (`despliegue-aws/actualizador/`). Los demás comandos siguen vigentes.
+
 Cada comando se ejecuta desde `tecnologia/plataforma-barberias/`. Todos tienen su equivalente para bash y para
 PowerShell, y el README los documenta (FR-014, FR-020). Ninguno lee ni imprime los valores del `.env`
 (FR-003): `preparar-entorno` solo lee los **nombres** de las variables de un `.env` existente.

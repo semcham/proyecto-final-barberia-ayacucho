@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-12
 
-**Status**: Draft
+**Status**: Implementada (2026-11-12 a 2026-11-14). Quedan 7 tareas sin marcar en tasks.md (revisiones manuales). Estado revisado el 2026-12-11 (antes decía Draft).
 
 **Input**: User description: "Funcionalidad 008 "Adelanto de reserva con QR": implementa RF35 y HU29 tal como quedaron en docs/01-analisis-de-sistema y ADR-033 (aceptado, constitución 1.5.0). Versión mínima funcional: configuración del adelanto por barbería (monto fijo en soles o porcentaje del servicio, tiempo para pagar, QR de Yape o Plin); reserva en PENDIENTE con el horario retenido; el cliente ve el QR, el monto y el código de su reserva y registra el número de operación (captura opcional y privada); el propietario recibe un aviso, comprueba el pago en su propia app y confirma (Cita.aprobar()); vencimiento automático con liberación del horario y aviso a los dos; descuento del adelanto el día de la cita; devolución si el cliente cancela con tiempo y retención si cancela tarde o no asiste. Si el cliente ya registró el pago y el propietario no confirma antes del vencimiento, la cita NO se cancela sola: el horario sigue retenido hasta que el propietario decida, con un límite máximo adicional. Los avisos (instrucciones de pago, comprobante por revisar, adelanto confirmado, adelanto vencido) usan el outbox y NotificationChannel de 004; no dupliques esa infraestructura. Respeta la constitución 1.5.0, multi-tenancy con RLS y el puerto PaymentGateway sin cambiarlo. Sin pasarela real."
 

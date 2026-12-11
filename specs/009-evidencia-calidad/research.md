@@ -2,6 +2,12 @@
 
 **Fecha:** 2026-11-19 · **Spec:** [spec.md](spec.md) · **Plan:** [plan.md](plan.md)
 
+> **Diseño previo a ADR-037 (nota del 2026-12-11).** Las decisiones de publicación de este documento (túnel con
+> nombre, CDN de Cloudflare, actualizador en el equipo del responsable, R09) quedaron **revisadas por ADR-037**: la
+> demo corre en una EC2 con Caddy, Cloudflare solo como DNS y CD por extracción en la EC2. Se conservan como
+> historia del análisis. Lo real está en
+> [despliegue §2.3](../../docs/02-arquitectura-software/despliegue-y-escalabilidad.md#23-publicación-de-demostración-en-una-ec2-funcionalidad-009-fase-7-adr-037).
+
 Cada decisión se tomó después de leer el código actual: `docker-compose.yml`, `nginx/` (plantilla y
 `nginx.conf`), `backend/scripts/`, `backend/package.json`, `frontend/package.json`, `frontend/vite.config.ts`,
 `frontend/src/api/client.ts`, `frontend/src/auth/indicadorSesion.ts`, `backend/src/main.ts`, la cookie de

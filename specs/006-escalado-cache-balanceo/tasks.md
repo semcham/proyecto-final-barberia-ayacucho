@@ -126,7 +126,7 @@ No toca webhooks de pago.
   - `ClaveCache` y `ClaveGeneracion` (constructores privados) y la fábrica `ClavesCache` con `catalogoPublico`, `generacionCatalogo`, `horarios` y `generacionHorarios`, todas con `TenantId`;
   - `ClaveContador.desde(hashDelLimite)`, con prefijo `rl:v1:`;
   - hace pasar T004.
-- [x] T011 [P] Crear el interruptor en `tecnologia/plataforma-barberias/backend/src/shared/cache/interruptor.ts`:
+- [x] T011 [P] Crear el interruptor en `tecnologia/plataforma-barberias/backend/src/shared/cache/interruptor.ts` (nota del 2026-12-11: T022 de 003 lo movió después a `shared/resiliencia/interruptor.ts`):
   - clase pura con `Clock` inyectado, `ejecutar<T>(op, siAbierto)` y eventos `alAbrir` y `alRecuperar`;
   - sin dependencias externas;
   - hace pasar T005.

@@ -4,7 +4,7 @@
 
 **Created**: 2026-10-15
 
-**Status**: Draft
+**Status**: Implementada (2026-10-15 a 2026-10-16). Estado revisado el 2026-12-11 (antes decía Draft).
 
 **Updated**: 2026-10-16 · mejora: período de gracia en la renovación de la sesión (FR-008a, SC-010; riesgo R18)
 

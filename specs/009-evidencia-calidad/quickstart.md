@@ -1,5 +1,11 @@
 # Quickstart de validación: 009
 
+> **Diseño previo a ADR-037 (nota del 2026-12-11).** Los pasos de la publicación con túnel (US7) no aplican: la demo
+> real corre en una EC2 con Caddy y CD por extracción, con los archivos en
+> `tecnologia/plataforma-barberias/despliegue-aws/`
+> ([despliegue §2.3](../../docs/02-arquitectura-software/despliegue-y-escalabilidad.md#23-publicación-de-demostración-en-una-ec2-funcionalidad-009-fase-7-adr-037)).
+> El resto de la guía sigue vigente.
+
 Guía para comprobar cada historia por separado. Los comandos están en
 [contracts/comandos.md](contracts/comandos.md), y la forma de la evidencia en [data-model.md](data-model.md). Todo se
 ejecuta desde `tecnologia/plataforma-barberias/` (o desde la copia de verificación), con Docker Desktop y sin leer ni

@@ -1,5 +1,9 @@
 # Auditoría de coherencia: documentación frente a código
 
+> **Foto al 2026-11-24; no se actualiza.** La auditoría se hizo el 2026-11-19 y se editó por última vez el
+> 2026-11-24. Varios estados y cifras de aquí ya cambiaron, por ejemplo la publicación en la EC2, el cierre de 009 y
+> las rutas corregidas el 2026-12-11. El estado vigente está en [`docs/trazabilidad.md`](../docs/trazabilidad.md).
+
 - **Fecha:** 2026-11-19
 - **Rama:** `main`, último commit `9bc3a6b`, con cambios locales de 009 sin commit.
 - **Tipo:** solo lectura. No se cambió código, specs ni documentos; este informe es el único archivo creado.

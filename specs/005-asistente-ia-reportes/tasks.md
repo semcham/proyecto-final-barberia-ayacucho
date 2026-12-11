@@ -179,7 +179,7 @@ description: "Tareas de la funcionalidad 005: asistente de IA y reportes"
   - el token de plataforma → 401 (rbac.md, ADR-031).
 - [X] T018 [P] [US2] Crear `backend/test/integration/reportes/reportes-auditoria.spec.ts`. Cada consulta deja `REPORTES_CONSULTADOS` con el actor y `reportes:<desde>..<hasta>`, y nada más (FR-029).
 - [X] T019 [P] [US2] Crear `backend/test/integration/escalado/reportes-periodo.spec.ts`. El reporte de un mes con el volumen sembrado de research responde en ≤ 2 s, y el de 366 días también responde (SC-005). Si solo falla por tiempo, se repite sola, como las demás de `escalado`.
-- [X] T020 [P] [US2] Crear `frontend/test/reportes.spec.tsx` (US2; FR-020, FR-024; constitución, accesibilidad):
+- [X] T020 [P] [US2] Crear `frontend/test/pages/reportes.spec.tsx` (ruta corregida el 2026-12-11; antes decía `frontend/test/reportes.spec.tsx`) (US2; FR-020, FR-024; constitución, accesibilidad):
   - el período se elige con dos fechas etiquetadas, y por defecto es el mes en curso;
   - se ven las tres tablas, con encabezados y sin gráficos;
   - el error de período muestra el mensaje junto al campo, anunciado con `aria-live`;
@@ -294,7 +294,7 @@ description: "Tareas de la funcionalidad 005: asistente de IA y reportes"
   Además:
   - crear `backend/test/contract/asistente.contract.spec.ts` contra contracts/openapi.yaml, con 200, 422, 429 (`ErrorCuota`, datos en `detalles[0]`) y 503 (`ErrorNoDisponible`, `alternativa` en `detalles[0]`). Los cuerpos tienen solo `codigo`, `mensaje` y `detalles`, como todos los errores;
   - crear `backend/test/contract/ai-provider-openrouter.contract.spec.ts`, que corre la suite de T005 contra OpenRouter y **se omite sin `IA_OPENROUTER_LLAVE`**, como `gateway-sandbox` en 003.
-- [X] T038 [P] [US1] Crear `frontend/test/asistente.spec.tsx` (US1; FR-007, FR-008, FR-012, FR-013, FR-018; constitución, accesibilidad):
+- [X] T038 [P] [US1] Crear `frontend/test/pages/asistente.spec.tsx` (ruta corregida el 2026-12-11; antes decía `frontend/test/asistente.spec.tsx`) (US1; FR-007, FR-008, FR-012, FR-013, FR-018; constitución, accesibilidad):
   - enviar una pregunta y ver la respuesta en una región `aria-live`;
   - un contador de 500 caracteres;
   - una pregunta vacía no se envía;
@@ -303,7 +303,7 @@ description: "Tareas de la funcionalidad 005: asistente de IA y reportes"
   - el enlace de horarios lleva a Reservar con los parámetros;
   - al recargar, la conversación empieza de nuevo;
   - solo el CLIENTE con sesión ve `/asistente`.
-- [X] T039 [P] [US1] Crear `frontend/test/enlace-asistente.spec.tsx` (FR-016, FR-030):
+- [X] T039 [P] [US1] Crear `frontend/test/pages/enlace-asistente.spec.tsx` (ruta corregida el 2026-12-11; antes decía `frontend/test/enlace-asistente.spec.tsx`) (FR-016, FR-030):
   - "Preguntar al asistente" aparece en `MisCitas.tsx` y en `CatalogoPublico.tsx` solo con sesión de CLIENTE en esa barbería;
   - no aparece para un visitante sin sesión, un PROPIETARIO ni un BARBERO;
   - el resto de esas dos pantallas no cambia: sus pruebas existentes (`frontend/test/`) pasan sin tocarlas, y la prueba nueva comprueba que, sin sesión de cliente, el contenido es el mismo que antes del enlace.
@@ -379,7 +379,7 @@ description: "Tareas de la funcionalidad 005: asistente de IA y reportes"
   - el PROPIETARIO → 200 en `POST /asistente/mensajes`, y el BARBERO sigue en 403;
   - las preguntas del propietario cuentan en su cuota de usuario y en la de la barbería.
   - Hecho: además, casos del propietario en `degradacion-asistente.spec.ts` (503 con las tablas en ≤ 3 s), `registro-asistente.spec.ts` (los siete resultados, sin texto) y `aislamiento-asistente.spec.ts` (solo las citas de su barbería).
-- [X] T051 [P] [US3] Crear `frontend/test/reportes-preguntar.spec.tsx`. La pestaña "Preguntar" de `/app/reportes`:
+- [X] T051 [P] [US3] Crear `frontend/test/pages/reportes-preguntar.spec.tsx` (ruta corregida el 2026-12-11; antes decía `frontend/test/reportes-preguntar.spec.tsx`). La pestaña "Preguntar" de `/app/reportes`:
   - envía la pregunta y muestra la respuesta en `aria-live`;
   - muestra los mensajes de cuota y de "no disponible", con la alternativa de las tablas;
   - las tablas siguen funcionando si el asistente falla.

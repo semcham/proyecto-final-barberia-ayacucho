@@ -4,7 +4,7 @@
 
 **Created**: 2026-10-24
 
-**Status**: Draft
+**Status**: Implementada (2026-10-24 a 2026-10-29), con la pasarela de pagos simulada. Estado revisado el 2026-12-11 (antes decía Draft).
 
 **Input**: User description: "Crea la feature 003 en el directorio specs/003-suscripciones-pagos. Es el módulo M03 Suscripciones y pagos de la plataforma multi-barbería. Debe cubrir: 1) pago de la suscripción con Yape mediante una pasarela en sandbox o simulada, detrás del puerto PaymentGateway, que pase a producción solo cambiando la configuración; 2) pago por transferencia bancaria con comprobante subido por el dueño y aprobado o rechazado por el administrador de la plataforma; 3) webhook firmado e idempotente, historial de pagos y conciliación; 4) vencimiento automático de la prueba gratuita y de las suscripciones, sin duplicar el trabajo entre las dos réplicas; 5) aislamiento entre barberías y seguridad de los comprobantes. En la especificación describe el qué y el porqué, no la tecnología: las decisiones técnicas van como ADR en /speckit-plan. Incluye casos límite (pago duplicado, webhook repetido, webhook con firma inválida, comprobante rechazado, pasarela caída)."
 

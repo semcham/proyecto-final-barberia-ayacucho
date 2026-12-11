@@ -77,7 +77,9 @@ conserva como evidencia:
 - **Limitaciones de la medición:**
   - son 2 mediciones;
   - no se observó en la EC2 una corrida roja ni una de otra rama (lo cubren las pruebas del actualizador);
-  - el extracto del registro no se versiona, y los datos son del responsable.
+  - el extracto del registro está en
+    [`evidencia/despliegue/2026-12-11-cd/`](../../../tecnologia/plataforma-barberias/evidencia/despliegue/2026-12-11-cd/resumen.md),
+    con los enlaces a las corridas de la CI.
 
 **Sin medir o sin confirmar**
 
@@ -95,8 +97,10 @@ conserva como evidencia:
 
 - HTTPS con Let's Encrypt en `https://ayacuchobarber.shop`.
 - `version.json` con ese SHA.
-- La IP real de cada visitante en Nginx (ya no `172.28.0.1`).
-- `PUBLICO_LIMITE_POR_MINUTO=120` activo en los dos backends.
+- La IP real de cada visitante en Nginx (ya no `172.28.0.1`): comprobación manual del 2026-12-11, sin archivo de
+  evidencia.
+- `PUBLICO_LIMITE_POR_MINUTO=120` activo en los dos backends: comprobación manual del 2026-12-11, sin archivo de
+  evidencia.
 - 9 de 10 comprobaciones de la
   [evidencia](../../../tecnologia/plataforma-barberias/evidencia/despliegue/2026-12-11-1200-ec2/resumen.md) cumplen;
   la que no cumple es la CDN.

@@ -1,5 +1,12 @@
 # Data Model: Evidencia de calidad y despliegue (009)
 
+> **Diseño previo a ADR-037 (nota del 2026-12-11).** Lo que este documento describe de la publicación (túnel,
+> `cloudflared`, `publicacion/`, `docker-compose.publicacion.yml`, `publicacion.conf.template`) no se construyó. La
+> demo real corre en una EC2 con Caddy y CD por extracción; sus archivos están en
+> `tecnologia/plataforma-barberias/despliegue-aws/`
+> ([despliegue §2.3](../../docs/02-arquitectura-software/despliegue-y-escalabilidad.md#23-publicación-de-demostración-en-una-ec2-funcionalidad-009-fase-7-adr-037)).
+> El resto del documento sigue vigente.
+
 009 **no agrega tablas, columnas, migraciones, roles ni políticas** a la base de datos. Las "entidades" de la spec
 son archivos versionados (evidencia y configuración) y datos que se crean **por la API pública**, como haría un
 usuario.

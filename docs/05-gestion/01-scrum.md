@@ -8,7 +8,7 @@
 |---|---|---|
 | Product Owner | Prioriza el backlog y define el valor; representa al negocio y valida con los interesados | *Por asignar (integrante del equipo)* |
 | Scrum Master | Facilita el proceso, quita impedimentos, cuida el Definition of Done | *Por asignar* |
-| Developers | Analizan, diseñan, documentan, implementan y prueban | *Resto del equipo; nombres por completar* |
+| Developers | Analizan, diseñan, documentan, implementan y prueban | Equipo: pendiente de confirmar por el responsable |
 | Interesado principal | Evaluadores del curso; propietarios de barberías entrevistados | — |
 
 No se inventan integrantes: la tabla se completa cuando el equipo esté definido (ver preguntas pendientes en el README).

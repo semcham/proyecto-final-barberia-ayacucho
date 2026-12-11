@@ -757,19 +757,23 @@ Una prueba pasa a "ejecutada" cuando existe evidencia archivada (informe o regis
 
 _Título original: "5.1 Despliegue en producción (AWS)"._
 
-- **Servidor:** una EC2 `m7i-flex.large` con Ubuntu 24.04 en `us-east-2`, con IP elástica. Docker Compose con Caddy
-  (HTTPS automático, `reverse_proxy` a Nginx en el 8080), Nginx, 2 réplicas del backend, PostgreSQL 16 con RLS
+- **Servidor:** una EC2 `m7i-flex.large` con Ubuntu 24.04 en `us-east-2`, con IP elástica. Caddy instalado en la
+  EC2, fuera de Compose (HTTPS automático, `reverse_proxy` al Nginx del 8080). Docker Compose con Nginx, 2 réplicas del backend, PostgreSQL 16 con RLS
   forzado y Redis 7.4; además Mailpit, la pasarela de pago simulada y el WhatsApp simulado. Archivos en
   [`despliegue-aws/`](../../tecnologia/plataforma-barberias/despliegue-aws/) (`Caddyfile`, `docker-compose.aws.yml` y
   `desplegar.sh`).
 - **Dominio:** `ayacuchobarber.shop`, registrado en Namecheap, con el DNS en Cloudflare: registros A para la raíz y
   `www`, y `www` redirige a la raíz. Sin CDN (solo DNS).
 - **Grupo de seguridad:** 80 y 443 abiertos; SSH solo desde la IP del desarrollador.
-- **Verificado:** HTTPS responde y `/api/v1/salud/listo` devuelve 200; 38 migraciones aplicadas (hasta
-  `0038_qr_adelanto_5mb`); administrador de plataforma creado con segundo factor TOTP y acceso comprobado.
-- **Limitaciones:** servidor único, sin balanceador externo ni respaldos de la base de datos; el despliegue continuo
-  sigue siendo manual (el flujo `.github/workflows/despliegue-aws.yml` está escrito para un runner self-hosted
-  `barberias-aws`, que aún no está instalado); pagos y WhatsApp simulados.
+- **Verificado** (comprobación manual del responsable el 2026-12-08, sin archivo de evidencia): HTTPS responde y
+  `/api/v1/salud/listo` devuelve 200; 38 migraciones aplicadas (hasta `0038_qr_adelanto_5mb`); administrador de
+  plataforma creado con segundo factor TOTP y acceso comprobado.
+- **Limitaciones:** servidor único, sin balanceador externo ni respaldos de la base de datos; pagos y WhatsApp
+  simulados.
+- **Despliegue continuo (actualizado el 2026-12-11):** el 2026-12-08 todavía era manual. Desde la fase 7 de 009 es
+  por extracción: el actualizador de la EC2 (temporizador de systemd) publica cada corrida verde de `main`
+  ([§5.7](#57-despliegue-automático-en-la-ec2-y-sc-010-2026-12-11)). El flujo `.github/workflows/despliegue-aws.yml`
+  con runner self-hosted se descartó (ADR-037) y no está en el repositorio.
 
 ### 5.2 Pruebas k6 contra la demo publicada (solo lectura del catálogo público)
 
@@ -779,10 +783,14 @@ Solo `GET /publico/{slug}`: no crean datos. **No se ejecutaron `reserva.js` ni `
 Origen de la carga: una sola IP, un PC con Docker en Windows, por internet. Para poder medir se subió temporalmente
 `PUBLICO_LIMITE_POR_MINUTO` (valor por defecto del repo: 120).
 
-- **Scripts:** `carga/produccion/escalado-lectura.js` (tasa fija, `constant-arrival-rate`, 90 s por defecto) está en
-  el repo. `carga/produccion/lectura-publica.js` (verificación básica): **pendiente** de agregar al repo.
-- **Resultados detallados** (`RESULTADOS-PRODUCCION.md`): **pendiente** de agregar al repo. Las cifras de abajo son
-  las que registró el responsable.
+- **Scripts:**
+  [`carga/produccion/escalado-lectura.js`](../../tecnologia/plataforma-barberias/carga/produccion/escalado-lectura.js)
+  (tasa fija, `constant-arrival-rate`, 90 s por defecto) y
+  [`carga/produccion/lectura-publica.js`](../../tecnologia/plataforma-barberias/carga/produccion/lectura-publica.js)
+  (verificación básica).
+- **Resultados detallados:**
+  [`carga/RESULTADOS-PRODUCCION.md`](../../tecnologia/plataforma-barberias/carga/RESULTADOS-PRODUCCION.md). Las
+  cifras de abajo coinciden con ese archivo.
 
 **Verificación básica (2 corridas):**
 
@@ -893,7 +901,8 @@ Pruebas **manuales**, hechas a mano en `https://ayacuchobarber.shop`; no son pru
     [acta](../../tecnologia/plataforma-barberias/evidencia/despliegue/2026-12-11-0949-verificacion-local-caddy/verificacion-ip-real.md).
     Al verificar apareció otro defecto, ya corregido: el archivo montado dentro de la carpeta de plantillas de solo
     lectura impedía arrancar Nginx.
-  - **Desplegado en la EC2 el 2026-12-11** (commit `fa14d88`, comprobado por el responsable): el registro de Nginx
+  - **Desplegado en la EC2 el 2026-12-11** (commit `fa14d88`; comprobación manual del 2026-12-11, sin archivo de
+    evidencia): el registro de Nginx
     muestra la IP real de cada visitante, ya no `172.28.0.1` (las direcciones no se copian a la evidencia), y
     `PUBLICO_LIMITE_POR_MINUTO=120` está activo en los dos backends. Evidencia del dominio:
     [9 de 10 comprobaciones cumplen, la CDN no](../../tecnologia/plataforma-barberias/evidencia/despliegue/2026-12-11-1200-ec2/resumen.md).
@@ -902,8 +911,9 @@ Pruebas **manuales**, hechas a mano en `https://ayacuchobarber.shop`; no son pru
 
 - **Qué se mide (SC-010 de 009):** el tiempo desde que termina la corrida verde de la CI hasta que el `version.json`
   servido muestra el nuevo SHA. **Umbral: menos de 15 minutos (900 s).** La duración de la propia CI no cuenta.
-- **Fuente:** el registro `~/barberias-actualizador/publicaciones.jsonl` de la EC2. El responsable dio los datos el
-  2026-12-11 y el registro no se versiona.
+- **Fuente:** el registro `publicaciones.jsonl` del actualizador en la EC2. Las tres líneas están versionadas en
+  [`evidencia/despliegue/2026-12-11-cd/`](../../tecnologia/plataforma-barberias/evidencia/despliegue/2026-12-11-cd/resumen.md),
+  junto con los enlaces a las corridas de la CI.
 
 | Corrida | Commit | Resultado | Desde el fin de la CI | Intervención manual |
 | ------- | ------ | --------- | --------------------- | ------------------- |

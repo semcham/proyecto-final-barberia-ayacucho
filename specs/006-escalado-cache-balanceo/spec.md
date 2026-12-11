@@ -4,7 +4,7 @@
 
 **Created**: 2026-10-18
 
-**Status**: Draft
+**Status**: Implementada (2026-10-19 a 2026-10-24). Estado revisado el 2026-12-11 (antes decía Draft).
 
 **Input**: User description: "Funcionalidad 006: escalabilidad y rendimiento de la plataforma. Un balanceador de carga delante de 2 réplicas del backend, y una caché compartida para el catálogo y los límites de uso. Alcance: (1) el balanceador reparte el tráfico entre 2 réplicas y las pruebas demuestran que si una réplica cae, el servicio sigue; (2) la caché guarda el catálogo público de cada barbería con claves que incluyen el identificador de la barbería, y se invalida cuando el propietario cambia servicios, barberos, horarios o el enlace; (3) la caché lleva los contadores de límite de solicitudes por IP, compartidos entre réplicas; los contadores de seguridad y costo siguen en la base de datos (constitución, principio VIII); (4) una prueba de carga con meta de p95 de 800 ms en horarios libres con 50 consultas simultáneas (hoy 935 a 1011 ms), medida con y sin caché, con dos réplicas; (5) verificar que ninguna barbería puede ver datos en caché de otra (PR09). Fuera de alcance: despliegue real en la nube (solo se documenta). Todo se levanta en el entorno local de contenedores. Responde al requisito del curso de balanceador de carga y caché."
 

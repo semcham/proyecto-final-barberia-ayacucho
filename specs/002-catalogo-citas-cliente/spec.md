@@ -4,7 +4,7 @@
 
 **Created**: 2026-10-16
 
-**Status**: Draft
+**Status**: Implementada (2026-10-17 a 2026-10-18). Quedan 2 tareas sin marcar en tasks.md (revisiones del responsable). Estado revisado el 2026-12-11 (antes decía Draft).
 
 **Input**: User description: "Funcionalidad 002: Catálogo, citas y cuenta de cliente (módulos M02 y M01). Alcance: RF03, RF05, RF07, RF08, RF09, RF10, RF11, RF12, RF14, RF15, RF16 y RF17. Que el propietario configure servicios, barberos y disponibilidad con bloqueos; que cualquier persona vea el catálogo y los horarios libres de una barbería por su enlace, sin iniciar sesión; que un cliente se registre con consentimiento, reserve, cancele y vea su historial; y que la barbería vea su agenda por barbero y por fecha, con transiciones de estado válidas. Decisiones ya tomadas: cuenta de cliente con una membresía CLIENTE por barbería y credencial por barbería; lecturas públicas por enlace solo de catálogo y horarios libres; nunca dos citas activas del mismo barbero en el mismo horario, con prueba de 200 solicitudes simultáneas; cancelación tardía y estados según RF14 y RF15."
 

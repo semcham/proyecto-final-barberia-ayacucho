@@ -229,7 +229,7 @@ Evidencia: `backend/src/modules/acceso-barberias/identidad/presentation/platafor
   puerta del puente (`despliegue-aws/nginx/web.ec2.conf.template`); lo que un visitante escriba en `X-Forwarded-For`
   se descarta. Lo comprueban `nginx-publicacion.spec.ts` y la verificación local con Caddy. **Desplegado el 2026-12-11** (commit
   `fa14d88`): Nginx registra la IP real de cada visitante, y `PUBLICO_LIMITE_POR_MINUTO=120` está activo en los dos
-  backends.
+  backends (comprobación manual del 2026-12-11, sin archivo de evidencia).
 - **Lo no expuesto:** solo Caddy (80 y 443) atiende fuera de la EC2. Nginx, Mailpit, la pasarela y el WhatsApp
   simulados y Vite escuchan solo en `127.0.0.1`; PostgreSQL y Redis no publican puertos. SSH solo desde la IP del
   responsable (grupo de seguridad).
@@ -251,6 +251,7 @@ Evidencia: `backend/src/modules/acceso-barberias/identidad/presentation/platafor
     falló, la etapa y el motivo. Los tokens y las rutas absolutas se filtran, y nunca va contenido del `.env`. Las
     pruebas lo comprueban con un fetch falso.
   - **Si el envío falla:** solo se anota `HTTP <código>` o el tipo de error, nunca la URL, porque lleva el token.
+  - Riesgo [R26](../05-gestion/05-riesgos.md).
 - **Datos fuera del país:** la EC2 está en una región de AWS fuera del Perú; la demo solo lleva datos inventados de la
   semilla, salvo lo que un visitante escriba al registrarse.
 - **Host reservados:** `www`, `api`, `app`, `admin`, `plataforma`, `panel`, `mail`, `correo`, `estado`, `cdn`,

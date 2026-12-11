@@ -218,7 +218,7 @@ un motivo para otra 5.x (por ejemplo, un aviso de seguridad), se usa la más rec
 
 - **Tiempo límite** por operación: **100 ms** (`CACHE_TIMEOUT_MS`). En una red local de contenedores,
   una operación normal tarda menos de 2 ms.
-- **Interruptor** propio en M06 (`shared/cache/interruptor.ts`), sin dependencias y con reloj
+- **Interruptor** propio en M06 (`shared/cache/interruptor.ts`; hoy en `shared/resiliencia/interruptor.ts`, movido por T022 de 003), sin dependencias y con reloj
   inyectable para probarlo sin infraestructura:
   - **Cerrado:** cuenta fallos consecutivos. Con **5** (`CACHE_FALLOS_PARA_ABRIR`), se abre.
   - **Abierto:** durante **10 s** (`CACHE_PAUSA_MS`) ninguna operación llega a Redis. La lectura va

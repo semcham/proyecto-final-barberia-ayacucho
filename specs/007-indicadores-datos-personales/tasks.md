@@ -217,7 +217,8 @@ description: "Tareas de la funcionalidad 007: indicadores y datos personales"
 
 - [X] T032 [US2] Crear la migración `backend/migrations/NNNN_auditoria_indicadores.ts`, con el número siguiente libre, que amplía el `CHECK` de `platform_audit_log.action` con `ADMIN_INDICADORES_CONSULTADOS` (y la deja como estaba en `down`). Sumar la acción a `ACCIONES_ACCESO_ADMIN` y a `AccionAccesoAdmin` en `m01/identidad/application/ports/plataforma.ts`.
 - [X] T033 [US2] Crear `backend/src/shared/indicadores/` (M06, sin reglas de negocio):
-  - `fuente-de-indicador.ts` (interfaz con su nombre y `calcular()`);
+  - la interfaz `FuenteDeIndicador` (su nombre y `calcular()`); se construyó dentro de `registro-de-indicadores.ts`, no
+    en un `fuente-de-indicador.ts` aparte (ruta corregida el 2026-12-11);
   - `registro-de-indicadores.ts` (registra, rechaza repetidas y junta);
   - exportarlo en `backend/src/shared/index.ts`.
 - [X] T034 [US2] Crear la fuente de M03 `backend/src/modules/suscripciones-pagos/suscripciones/infrastructure/plataforma/barberias-por-estado-indicador.ts`:

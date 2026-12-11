@@ -4,7 +4,7 @@ Decisión: [ADR-006](../01-analisis-de-sistema/07-decisiones-arquitectonicas.md#
 
 ## 1. Diagrama de despliegue (arquitectura objetivo, planificada)
 
-Este diagrama sigue **planificado** (ALB, réplicas en servidores separados, CDN, respaldos y despliegue continuo). Lo desplegado hoy en AWS es más simple: una sola EC2 con Docker Compose, Caddy con HTTPS y el dominio `ayacuchobarber.shop` con DNS en Cloudflare, sin CDN, sin balanceador externo y sin respaldos ([pruebas §5](../05-gestion/04-pruebas.md#5-despliegue-de-demostración-en-aws-ec2-única-y-pruebas-contra-la-demo-publicada-2026-12-08)); su diseño, con la IP real y el CD por extracción de la fase 7 de 009, está en la sección 2.3. El entorno local está en la sección 2.1.
+Este diagrama sigue **planificado** (ALB, réplicas en servidores separados, CDN y respaldos). El despliegue continuo sí existe, por extracción en la EC2 (sección 2.3). Lo desplegado hoy en AWS es más simple: una sola EC2 con Docker Compose, Caddy con HTTPS y el dominio `ayacuchobarber.shop` con DNS en Cloudflare, sin CDN, sin balanceador externo y sin respaldos ([pruebas §5](../05-gestion/04-pruebas.md#5-despliegue-de-demostración-en-aws-ec2-única-y-pruebas-contra-la-demo-publicada-2026-12-08)); su diseño, con la IP real y el CD por extracción de la fase 7 de 009, está en la sección 2.3. El entorno local está en la sección 2.1.
 
 ![Despliegue objetivo en AWS (planificado)](../../img/despliegue-escalabilidad.png)
 
@@ -66,13 +66,16 @@ Se empieza con una instancia y se evoluciona cuando una **necesidad justificada*
 
 ### 2.1 Entorno escalado local (funcionalidad 006)
 
-La arquitectura objetivo se **representa localmente** con Docker Compose ([ADR-030](../01-analisis-de-sistema/07-decisiones-arquitectonicas.md); contrato en [entorno-compose.md](../../specs/006-escalado-cache-balanceo/contracts/entorno-compose.md)). No se despliega nada en la nube.
+La arquitectura objetivo se **representa localmente** con Docker Compose ([ADR-030](../01-analisis-de-sistema/07-decisiones-arquitectonicas.md); contrato en [entorno-compose.md](../../specs/006-escalado-cache-balanceo/contracts/entorno-compose.md)). Este entorno no despliega nada en la nube; la demo publicada en la EC2 está en la sección 2.3.
 
 La figura 2 muestra cómo se comunican las piezas que **funcionan hoy** en el equipo local. Los números siguen el orden de una reserva y de un pago.
 
 ![Comunicación en el entorno local](../../img/comunicacion-entorno-local.png)
 
 _Figura 2. Comunicación en el entorno local (Docker Compose)._
+
+> **Imagen anterior a la fase 4 de 009 (2026-10-30):** no muestra que el mismo Nginx sirve la interfaz compilada en
+> el 8080. Queda pendiente regenerarla.
 
 <details>
 <summary>Código fuente del diagrama (Mermaid)</summary>
@@ -163,6 +166,51 @@ El intervalo es `TAREAS_INTERVALO_MS` (5 minutos por defecto).
 **Es una demo, no el despliegue objetivo de la sección 1 ni producción.** Corre en **una sola EC2** siempre encendida,
 sin balanceador externo, sin respaldos de la base de datos y sin alta disponibilidad (FR-039, reescrito el 2026-12-10).
 
+**Diagrama de despliegue de la demo publicada (estado real al 2026-12-11).** Es un diagrama de despliegue, no un
+contenedor más del C4: el [nivel 2](../04-modelo-c4/Nivel2-DiagramadeContenedores.md) sigue mostrando solo la
+arquitectura lógica.
+
+```mermaid
+flowchart TB
+    VIS["Visitante<br/>(navegador)"]
+    CF["Cloudflare<br/>SOLO DNS: registros A de la raíz y www<br/>sin proxy ni CDN (FR-041: CDN no cumplida)"]
+    GH["GitHub Actions<br/>CI: prueba y construye el artefacto frontend-dist<br/>NO despliega ni guarda credenciales"]
+    TG["Telegram<br/>(aviso opcional del CD, T145d)"]
+
+    subgraph EC2["AWS · una sola EC2 (us-east-2), siempre encendida, sin respaldos ni alta disponibilidad"]
+        CADDY["Caddy (instalado en la EC2)<br/>HTTPS de Let's Encrypt, www → raíz<br/>:80 y :443"]
+        ACT["Actualizador (systemd, cada 5 min)<br/>actualizar.mjs → desplegar.sh<br/>publicaciones.jsonl"]
+        subgraph DC["Docker Compose (proyecto plataforma-barberias)"]
+            NGX["Nginx · 127.0.0.1:8080<br/>interfaz compilada, IP real (set_real_ip_from)<br/>balanceo entre réplicas"]
+            B1["backend-1"]
+            B2["backend-2"]
+            PG[("PostgreSQL 16<br/>RLS forzado")]
+            RD[("Redis 7.4<br/>caché, sin persistencia")]
+            SIM["Mailpit, pasarela y WhatsApp simulados<br/>(solo 127.0.0.1)"]
+        end
+    end
+
+    VIS -- "resuelve el nombre" --> CF
+    VIS -- "HTTPS" --> CADDY
+    CADDY -- "HTTP a 127.0.0.1:8080" --> NGX
+    NGX --> B1
+    NGX --> B2
+    B1 --> PG
+    B2 --> PG
+    B1 -.-> RD
+    B2 -.-> RD
+    B1 --> SIM
+    B2 --> SIM
+    ACT -- "consulta la última corrida verde<br/>(token de solo lectura)" --> GH
+    ACT -- "docker compose up -d<br/>y comprueba version.json" --> DC
+    ACT -. "aviso del resultado" .-> TG
+```
+
+_Figura 3. Despliegue real de la demo en la EC2. La línea discontinua hacia Redis indica que el backend funciona sin
+él. El correo real sale por SMTP (Gmail), con la entrega **sin validar**._
+
+Esquema en texto equivalente:
+
 ```text
 Visitante ──HTTPS──▶ Caddy (EC2, Let's Encrypt; www → raíz) ──▶ 127.0.0.1:8080 ──▶ Nginx (Docker)
    ▲                                                                            ├─▶ backend-1 ┐
@@ -213,10 +261,12 @@ GitHub Actions (CI: prueba y construye; NO despliega) ◀──consulta (token d
   emisión de Let's Encrypt; memoria de la EC2 al compilar la interfaz; costo mensual; datos fuera del país.
 - **Verificado en local (T148, 2026-12-11):** proyecto aislado con el override de la EC2 y un Caddy con
   `tls internal` ([evidencia](../../tecnologia/plataforma-barberias/evidencia/despliegue/2026-12-11-0949-verificacion-local-caddy/verificacion-ip-real.md)).
-  **En la EC2 (2026-12-11, commit `fa14d88`):** HTTPS de Let's Encrypt, `version.json` con el SHA, IP real de cada
-  visitante en Nginx y `PUBLICO_LIMITE_POR_MINUTO=120` en los dos backends; 9 de 10 comprobaciones cumplen, la CDN
-  no ([evidencia](../../tecnologia/plataforma-barberias/evidencia/despliegue/2026-12-11-1200-ec2/resumen.md)). El
-  actualizador funciona:
+  **En la EC2 (2026-12-11, commit `fa14d88`):** HTTPS de Let's Encrypt y `version.json` con el SHA; 9 de 10
+  comprobaciones cumplen, la CDN no
+  ([evidencia](../../tecnologia/plataforma-barberias/evidencia/despliegue/2026-12-11-1200-ec2/resumen.md)). La IP real
+  de cada visitante en Nginx y `PUBLICO_LIMITE_POR_MINUTO=120` en los dos backends: comprobación manual del
+  2026-12-11, sin archivo de evidencia. El actualizador funciona
+  ([corridas 133 a 135](../../tecnologia/plataforma-barberias/evidencia/despliegue/2026-12-11-cd/resumen.md)):
   - su primer despliegue automático (corrida 133) falló con `rsync` código 23 (ver el hallazgo siguiente);
   - con la corrección, la corrida 135 (`ea7d7b0`) se publicó sola en 291 s;
   - **SC-010: el tiempo cumple** (267 s y 291 s, por debajo de 15 min).

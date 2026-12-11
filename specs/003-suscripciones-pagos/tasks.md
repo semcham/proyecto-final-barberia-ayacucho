@@ -304,7 +304,7 @@ con un solo período.
 - [x] T043 [US1] Backend: repositorios de pagos en `backend/src/modules/suscripciones-pagos/pagos/infrastructure/`:
   - el pago, que traduce el índice de pago abierto a "ya existe" y devuelve la fila existente;
   - `provider_event`, solo `INSERT … ON CONFLICT DO NOTHING` con el `effect` ya calculado (el rol de la aplicación no lee ni actualiza la tabla); devuelve si se insertó;
-  - `plataforma/pago-por-referencia.ts`, con la búsqueda exacta por `provider_reference` mediante `LecturaPlataforma` (ADR-031).
+  - `plataforma/ubicacion-de-pagos.ts` (ruta corregida el 2026-12-11; antes decía `pago-por-referencia.ts`), con la búsqueda exacta por `provider_reference` mediante `LecturaPlataforma` (ADR-031).
 - [x] T044 [US1] Backend: casos de uso en `backend/src/modules/suscripciones-pagos/suscripciones/application/`: `ListarPlanes` (públicos y activos, con los medios disponibles según `limitesYape`), `ConsultarSuscripcion` (FR-001: estado, fechas, días, próximo período, pago abierto y avisos) y `ConsultarEstadoOperativo` (al propietario, el estado y el motivo; al barbero y al cliente, solo `aceptaReservas` y el mensaje: FR-039, M8).
 - [x] T045 [US1] Backend: casos de uso en `backend/src/modules/suscripciones-pagos/pagos/application/`:
   - `IniciarPago`: Yape, con un solo pago abierto, `covers_after` fijado al insertar, reutilización solo si la sesión de pago sigue vigente (si venció, se anula, se intenta cancelar y se crea otra), anulación al cambiar de plan o de medio salvo con un comprobante `EN_REVISION` (409 `COMPROBANTE_YA_EN_REVISION`), el rechazo del pago adelantado, `crearSesionDePago` tras insertar y `ANULADO` si el proveedor falla;

@@ -1305,7 +1305,8 @@ publicacion/secretos/cuentas-publicadas.json`.
   >
   > **Hecho (2026-12-11):** el actualizador ejecutó `desplegar.sh` en la corrida 135 (`ea7d7b0`) y lo publicó sin
   > intervención; `version.json` sirve `ea7d7b0`, así que la comprobación del SHA servido pasó. Los datos vienen del
-  > registro `publicaciones.jsonl` de la EC2 y los dio el responsable. `bash -n` y `shellcheck` corren en la CI, que
+  > registro `publicaciones.jsonl` de la EC2
+  > ([extracto](../../tecnologia/plataforma-barberias/evidencia/despliegue/2026-12-11-cd/resumen.md)). `bash -n` y `shellcheck` corren en la CI, que
   > estuvo en verde en `ea7d7b0` (ver T168).
 
 - [x] T145c [US7] **Corrección (hallazgo del primer despliegue real, 2026-12-11):**
@@ -1339,8 +1340,9 @@ publicacion/secretos/cuentas-publicadas.json`.
   >   - el despliegue en la EC2 con resultado `desplegado` (responsable);
   >   - SC-010, que sigue sin medir.
   >
-  > **Verificado en la EC2 (2026-12-11).** Datos del registro `publicaciones.jsonl` de la EC2, dados por el
-  > responsable (el registro no se versiona):
+  > **Verificado en la EC2 (2026-12-11).** Datos del registro `publicaciones.jsonl` de la EC2; extracto y enlaces a
+  > las corridas en
+  > [`evidencia/despliegue/2026-12-11-cd/`](../../tecnologia/plataforma-barberias/evidencia/despliegue/2026-12-11-cd/resumen.md):
   >
   > | Corrida | Commit | Resultado | Desde el fin de la CI | Intervención manual |
   > | ------- | ------ | --------- | --------------------- | ------------------- |
@@ -1454,8 +1456,10 @@ publicacion/secretos/cuentas-publicadas.json`.
   >     intervención manual), ambos por debajo de 15 min (900 s). Detalle en T145c.
   > - **Falta:**
   >   - comprobar en la EC2 que una corrida roja no publicó nada. Las pruebas del actualizador cubren una corrida
-  >     fallida y una de otra rama, pero no hay un caso observado en producción;
-  >   - versionar la evidencia, que sigue sin seguimiento.
+  >     fallida y una de otra rama, pero no hay un caso observado en producción.
+  >
+  > Las evidencias ya están versionadas: `2026-12-11-1200-ec2/` y, para SC-010, el extracto de `publicaciones.jsonl`
+  > en [`2026-12-11-cd/`](../../tecnologia/plataforma-barberias/evidencia/despliegue/2026-12-11-cd/resumen.md).
 - [x] T151 [US7] Actualizar **en este commit**:
   - `docs/02-arquitectura-software/despliegue-y-escalabilidad.md`: nueva §2.3, "Publicación de demostración":
     - el diagrama;

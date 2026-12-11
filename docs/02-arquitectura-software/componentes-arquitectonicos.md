@@ -62,7 +62,9 @@ Evidencia: `backend/src/modules/*/index.ts`, `modules/acceso-barberias/api-publi
 ## 4. Etiquetas de estado
 
 "Implementado" significa con código y pruebas en verde en el entorno local (PostgreSQL real con RLS,
-Testcontainers y Docker Compose); **nada está desplegado** todavía. Detalle y evidencia en la
+Testcontainers y Docker Compose). Lo único desplegado es la **demo en una sola EC2** de AWS (009, fase 7; ADR-037),
+que no es el despliegue objetivo ([despliegue §2.3](despliegue-y-escalabilidad.md#23-publicación-de-demostración-en-una-ec2-funcionalidad-009-fase-7-adr-037)).
+Detalle y evidencia en la
 [matriz de trazabilidad](../trazabilidad.md#4-funcionalidades-en-implementación-sdd-con-spec-kit).
 
 | Elemento                                         | Estado                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
