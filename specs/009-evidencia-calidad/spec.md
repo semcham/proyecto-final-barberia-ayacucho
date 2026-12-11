@@ -563,6 +563,21 @@ desde el subdominio de otra no ve datos de esta última.
 Aquí se registra cada recorte aplicado, con la fecha y el motivo. Cada desviación también va en la fila de 009 de
 `docs/trazabilidad.md`.
 
+### 2026-12-10: publicación en una EC2 con Caddy en lugar del túnel con CDN
+
+**Desviación registrada; el texto original de FR-041, US7, US8 y las fases 7 y 8 no se borra.** La demo se publicó en
+`ayacuchobarber.shop` con otra infraestructura que la especificada:
+
+- **Especificado (FR-041, fases 7 y 8):** túnel de Cloudflare con DNS, CDN y HTTPS en Cloudflare, y despliegue
+  continuo por extracción.
+- **Real:** una EC2 de AWS con Docker Compose y Caddy (HTTPS automático, `reverse_proxy` a Nginx en el 8080); el DNS
+  sigue en Cloudflare (registros A para la raíz y `www`, solo DNS), **sin CDN**, sin balanceador externo y sin
+  respaldos. El flujo de despliegue continuo con un runner self-hosted está escrito, pero el runner no está instalado.
+- **Efecto:** las tareas de las fases 7 y 8 que suponen el túnel (T127 a T130, T138, T140, T145, T149, T154 y T159)
+  no aplican tal como están y deben replantearse antes de ejecutarse; FR-041 se cumple en el dominio y el HTTPS, no en
+  la CDN. El subdominio por barbería (fase 8) sigue sin construir.
+- Evidencia y limitaciones: [`docs/05-gestion/04-pruebas.md` §5](../../docs/05-gestion/04-pruebas.md#5-despliegue-y-pruebas-en-producción-2026-12-08).
+
 ### 2026-12-08 (después del cierre reducido): la fase 5 deja de estar aplazada
 
 **Decisión del responsable.** La fase 5 (US6: cobertura, insignia de la CI y pruebas frágiles) se construye y se
