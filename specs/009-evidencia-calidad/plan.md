@@ -22,6 +22,10 @@
 - **US6:** cobertura, insignia y metas medidas como mediana.
 - **US7:** la interfaz y la API **en el mismo origen por un túnel con nombre desde Nginx**, con el proxy y la CDN de
   Cloudflare delante y CD por extracción (pull-based) del artefacto de la CI.
+  > **Desviación 2026-12-10 (spec, Desviaciones; ADR-037):** el túnel se sustituye por **una EC2 única con Docker
+  > Compose y Caddy** (HTTPS automático, `reverse_proxy` al Nginx del 8080). Cloudflare queda **solo como DNS**, sin
+  > proxy ni CDN. El CD sigue siendo por extracción, pero el actualizador corre **en la EC2** (temporizador de systemd
+  > o cron) con un token de GitHub de solo lectura y ejecuta `despliegue-aws/desplegar.sh`. La CI no despliega.
 - **US8:** el subdominio por barbería resuelto **solo en Nginx**, con una redirección a `/b/slug`.
 
 Todo lo medido queda en `tecnologia/plataforma-barberias/evidencia/`. Las decisiones están en
@@ -36,6 +40,9 @@ k6 en JavaScript. Plantillas de Nginx 1.27.
 **Primary Dependencies**: las de siempre, sin cambios en las de producción. Nuevas:
 - imágenes `grafana/k6`, `mcr.microsoft.com/playwright` y `cloudflare/cloudflared`, con etiquetas exactas que se
   fijan en cada fase;
+  > **Desviación 2026-12-10:** `cloudflare/cloudflared` ya no se usa. En su lugar, la imagen oficial `caddy` (con
+  > etiqueta exacta) solo para `caddy validate` en la CI y para la copia de verificación con `tls internal`; en la
+  > EC2, Caddy ya está instalado (archivo `despliegue-aws/Caddyfile`).
 - en el paquete `e2e/` (de desarrollo): `@playwright/test`, `@axe-core/playwright` y `lighthouse`;
 - en el frontend (de desarrollo): `@vitest/coverage-v8`, en la versión que acompaña a `vitest@3.2.7`.
 
@@ -47,6 +54,8 @@ de evidencia en el repositorio.
 
 **Target Platform**: Docker Compose en el equipo del responsable (Windows, 8 GB) y GitHub Actions (`ubuntu-latest`).
 Publicación de demostración por Cloudflare (plan gratuito) con un túnel.
+**Desviación 2026-12-10:** publicación de demostración en una EC2 única de AWS (Ubuntu 24.04, Docker Compose y Caddy),
+con el DNS en Cloudflare sin proxy. No es el despliegue objetivo (ALB con varias instancias) ni producción.
 
 **Project Type**: aplicación web (monolito modular más una SPA). 009 agrega herramientas, configuración y evidencia.
 
@@ -85,15 +94,15 @@ ADR-034 y ADR-035 están aprobados y se aplican en `07-decisiones` en las fases 
 | II. Cuatro capas | ✅ | ✅ | No se toca `backend/src`. Las pruebas frágiles cambian solo esperas y la forma de medir las metas |
 | III. Aislamiento | ✅ | ✅ | La semilla y los datos de carga pasan por la API (RLS y token), sin `BYPASSRLS`. En US8 el host solo produce una redirección a una ruta pública (excepción 1, ADR-021). El backend no lee el host de la solicitud y una prueba de arquitectura lo vigila. Hay prueba de sesión cruzada. El volumen de US5 inserta citas como `barberias_app` con el tenant fijado por `set_config` (RLS con `WITH CHECK`). El simulacro verifica que RLS sigue activa tras restaurar. **Excepción acotada aprobada por el responsable:** el superusuario `postgres` solo dentro del contenedor `db` y solo para el simulacro (ver abajo) |
 | IV. Citas sin duplicados | ✅ | ✅ | Sin cambios. La carga de reservas cuenta los 409 aparte |
-| V. Pagos | ✅ | ✅ | Solo la pasarela simulada; no se expone por el túnel |
+| V. Pagos | ✅ | ✅ | Solo la pasarela simulada; no se expone por el túnel. **2026-12-10:** tampoco por Caddy en la EC2 (puerto 3100 sin publicar) |
 | VI. IA | ✅ | ✅ | `IA_PROVEEDOR=falso` en Compose, el CI y los recorridos |
 | VII. Notificaciones | ✅ | ✅ | Sin cambios. Mailpit y WhatsApp simulado no se exponen |
-| VIII. Redis | ✅ | ✅ | Sin cambios. La caché de la CDN es solo de estáticos públicos |
+| VIII. Redis | ✅ | ✅ | Sin cambios. La caché de la CDN es solo de estáticos públicos. **2026-12-10:** no hay CDN (Cloudflare solo DNS) |
 | IX. Solo web | ✅ | ✅ | Se mide a 360 px y en escritorio |
 | X. Pruebas | ✅ | ✅ | Hay pruebas por historia: el generador de `.env`, la prueba de idempotencia de la semilla, los recorridos, la carga con umbrales, la prueba `nginx-publicacion` (sesión cruzada y reservados), la prueba de arquitectura del host y las 11 pruebas frágiles con sus aserciones intactas |
 | XI. ADR | ⚠️ | ✅ (pendiente de aprobación) | ADR-034 (k6, cambia R13 de 006) y ADR-035 (publicación, aclara ADR-006) están en **borrador** ([borradores/](borradores/)). Se aprueban en la fase 0 y se aplican en `07-decisiones` en su fase: ADR-034 en la fase 2 y ADR-035 en la fase 7 |
-| XII. Ubicación | ⚠️ | ✅ (pendiente de aprobación) | Todo el código nuevo va en `tecnologia/plataforma-barberias/`. En `.github/workflows/`: la cobertura y el trabajo `herramientas` (pruebas de Node, Prettier, ESLint, auditoría y revisión de secretos) caben en "probar" y "verificar". El trabajo manual `e2e` y el `artefacto-frontend` necesitan la **aclaración PATCH 1.7.2** en borrador. No hay despliegue desde la CI. Si la aclaración no se aprueba, esos dos trabajos no se agregan (ver "Contradicciones") |
-| Restricciones · Despliegue objetivo AWS | ⚠️ | ✅ (pendiente de aprobación) | La publicación por el túnel no es el despliegue objetivo. La aclaración en borrador lo dice de forma explícita, y ADR-006 no cambia |
+| XII. Ubicación | ⚠️ | ✅ (pendiente de aprobación) | Todo el código nuevo va en `tecnologia/plataforma-barberias/`. En `.github/workflows/`: la cobertura y el trabajo `herramientas` (pruebas de Node, Prettier, ESLint, auditoría y revisión de secretos) caben en "probar" y "verificar". El trabajo manual `e2e` y el `artefacto-frontend` necesitan la **aclaración PATCH 1.7.2** en borrador. No hay despliegue desde la CI. Si la aclaración no se aprueba, esos dos trabajos no se agregan (ver "Contradicciones"). **Desviación 2026-12-10:** se mantiene ✅ con la vía a (ADR-037): el actualizador corre en la EC2 y consulta a GitHub con un token de solo lectura; ningún flujo de `.github/workflows/` despliega ni guarda credenciales. El flujo `despliegue-aws.yml` con runner self-hosted **violaría** XII (un flujo de `.github/workflows/` que despliega), por eso no se versiona |
+| Restricciones · Despliegue objetivo AWS | ⚠️ | ✅ (pendiente de aprobación) | La publicación por el túnel no es el despliegue objetivo. La aclaración en borrador lo dice de forma explícita, y ADR-006 no cambia. **Desviación 2026-12-10:** la demo está en AWS, pero en **una EC2 única** con Caddy, sin ALB, sin servidores separados y sin respaldos: sigue sin ser el despliegue objetivo y no se presenta como producción (FR-039 reescrito). ADR-006 no cambia |
 
 ### Contradicciones con la constitución (aviso antes de seguir)
 
@@ -129,6 +138,9 @@ ADR-034 y ADR-035 están aprobados y se aplican en `07-decisiones` en las fases 
   falta o vale `plataforma-barberias`. La copia se crea en una carpeta llamada `barberias-verificacion`.
 - **Subredes:** la copia usa `172.29.0.0/24` y la demo publicada `172.30.0.0/24`, con las variables `RED_SUBRED` e
   `IP_*` que ya existen.
+  > **Desviación 2026-12-10:** la subred `172.30.0.0/24` de la demo publicada **ya no aplica**: no hay proyecto
+  > `barberias-publicacion` en el equipo del responsable. La demo publicada corre en la EC2 con la red de su propio
+  > Compose (puerta del puente `172.28.0.1`, ver `04-pruebas.md` §5). La copia de verificación sigue en `172.29.0.0/24`.
 - **Antes de la primera medición:** una tarea comprueba que el volumen y la red del responsable no se tocan.
 
 No hay otras contradicciones. **No se cambió la constitución.** Los textos están en
@@ -215,6 +227,25 @@ tecnologia/plataforma-barberias/
 tecnologia/plataforma-barberias/.gitignore   # US2: evidencia/**/no-versionado/; US7: publicacion/publicacion.env, publicacion/secretos/ y **/cuentas-publicadas.json (comprobado en el CI con git check-ignore)
 ```
 
+> **Desviación 2026-12-10 (árbol de US7):** en lugar de `publicacion/` (con `cloudflared/config.yml`, `levantar`,
+> `red-publicacion.env` y `secretos/tunel.json`), `publicacion.conf.template` (8081) y `docker-compose.publicacion.yml`,
+> la US7 se apoya en la carpeta que ya existe:
+>
+> ```text
+> tecnologia/plataforma-barberias/despliegue-aws/
+> ├── Caddyfile                    # raíz → reverse_proxy 127.0.0.1:8080; www → 301 a la raíz (ya versionado)
+> ├── docker-compose.aws.yml       # override: nginx solo en 127.0.0.1:8080, db y redis sin puertos (ya versionado)
+> ├── desplegar.sh                 # rsync, config -q, preparar-frontend, up -d y salud (ya versionado; T145b lo endurece)
+> ├── nginx/web.conf.template      # override solo de la EC2 con set_real_ip_from (T137, adaptada)
+> ├── actualizador/                # CD por extracción en la EC2: script + unidad y temporizador de systemd (T135, T142)
+> ├── aws.env.example              # solo nombres (SMTP_AWS_*, token de GitHub), sin valores (T139)
+> ├── cuentas-publicadas.example.json
+> └── test/                        # pruebas de Node y de configuración (T136b)
+> ```
+>
+> No hay `tunel.json` ni credencial del túnel. Los secretos (token de GitHub, SMTP y cuentas publicadas) viven en la
+> EC2, fuera del repositorio. `.github/workflows/despliegue-aws.yml` no se versiona.
+
 **Structure Decision**: todo el código y la evidencia nuevos van en `tecnologia/plataforma-barberias/` (principio
 XII). `backend/src` y `frontend/src` **no cambian**: la única excepción posible son las correcciones de accesibilidad
 que exija axe en US2, y esas no pueden cambiar el comportamiento. No hacen falta reglas nuevas de
@@ -237,6 +268,7 @@ pasa además por una auditoría de dependencias.
 | 6 | US5 | `docker-compose.medicion.yml` (sin parámetros), planes, pool, volúmenes de 52 000, 130 000 y 260 000 citas (< 1 h, con la extrapolación) y simulacro PR22 (superusuario solo en `db`) | `multi-tenancy-y-datos` (pool, respaldo y lo no construido), `despliegue §6, §8`, `08-escenarios` (EQ-22), `04-pruebas` (PR22) y `trazabilidad` | Acta del simulacro y planes guardados |
 | 7 | US7 | `docker-compose.publicacion.yml`, `publicacion.conf.template`, `publicacion/` (con `levantar` y el ejemplo de las cuentas), el modo `--modo publicacion` de la semilla y `reiniciar-publicacion`, las reglas de `.gitignore` con su comprobación en el CI, el trabajo `artefacto-frontend` y la evidencia del despliegue | `despliegue` (nueva §2.3, publicación de demostración, y §5 HTTPS), `seguridad-y-privacidad` (túnel, IP real, lo no expuesto, datos fuera del país), C4 Niveles 1 y 2 (Cloudflare), ADR-035 aplicado, `05-riesgos`, `trazabilidad` y README (limitaciones) | Dominio con HTTPS, `cf-cache-status: HIT` y una publicación medida |
 | 8 | US8 | Subdominio en `publicacion.conf.template`, reglas `*` del túnel, `nginx-publicacion.spec.ts`, `sin-host.spec.ts` y un recorrido | `multi-tenancy-y-datos` (el host no es tenant), `seguridad-y-privacidad`, `despliegue`, `api-rest` (nota de los subdominios), `trazabilidad` y README | Pruebas de integración y de arquitectura en verde y subdominio publicado |
+| 7 y 8 · desviación 2026-12-10 | US7 y US8 | Fase 7: `despliegue-aws/` (Caddyfile validado, override de Nginx con IP real, `desplegar.sh` endurecido, actualizador con temporizador en la EC2) en lugar del túnel. Fase 8: el comodín exige reto DNS-01 en Caddy con el plugin de Cloudflare y un token de API | Los mismos documentos, con EC2, Caddy y Cloudflare solo DNS en lugar de túnel y CDN; ADR-035 revisado y ADR-037 | Fase 7: dominio con HTTPS, redirecciones, `version.json` y una publicación medida; **sin** `cf-cache-status` (CDN no cumplida) |
 | 9 | Cierre | Solo estados y totales | `trazabilidad`, `03-requisitos` (si aplica), `06-mvp`, `03-sdd-spec-kit`, `07-guion`, `02-backlog`, `spec.md` (estado y desviaciones) y `tasks.md` | Totales de la última corrida completa |
 
 **Orden de recorte** (spec): US8, luego US7, US5, US6 y US4. El orden de construcción es el inverso, así lo que se
@@ -288,6 +320,22 @@ pruebas frágiles, pasa sola en local y pasa al relanzar la corrida (R13, análi
   - El agente nunca ve, escribe ni pide esos valores, ni lee `cuentas-publicadas.json`.
 - **US8:** agregar en Cloudflare el registro comodín `*` y la regla del túnel.
 
+> **Desviación 2026-12-10: pasos manuales del responsable con la vía real** (sustituyen a los de US7 y US8 de arriba,
+> que se conservan como texto original):
+>
+> - **US7, en la EC2 y fuera del repositorio:**
+>   - crear el token de GitHub de grano fino, de solo lectura y limitado a este repositorio, y guardarlo en la EC2 en
+>     un archivo propio con permisos `600`, separado del `.env` de la aplicación;
+>   - instalar en la EC2 la unidad y el temporizador de systemd (o la entrada de cron) del actualizador;
+>   - mantener en Cloudflare los registros A de la raíz y `www` **solo DNS** (sin proxy) y revisar que Caddy renueve
+>     el certificado;
+>   - revisar el grupo de seguridad (80 y 443 abiertos; 22 solo desde su IP);
+>   - ejecutar la semilla en el modo publicación en la EC2 y compartir las cuentas por su cuenta;
+>   - ya no hace falta dejar su equipo encendido: la EC2 está siempre encendida (y cuesta mientras lo esté).
+>   - El agente nunca ve, escribe ni pide esos valores.
+> - **US8:** registro comodín `*` en Cloudflare (solo DNS), un token de API de Cloudflare limitado a editar la zona,
+>   guardado en la EC2, y Caddy compilado con el plugin de Cloudflare para el reto DNS-01.
+
 ## Documentos de `docs/` que se actualizan (a lo largo de las fases; la fase 9 solo cambia estados y totales)
 
 - `docs/trazabilidad.md`: la fila de 009, por fase.
@@ -300,10 +348,13 @@ pruebas frágiles, pasa sola en local y pasa al relanzar la corrida (R13, análi
 - `docs/02-arquitectura-software/multi-tenancy-y-datos.md`: pool, respaldo y restauración, lo no construido, y el host
   no es tenant.
 - `docs/02-arquitectura-software/seguridad-y-privacidad.md`: túnel, IP real, lo no expuesto y datos fuera del país.
-- `docs/02-arquitectura-software/tecnologias.md`: k6, Playwright, axe, Lighthouse y cloudflared.
+- `docs/02-arquitectura-software/tecnologias.md`: k6, Playwright, axe, Lighthouse y cloudflared. **Desviación
+  2026-12-10:** Caddy en lugar de cloudflared (HTTPS automático en la EC2) y Cloudflare solo como DNS.
 - `docs/02-arquitectura-software/api-rest.md`: nota de los subdominios de US8.
 - `docs/04-modelo-c4/Nivel1-DiagramadeContextodelSistema.md` y `Nivel2-DiagramadeContenedores.md`: Cloudflare (DNS,
-  CDN y túnel).
+  CDN y túnel). **Desviación 2026-12-10:** Cloudflare solo DNS, y la EC2 con Caddy delante del Nginx.
+- **Desviación 2026-12-10:** `07-decisiones-arquitectonicas.md` registra ADR-035 (aprobado, no aplicado tal cual) y
+  ADR-037 (EC2 con Caddy y CD por extracción en la EC2).
 - `docs/05-gestion/02-backlog-y-sprints.md`, `05-riesgos.md`, `06-mvp-y-evolucion.md`, `03-sdd-spec-kit.md` y
   `07-guion-exposicion-y-defensa.md`.
 - `README.md` raíz y `tecnologia/plataforma-barberias/README.md`.
@@ -318,7 +369,9 @@ Tabla completa en [contracts/evidencia.md](contracts/evidencia.md) §2. En resum
 | 8. Escalabilidad del frontend y backend | Caché inmutable en el 8080, PR03 (2 frente a 3 instancias), PR02 (citado de US1) y Lighthouse (con `vite preview` y contra el 8080) |
 | 9. Escalabilidad de base de datos | Planes con índices (sin parámetros), pool calculado, volúmenes de 52 000, 130 000 y 260 000 citas con la extrapolación marcada como estimación, y simulacro PR22 |
 | 10. Dominio, DNS y CDN | `config.yml` del túnel, plantilla 8081, DNS, certificado y `cf-cache-status`, y subdominios con US8 |
+| 10 · desviación 2026-12-10 | **Dominio, DNS y HTTPS, sin CDN:** `Caddyfile` validado, registros A (solo DNS), emisor del certificado, redirecciones HTTP → HTTPS y `www` → raíz, y `cache-control` inmutable servido por Caddy (T127b, T146). **CDN: no cumplida** (Cloudflare sin proxy, decisión del responsable). Subdominios con US8 solo si se resuelve el reto DNS-01 |
 | 12. CI/CD | Cobertura e insignia en el CI, `artefacto-frontend` y actualizador con `publicaciones.jsonl` |
+| 12 · desviación 2026-12-10 | Igual, con el actualizador en la EC2 (temporizador de systemd) que ejecuta `desplegar.sh`; la CI añade `caddy validate` y la revisión de `desplegar.sh` (`bash -n` o shellcheck), sin desplegar |
 | 13. k6 | 3 escenarios con umbrales y resultados medidos, y ADR-034 |
 | 14. GitHub (código y base) | Migraciones, semilla idempotente, `preparar-entorno` y el README probado en bash y PowerShell |
 

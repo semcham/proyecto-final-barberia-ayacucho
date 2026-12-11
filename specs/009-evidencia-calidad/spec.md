@@ -578,7 +578,38 @@ Aquí se registra cada recorte aplicado, con la fecha y el motivo. Cada desviaci
   la CDN. El subdominio por barbería (fase 8) sigue sin construir.
 - Evidencia y limitaciones: [`docs/05-gestion/04-pruebas.md` §5](../../docs/05-gestion/04-pruebas.md#5-despliegue-y-pruebas-en-producción-2026-12-08).
 
-### 2026-12-08 (después del cierre reducido): la fase 5 deja de estar aplazada
+**Ampliación (2026-12-10), tras el análisis de la fase 7. Decisiones del responsable:** (1) CD por extracción en la
+EC2 (vía a); (2) Cloudflare sigue solo como DNS, sin proxy ni CDN; (3) la infraestructura real es una EC2 única con
+Caddy, sin ALB, sin servidores separados y sin respaldos. Registrado en ADR-037, que revisa ADR-035
+([07-decisiones-arquitectonicas.md](../../docs/01-analisis-de-sistema/07-decisiones-arquitectonicas.md)). Cómo se
+leen desde ahora los requisitos de US7 (el texto original de arriba se conserva):
+
+- **FR-035:** el análisis de viabilidad se rehace para la vía real (EC2 con Caddy y Cloudflare solo DNS): costos de
+  la EC2, datos personales fuera del país (región de AWS), secretos en la EC2 y plazo. Las alternativas del análisis
+  original (túnel; Cloudflare Pages) quedan como alternativas descartadas. Lo cubre la tarea T127b.
+- **FR-036 (vía a):** la CI sigue sin desplegar. El actualizador corre **en la EC2** (temporizador de systemd o cron),
+  consulta a GitHub con un token de solo lectura, comprueba que la corrida de `main` esté en verde y ejecuta
+  `despliegue-aws/desplegar.sh`. Se respeta el principio XII: ningún flujo de `.github/workflows/` despliega ni guarda
+  credenciales. El flujo sin versionar `.github/workflows/despliegue-aws.yml` (runner self-hosted) **no** es la vía
+  elegida y no entra al repositorio.
+- **FR-037:** los secretos de la publicación (el token de GitHub de grano fino, de solo lectura y limitado a este
+  repositorio, y las credenciales SMTP de la demo) se guardan **en la EC2**, fuera del repositorio y separados del
+  `.env` de la aplicación cuando sea posible; no en el equipo del responsable. Ya no existe credencial del túnel. La
+  CI sigue sin secretos de despliegue y ningún archivo del repositorio contiene tokens, claves, identificadores de
+  cuenta, de instancia ni IPs públicas.
+- **FR-039 (reescrito):** el README y el documento de despliegue MUST decir que la versión publicada corre en **una
+  sola EC2 siempre encendida**, sin respaldos de la base de datos, sin alta disponibilidad y sin balanceador externo;
+  que **no es el despliegue objetivo** de la constitución (ALB con varias instancias, ADR-006) ni producción; y que
+  nada se presenta como desplegado si no lo está. Ya no depende del equipo del responsable encendido.
+- **FR-041:** dominio propio, DNS en Cloudflare y HTTPS (Caddy con Let's Encrypt): **cumplidos**. **CDN: no
+  cumplida**, por decisión del responsable (Cloudflare solo DNS, sin proxy). Se registra así, sin presentarla como
+  hecha.
+- **SC-010:** se mide contra la EC2: menos de 15 minutos desde el fin de la corrida verde de la CI hasta que el
+  `version.json` servido por la EC2 muestra el nuevo SHA. Ya no se condiciona a "mientras el equipo está encendido".
+  Se mide solo cuando el actualizador de la EC2 exista (T150).
+- **Dependencia de la fase 8 (US8):** el subdominio comodín `*.ayacuchobarber.shop` exige un certificado comodín;
+  con Caddy eso solo se obtiene por el **reto DNS-01**, lo que pide compilar Caddy con el plugin de Cloudflare y un
+  token de API de Cloudflare limitado a editar la zona (guardado en la EC2). Sin eso, US8 se recorta según FR-047.: la fase 5 deja de estar aplazada
 
 **Decisión del responsable.** La fase 5 (US6: cobertura, insignia de la CI y pruebas frágiles) se construye y se
 ejecuta ahora, en local, en la copia aislada `barberias-verificacion` (proveedor de IA falso), sin ninguna otra corrida

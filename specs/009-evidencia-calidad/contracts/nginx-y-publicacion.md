@@ -1,5 +1,8 @@
 # Contrato: Nginx, túnel y CI (US4, US7 y US8)
 
+> **Desviación 2026-12-10:** la publicación real usa una EC2 con Caddy y Cloudflare solo DNS, en lugar del túnel y la
+> CDN. Las secciones §2, §3, §3.1 y §5 conservan su texto original y llevan una nota con lo que cambia (ADR-037).
+
 ## 1. `server` 8080: interfaz de producción (US4)
 
 El puerto del equipo es `${WEB_PUERTO:-8080}`. Nginx lo publica siempre, también en la demo de desarrollo, y sirve
@@ -31,6 +34,21 @@ El puerto del equipo es `${WEB_PUERTO:-8080}`. Nginx lo publica siempre, tambié
   - `DOMINIO_PUBLICO_REGEX=ayacuchobarber\.shop`, con los puntos ya escapados, porque `envsubst` no escapa;
   - `IP_CLOUDFLARED`.
 
+> **Desviación 2026-12-10 (ADR-037):** no hay `server` 8081 ni `cloudflared`. En la EC2, Caddy termina el HTTPS y hace
+> `reverse_proxy 127.0.0.1:8080`; Nginx publica el 8080 solo en `127.0.0.1` (`despliegue-aws/docker-compose.aws.yml`).
+> Lo que el 8081 iba a resolver se reparte así:
+>
+> - **IP real (T137, adaptada):** un override de `web.conf.template` **solo para la EC2** con
+>   `set_real_ip_from <puerta del puente de Docker>` (hoy `172.28.0.1`, por variable), `real_ip_header X-Forwarded-For`
+>   y `real_ip_recursive on`, de modo que `proxy_set_header X-Forwarded-For $remote_addr` lleve ya la IP del visitante.
+>   Caddy añade `X-Forwarded-For` por defecto. No se confía en `CF-Connecting-IP` (Cloudflare no hace de proxy).
+>   Hallazgo que lo motiva: [`04-pruebas.md` §5.6](../../../docs/05-gestion/04-pruebas.md).
+> - **`server_name` y `www`:** el `Caddyfile` redirige `www` → raíz con 301; los reservados y el comodín de US8 quedan
+>   para la fase 8, que exige un certificado comodín por reto DNS-01 (Caddy con el plugin de Cloudflare y un token de
+>   API).
+> - **Variables:** las de dominio (`DOMINIO_PUBLICO`, `CORS_ORIGIN`, `FRONTEND_BASE_URL`, `URL_PUBLICA`,
+>   `PAGOS_URL_RETORNO`) van en `docker-compose.aws.yml` (T140), sin `IP_CLOUDFLARED`.
+
 ## 3. `cloudflared` (US7)
 
 - Reglas de entrada en `publicacion/cloudflared/config.yml`: raíz, `www` y, con US8, `*`, todas hacia
@@ -47,6 +65,13 @@ El puerto del equipo es `${WEB_PUERTO:-8080}`. Nginx lo publica siempre, tambié
 3. crear en Cloudflare los registros DNS proxied (raíz, `www` y, con US8, `*`) hacia el túnel;
 4. activar "Always Use HTTPS";
 5. comprobar que el Universal SSL cubre el raíz y `*`.
+
+> **Desviación 2026-12-10:** esta sección **no aplica**. No hay túnel ni `tunel.json`. Su lugar lo ocupa el
+> `despliegue-aws/Caddyfile` (raíz → `reverse_proxy 127.0.0.1:8080`; `www` → 301 a la raíz), validado con
+> `caddy validate` en la CI (T138b). En Cloudflare, los registros A de la raíz y `www` están **solo DNS** (sin proxy,
+> sin CDN; decisión del responsable) y el certificado lo emite Let's Encrypt vía Caddy. Tareas del responsable que la
+> sustituyen: mantener esos registros A, revisar el grupo de seguridad (80 y 443; 22 solo desde su IP) y, para US8,
+> el registro `*` más el token de API de Cloudflare para el reto DNS-01.
 
 ## 3.1 Demo publicada: proyecto propio, red y cuentas
 
@@ -70,6 +95,16 @@ El puerto del equipo es `${WEB_PUERTO:-8080}`. Nginx lo publica siempre, tambié
 - **`.gitignore`** (fase de US7): `publicacion/publicacion.env`, `publicacion/secretos/` y `**/cuentas-publicadas.json`.
   El trabajo `herramientas` de la CI comprueba con `git check-ignore` que esas rutas siguen ignoradas y que los
   ejemplos no lo están.
+
+> **Desviación 2026-12-10:** la demo publicada corre en la EC2, no en el equipo del responsable, así que no hay
+> proyecto `barberias-publicacion` local ni red `172.30.0.0/24` ni `red-publicacion.env`. Se conserva:
+>
+> - **Cuentas:** contraseñas al azar con `--modo publicacion`, guardadas **en la EC2** fuera del repositorio; el
+>   repositorio solo tiene `despliegue-aws/cuentas-publicadas.example.json` con marcadores.
+> - **Reinicio:** se ejecuta en la EC2 con guardián del nombre exacto del proyecto y una bandera de confirmación
+>   (T144); **borra los datos de la demo** y lo ejecuta solo el responsable.
+> - **`.gitignore`:** los archivos de secretos de la EC2 (token, cuentas) no se versionan; la CI sigue comprobando
+>   con `git check-ignore` que los ejemplos no estén ignorados.
 
 ## 4. CI (`.github/workflows/plataforma-barberias.yml`)
 
@@ -101,3 +136,17 @@ propias pruebas levantan y destruyen (Testcontainers y el Compose del trabajo `e
   siguiente sondeo. Tras 3 errores seguidos de autenticación, espera 1 hora entre intentos y lo registra una sola vez.
 - El token (de grano fino, solo lectura de Actions y limitado a este repositorio) se lee de
   `publicacion/publicacion.env`.
+
+> **Desviación 2026-12-10 (vía a, ADR-037):** el actualizador corre **en la EC2**, lanzado por un temporizador de
+> systemd (o cron) cada 5 minutos. Mantiene la consulta a la API de runs de `main` en verde, el registro en
+> `publicaciones.jsonl`, la conservación de la versión anterior y la espera tras errores 401 o 403. Cambia:
+>
+> - en lugar de copiar `assets/` del artefacto, hace checkout del SHA verde en `~/app` (o lo deja a `rsync`) y ejecuta
+>   `despliegue-aws/desplegar.sh`, que construye el frontend, levanta Compose y comprueba `/api/v1/salud/listo`; luego
+>   comprueba que `version.json` servido coincide con el `head_sha`;
+> - el token se lee de un archivo propio en la EC2, con permisos `600`, separado del `.env` de la aplicación; nunca se
+>   escribe en registros;
+> - ningún flujo de `.github/workflows/` despliega: el flujo sin versionar `despliegue-aws.yml` (runner self-hosted)
+>   no es esta vía.
+> - **Riesgos aceptados:** cada publicación aplica migraciones sin vuelta atrás automática y deja la demo unos segundos
+>   sin servicio; no hay respaldos previos.

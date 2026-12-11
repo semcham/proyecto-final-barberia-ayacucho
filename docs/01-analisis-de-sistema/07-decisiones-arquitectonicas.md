@@ -1,6 +1,6 @@
 # 07. Decisiones arquitectónicas (ADR)
 
-Un ADR registra **qué** se decidió, **por qué**, qué alternativas se descartaron y qué consecuencias trae. Todas las decisiones nacen de un driver ([06](06-driver-arquitectonicos.md)). Estado: **Propuesto** (pendiente de aprobación del equipo), salvo ADR-020 y ADR-021, **Aceptados** por el responsable el 2026-10-17, ADR-029 y ADR-030 (funcionalidad 006), **Aceptados** por el responsable el 2026-10-19, ADR-022, ADR-023, ADR-024 y ADR-031 (funcionalidad 003), **Aceptados** por el responsable el 2026-10-24, ADR-013 (revisado), ADR-025, ADR-026 y ADR-032 (funcionalidad 004), **Aceptados** por el responsable el 2026-11-04, ADR-033 (funcionalidad 008, con la enmienda 1.5.0 de la constitución), **Aceptado** por el responsable el 2026-11-12, y ADR-027 y ADR-028 (funcionalidad 005), **Aceptados** por el responsable el 2026-11-14, ADR-034 (funcionalidad 009), **Aceptado** por el responsable el 2026-11-19 e implementado en la fase 2 de 009, y ADR-036 (funcionalidad 010, con la enmienda 1.8.0 de la constitución), **Aceptado** por el responsable el 2026-11-23 e implementado. **ADR-008 y ADR-012 pasan a Aceptados solo en lo que construyó 005** (decisión del responsable del 2026-11-14): lo que no está construido de ellos sigue Propuesto, como se dice en cada uno.
+Un ADR registra **qué** se decidió, **por qué**, qué alternativas se descartaron y qué consecuencias trae. Todas las decisiones nacen de un driver ([06](06-driver-arquitectonicos.md)). Estado: **Propuesto** (pendiente de aprobación del equipo), salvo ADR-020 y ADR-021, **Aceptados** por el responsable el 2026-10-17, ADR-029 y ADR-030 (funcionalidad 006), **Aceptados** por el responsable el 2026-10-19, ADR-022, ADR-023, ADR-024 y ADR-031 (funcionalidad 003), **Aceptados** por el responsable el 2026-10-24, ADR-013 (revisado), ADR-025, ADR-026 y ADR-032 (funcionalidad 004), **Aceptados** por el responsable el 2026-11-04, ADR-033 (funcionalidad 008, con la enmienda 1.5.0 de la constitución), **Aceptado** por el responsable el 2026-11-12, y ADR-027 y ADR-028 (funcionalidad 005), **Aceptados** por el responsable el 2026-11-14, ADR-034 (funcionalidad 009), **Aceptado** por el responsable el 2026-11-19 e implementado en la fase 2 de 009, y ADR-036 (funcionalidad 010, con la enmienda 1.8.0 de la constitución), **Aceptado** por el responsable el 2026-11-23 e implementado. **ADR-008 y ADR-012 pasan a Aceptados solo en lo que construyó 005** (decisión del responsable del 2026-11-14): lo que no está construido de ellos sigue Propuesto, como se dice en cada uno. **Nota 2026-12-10:** ADR-035 (funcionalidad 009), **Aceptado** por el responsable el 2026-11-19, se registra aquí **sin aplicarse tal cual** (túnel y CDN), y queda **revisado por ADR-037** (EC2 con Caddy, Cloudflare solo DNS y CD por extracción en la EC2), **Aceptado** por el responsable el 2026-12-10 y pendiente de implementar en la fase 7 de 009.
 
 ## 1. Tabla resumen
 
@@ -40,7 +40,9 @@ Un ADR registra **qué** se decidió, **por qué**, qué alternativas se descart
 | ADR-032 | Acciones sobre una cita por enlace firmado, sin sesión                                                | DA01, DA11                | RF34 exige confirmar, reprogramar o cancelar desde el recordatorio sin iniciar sesión                                                       | Enlace HMAC con tenant, cita, acción, versión y vencimiento; verificación antes de leer; `barberias_app` con RLS; uso único por hash. **Aceptado (2026-11-04), con la enmienda 1.4.0 de la constitución; implementado (004)**                                                                                                                                                                       |
 | ADR-033 | Adelanto de reserva por QR de la barbería con verificación manual                                     | DA02, DA07, DA11          | RF35 exige un adelanto para que nadie reserve "por jugar", sin que la plataforma cobre dinero de citas                                      | Cita `PENDIENTE` con el horario retenido; QR de Yape o Plin de la barbería; número de operación no repetible; confirmación del propietario; vencimiento automático. **Aceptado (2026-11-12), con la enmienda 1.5.0 de la constitución; implementado (008)**                                                                                                                                         |
 | ADR-034 | Pruebas de carga con k6 en contenedor                                                                 | EQ-01, EQ-02, EQ-03, AC05 | El criterio 13 pide k6 y EQ-01 y EQ-02 no tenían una medición reproducible guardada                                                         | Imagen oficial `grafana/k6:2.4.0` como servicio de Compose (perfil `carga`), a través de Nginx; tres escenarios con umbrales de EQ-01 y EQ-02; barbería `carga-*` por la API; resultados en `evidencia/carga/`, se cumplan o no. **Aceptado (2026-11-19); implementado (fase 2 de 009, 2026-12-07)**                                                                                                |
+| ADR-035 | Publicación de la demo con dominio propio, CDN y túnel con nombre | AC05, DA03 | Los criterios piden dominio, DNS, CDN y CI/CD sin presupuesto de alojamiento | Túnel con nombre desde el Nginx de Compose, CDN de Cloudflare y CD por extracción en el equipo del responsable. **Aceptado (2026-11-19); no aplicado tal cual; revisado por ADR-037 (2026-12-10)** |
 | ADR-036 | Enlaces de la cuenta por correo (verificar el correo y recuperar la contraseña) y evento de M01 a M05 | DA01, DA11                | Clientes reales necesitan demostrar que el correo es suyo y recuperar su contraseña sin sesión, sin guardar el enlace ni crear roles nuevos | Enlace de un solo uso guardado solo como hash, con el token generado al enviar; tres operaciones sin sesión con funciones de `barberias_auth`; guard del host para clientes sin verificar. **Aceptado (2026-11-23), con la enmienda 1.8.0 de la constitución; pendiente de implementar (010)**                                                                                                      |
+| ADR-037 | Publicación de la demo en una EC2 con Caddy y CD por extracción en la EC2 | AC05, DA03 | La demo ya corre en una EC2 con Caddy; el CD debe cumplir el principio XII (la CI no despliega ni guarda credenciales) | EC2 única con Docker Compose y Caddy (HTTPS automático); Cloudflare solo DNS, **sin CDN**; actualizador en la EC2 con token de solo lectura que ejecuta `desplegar.sh`; sin runner self-hosted. No es el despliegue objetivo (ADR-006). **Aceptado (2026-12-10); pendiente de implementar (fase 7 de 009)** |
 
 ---
 
@@ -994,9 +996,27 @@ Un ADR registra **qué** se decidió, **por qué**, qué alternativas se descart
   - k6 incluye en el summary lo que devuelve `setup()` (`setup_data`), con los tokens de los clientes de carga; `crudo.json` se guarda sin ese campo (`crudoSinSecretos`).
 - **Drivers:** EQ-01, EQ-02, EQ-03 (PR03 usa k6 como tráfico constante), AC05.
 
+## ADR-035 Publicación de la demo con dominio propio, CDN y túnel con nombre
+
+- **Estado:** **Aceptado** (decisión del responsable, 2026-11-19; borrador en [`specs/009-evidencia-calidad/borradores/enmienda-xii-y-adr-publicacion.md`](../../specs/009-evidencia-calidad/borradores/enmienda-xii-y-adr-publicacion.md) §2). **Registrado el 2026-12-10 sin aplicarse tal cual:** la demo se publicó en una EC2 con Caddy (desviación del 2026-12-10 de la spec de 009). **Revisado por ADR-037**, que conserva sus condiciones y cambia la infraestructura y el lugar del actualizador.
+- **Contexto:** los criterios de evaluación piden dominio, DNS, CDN y CI/CD. El responsable compró `ayacuchobarber.shop` (Namecheap) y delegó su DNS a Cloudflare (plan gratuito). No había presupuesto para alojar el backend ni una base administrada. La interfaz y `/api/*` deben servirse en el mismo origen (cookie de renovación `SameSite=Strict` con `Path=/api/v1/auth`).
+- **Problema:** ¿cómo publicar la demo en un dominio real, con CDN y HTTPS, sin costo de alojamiento, sin datos reales, sin cambiar la aplicación y sin presentar como producción lo que no lo es?
+- **Alternativas:**
+  - (a) solo análisis, sin publicar;
+  - (b) la interfaz en Cloudflare Pages con despliegue desde la CI y la API por un túnel: exige CORS entre orígenes y un token de Cloudflare en la CI;
+  - (c) **la interfaz y la API por un túnel con nombre desde el Nginx de Compose**, en el mismo origen, con el proxy y la caché de Cloudflare delante y CD por extracción (pull-based) del artefacto de la CI;
+  - (d) backend alojado y base administrada: producción real, con costo y fuera del plazo.
+- **Decisión:** (c). El actualizador corre en el equipo del responsable; la CI no despliega.
+- **Condiciones** (siguen vigentes con ADR-037): solo datos de la semilla; contraseñas de la demo no publicadas y reiniciables; límite por IP con la IP real del visitante; proveedor de IA falso y pasarela, correo y WhatsApp simulados sin exponer; token de GitHub de grano fino, de solo lectura y limitado al repositorio; ningún secreto en la CI.
+- **Limitaciones previstas:** solo funcionaba con el equipo del responsable encendido; no era alta disponibilidad ni producción; datos por la red de un proveedor fuera del país.
+- **Relación con ADR-006 y ADR-030:** el despliegue objetivo sigue siendo AWS con ALB (ADR-006) y el balanceo demostrado sigue siendo Nginx (ADR-030).
+- **Drivers:** AC05, DA03.
+
 ## ADR-036 Enlaces de la cuenta por correo y evento de M01 a M05
 
 > ADR-035 está aprobado en la funcionalidad 009 y se registra en este documento cuando se aplique (fase 7 de 009). Por eso entre ADR-034 y ADR-036 queda ese hueco por ahora.
+>
+> **Nota 2026-12-10:** ADR-035 ya está registrado arriba (aprobado y no aplicado tal cual; revisado por ADR-037), así que el hueco queda cerrado.
 
 - **Estado:** **Aceptado** (decisión del responsable, 2026-11-23), junto con la **enmienda 1.8.0** de la constitución (principio III, quinta excepción acotada "operaciones de la cuenta por enlace del correo", y ajuste mínimo del principio VII), ya aplicada en `.specify/memory/constitution.md`. Antes de aprobarlo se comprobó contra las reglas de dependency-cruiser (PR14) que M05 puede llamar a la interfaz pública de M01 por su `index.ts` (regla `matriz-m05`, como ya hace con `BarberiasApi`, `ClientesApi` y `PersonalApi`). Registrado con el plan de la funcionalidad [010](../../specs/010-acceso-verificado/plan.md). **Implementado (010):** migración `0036_acceso_verificado` (las cuatro funciones de `barberias_auth`, `account_link` y `account_link_attempt`), rutas `/cuenta/*`, `CuentasApi` (`acceso-barberias/cuentas.ts`) y `host/correo-verificado.guard.ts`.
 - **Contexto:** la auditoría de coherencia del 2026-11-19 (`specs/auditoria-coherencia.md`) marcó como bloqueantes para clientes reales que el correo del cliente no se verifica y que no existe recuperación de contraseña. ADR-015 ya resuelve la autenticación antes del tenant con funciones de sistema de un rol `NOLOGIN BYPASSRLS` (`barberias_auth`). ADR-020 da a cada cliente una cuenta única con membresía por barbería. ADR-025 y ADR-026 envían los avisos por la salida de eventos y el puerto `NotificationChannel`. ADR-032 firma los enlaces del recordatorio al enviar, sin guardarlos.
@@ -1047,3 +1067,39 @@ Un ADR registra **qué** se decidió, **por qué**, qué alternativas se descart
 - **Revisión obligatoria:** ADR-015 (sus funciones de sistema se amplían); aprobada el 2026-11-23 y anotada en sus consecuencias.
 - **Drivers:** DA01, DA11.
 - **Consecuencias:** al cerrar 010 se actualizan [seguridad y privacidad](../02-arquitectura-software/seguridad-y-privacidad.md) (excepciones, matriz y cookies), [multi-tenancy y datos](../02-arquitectura-software/multi-tenancy-y-datos.md), [API REST](../02-arquitectura-software/api-rest.md), la [trazabilidad](../trazabilidad.md), [requisitos funcionales](03-requisitos-funcionales.md) (RF04 y RF05 ampliados, RF nuevos) y la puerta III del plan-template (ya actualizada con la enmienda).
+
+## ADR-037 Publicación de la demo en una EC2 con Caddy y CD por extracción en la EC2
+
+- **Estado:** **Aceptado** (decisión del responsable, 2026-12-10). **Revisa ADR-035** (cambia la infraestructura y el lugar del actualizador, y conserva sus condiciones). No cambia ADR-006 ni ADR-030. **Pendiente de implementar** en la fase 7 de 009 (tareas T127b a T153 replanteadas en [`specs/009-evidencia-calidad/tasks.md`](../../specs/009-evidencia-calidad/tasks.md)).
+- **Contexto:**
+  - El 2026-12-08 la demo se publicó en `ayacuchobarber.shop` con una EC2 de AWS (Docker Compose, Caddy con HTTPS automático y `reverse_proxy` al Nginx del 8080), con el DNS en Cloudflare solo como DNS ([04-pruebas §5](../05-gestion/04-pruebas.md#5-despliegue-y-pruebas-en-producción-2026-12-08)). Los archivos están en `tecnologia/plataforma-barberias/despliegue-aws/`.
+  - Se escribió, sin versionar, un flujo `.github/workflows/despliegue-aws.yml` para un runner self-hosted en la EC2. El principio XII de la constitución dice que los flujos de `.github/workflows/` **no despliegan ni tienen credenciales de despliegue**, y que cualquier publicación se hace fuera de la CI.
+  - Detrás de Caddy, Nginx registra la puerta del puente de Docker (`172.28.0.1`) como IP de todos los clientes (hallazgo del 2026-12-11, [04-pruebas §5.6](../05-gestion/04-pruebas.md)).
+- **Problema:** ¿cómo hacer CD a la EC2 sin que la CI despliegue ni guarde credenciales, y si conviene poner el proxy y la CDN de Cloudflare delante de Caddy?
+- **Alternativas para el CD:**
+  - (a) **CD por extracción en la EC2:** un temporizador de systemd (o cron) en la EC2 consulta la API de GitHub con un token de grano fino y de solo lectura, comprueba que la corrida de `main` esté en verde y ejecuta `desplegar.sh`;
+  - (b) runner self-hosted en la EC2 lanzado por un flujo de `.github/workflows/` (`workflow_run`): el despliegue lo dispara y lo ejecuta un flujo de la CI, lo que **viola el principio XII**; además, el runner ejecuta código de cualquier flujo que lo apunte con los permisos de la EC2 y del `.env`;
+  - (c) despliegue manual por SSH: sin automatizar, no cubre el criterio 12 (CD).
+- **Alternativas para Cloudflare:**
+  - (i) **solo DNS** (sin proxy): Caddy obtiene el certificado de Let's Encrypt directamente; la IP del visitante llega a Caddy;
+  - (ii) proxy y CDN de Cloudflare delante de Caddy: daría la CDN de FR-041, pero cambia el reto de los certificados, exige confiar en los rangos de Cloudflare y leer `CF-Connecting-IP` para la IP real, añade otro punto de falla y otra configuración que probar en el plazo, y los datos pasarían por la red de otro proveedor.
+- **Decisión:** (a) e (i).
+  - La CI no despliega ni guarda credenciales; `.github/workflows/despliegue-aws.yml` **no se versiona**.
+  - El token de GitHub (solo lectura de Actions, limitado al repositorio) y las credenciales SMTP de la demo viven **en la EC2**, fuera del repositorio, separados del `.env` cuando sea posible.
+  - Cloudflare queda solo como DNS. **FR-041 queda con la CDN no cumplida**, y así se documenta.
+  - Nginx de la EC2 toma la IP real de `X-Forwarded-For` solo cuando la conexión viene del proxy de confianza (`set_real_ip_from`), con un override solo para la EC2.
+  - Para el subdominio comodín (US8), Caddy necesita el reto DNS-01 con el plugin de Cloudflare y un token de API limitado a la zona.
+- **Justificación:** cumple el principio XII sin enmienda; reutiliza los archivos de `despliegue-aws/` que ya funcionan; los secretos quedan en un solo lugar (la EC2); menos piezas que probar en el plazo.
+- **Ventajas:** HTTPS automático y renovación sin intervención; la EC2 está siempre encendida (ya no depende del equipo del responsable); el CD es auditable en `publicaciones.jsonl`.
+- **Desventajas:** sin CDN (los estáticos salen siempre de la EC2); hasta 5 minutos de espera por el sondeo; costo mensual de la EC2.
+- **Riesgos aceptados:**
+  - servidor único, **sin respaldos** de la base de datos ni alta disponibilidad;
+  - cada publicación aplica migraciones sin vuelta atrás automática y deja la demo unos segundos sin servicio;
+  - secretos SMTP y el token en la EC2 (quien entra a la EC2 los lee);
+  - correos reales enviados a cuentas `@ejemplo.test`;
+  - límites de emisión de Let's Encrypt;
+  - falta de memoria al construir el frontend en la EC2;
+  - corregir la IP real cambia cómo cuentan los límites por IP en vivo;
+  - datos personales fuera del país.
+- **Relación con ADR-006 y ADR-030:** la EC2 única **no es el despliegue objetivo** (AWS con ALB y varias instancias, ADR-006) ni producción; se presenta como demostración. El balanceo entre réplicas sigue siendo el Nginx de ADR-030, ahora dentro de la EC2.
+- **Drivers:** AC05, DA03.

@@ -742,9 +742,20 @@ No se registraron totales de una corrida completa de 011; los últimos totales c
 
 Una prueba pasa a "ejecutada" cuando existe evidencia archivada (informe o registro) y el resultado se anota **tal como salió**, aunque no alcance la meta; en ese caso se registra la desviación y, si corresponde, se ajusta el diseño o la meta con un ADR.
 
-## 5. Despliegue y pruebas en producción (2026-12-08)
+<a id="5-despliegue-y-pruebas-en-producción-2026-12-08"></a>
 
-### 5.1 Despliegue en producción (AWS)
+## 5. Despliegue de demostración en AWS (EC2 única) y pruebas contra la demo publicada (2026-12-08)
+
+> **Nota de redacción (2026-12-10).** Título original: "5. Despliegue y pruebas en producción (2026-12-08)". La
+> constitución pide no presentar la demo publicada como producción ni como el despliegue objetivo (AWS con ALB y
+> varias instancias, ADR-006). Lo desplegado es **una EC2 única de demostración**, con datos de ejemplo, sin respaldos,
+> sin balanceador externo y sin CDN (ADR-037). Por eso los títulos cambian de "producción" a "demo publicada". Los
+> datos y cifras de esta sección no cambian. Donde el texto dice "producción", léase "la demo publicada en la EC2".
+> Se conserva el ancla anterior para no romper enlaces.
+
+### 5.1 Despliegue de la demo publicada (AWS, EC2 única)
+
+_Título original: "5.1 Despliegue en producción (AWS)"._
 
 - **Servidor:** una EC2 `m7i-flex.large` con Ubuntu 24.04 en `us-east-2`, con IP elástica. Docker Compose con Caddy
   (HTTPS automático, `reverse_proxy` a Nginx en el 8080), Nginx, 2 réplicas del backend, PostgreSQL 16 con RLS
@@ -760,7 +771,9 @@ Una prueba pasa a "ejecutada" cuando existe evidencia archivada (informe o regis
   sigue siendo manual (el flujo `.github/workflows/despliegue-aws.yml` está escrito para un runner self-hosted
   `barberias-aws`, que aún no está instalado); pagos y WhatsApp simulados.
 
-### 5.2 Pruebas k6 contra producción (solo lectura del catálogo público)
+### 5.2 Pruebas k6 contra la demo publicada (solo lectura del catálogo público)
+
+_Título original: "5.2 Pruebas k6 contra producción (solo lectura del catálogo público)"._
 
 Solo `GET /publico/{slug}`: no crean datos. **No se ejecutaron `reserva.js` ni `escalado.js` contra producción.**
 Origen de la carga: una sola IP, un PC con Docker en Windows, por internet. Para poder medir se subió temporalmente
@@ -811,7 +824,9 @@ Ya están en este documento; se citan sin repetir el detalle y coinciden con lo 
   fueron de tiempo y pasaron 3 de 3 solas. **Cobertura** (corrida aparte): backend 98,2 % de líneas y frontend
   94,49 %.
 
-### 5.4 Pruebas manuales en producción
+### 5.4 Pruebas manuales en la demo publicada
+
+_Título original: "5.4 Pruebas manuales en producción"._
 
 Pruebas **manuales**, hechas a mano en `https://ayacuchobarber.shop`; no son pruebas automáticas.
 
@@ -831,3 +846,21 @@ Pruebas **manuales**, hechas a mano en `https://ayacuchobarber.shop`; no son pru
 - [`specs/openapi-backend-completo.yaml`](../../specs/openapi-backend-completo.yaml): inventario de **103 rutas (86
   paths)** tomadas de los controladores del backend, agrupadas por módulo; solo rutas y métodos, sin esquemas. El
   backend no sirve Swagger propio.
+
+### 5.6 Hallazgo: IP del cliente detrás de Caddy (verificado el 2026-12-11)
+
+- **Hallazgo:** en la demo publicada, detrás de Caddy, Nginx registra **`172.28.0.1`** (la puerta del puente de la red
+  de Docker) como IP del cliente en **todas** las peticiones.
+- **Causa:** las plantillas de Nginx (`web.conf.template` y `default.conf.template`) ponen
+  `proxy_set_header X-Forwarded-For $remote_addr` **sin** `set_real_ip_from`. Caddy se conecta a Nginx por
+  `127.0.0.1:8080`, que Docker reenvía desde la puerta del puente; Nginx toma esa dirección como `$remote_addr`,
+  descarta el `X-Forwarded-For` que envía Caddy y se la pasa así al backend.
+- **Evidencia:** registro de acceso de Nginx en la EC2, revisado por el responsable el 2026-12-11. No se copia aquí ni
+  se guarda ninguna IP pública.
+- **Efecto (por confirmar con la prueba T132):** los límites por IP del backend (límite general y
+  `PUBLICO_LIMITE_POR_MINUTO`, ADR-029) **podrían estar contando en conjunto a todos los visitantes** como si fueran
+  uno solo, de modo que unos pocos usuarios agotarían el límite de todos. Tampoco hay IP real en los registros. Esto
+  también afecta la lectura de §5.2: las 0 respuestas 429 se obtuvieron con el límite subido temporalmente.
+- **Corrección prevista:** tareas T131, T132 y T137 de la fase 7 de 009, adaptadas el 2026-12-10: un override de
+  Nginx solo para la EC2 con `set_real_ip_from` (el proxy de confianza), `real_ip_header X-Forwarded-For` y
+  `real_ip_recursive on`, con su prueba de integración. **Todavía no aplicada.**
