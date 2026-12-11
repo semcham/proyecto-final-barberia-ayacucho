@@ -1055,7 +1055,7 @@ la CI verde hasta el nuevo `version.json`.
 
 ### Pruebas (primero)
 
-- [ ] T131 [P] [US7] Crear `backend/test/helpers/nginx-publicacion.ts`: levanta Nginx con `nginx.conf`,
+- [x] T131 [P] [US7] Crear `backend/test/helpers/nginx-publicacion.ts`: levanta Nginx con `nginx.conf`,
       `default.conf.template`, `web.conf.template` y `publicacion.conf.template`, con un `dist` de prueba, delante de dos
       instancias en proceso. Simula `cloudflared` con la variable de plantilla `IP_CLOUDFLARED` apuntando al cliente de
       la prueba.
@@ -1065,7 +1065,7 @@ la CI verde hasta el nuevo `version.json`.
   > (`set_real_ip_from` con su IP, por variable) y envía `X-Forwarded-For`. Directivas esperadas:
   > `real_ip_header X-Forwarded-For` y `real_ip_recursive on`.
 
-- [ ] T132 [US7] Crear `backend/test/integration/escalado/nginx-publicacion.spec.ts` (parte de US7):
+- [x] T132 [US7] Crear `backend/test/integration/escalado/nginx-publicacion.spec.ts` (parte de US7):
   - con `CF-Connecting-IP: 203.0.113.7` desde la IP de `cloudflared`, el backend ve esa IP: el límite de
     solicitudes cuenta por ella, y dos IP distintas no comparten el contador;
   - desde otra IP, la cabecera se **ignora**;
@@ -1081,7 +1081,14 @@ la CI verde hasta el nuevo `version.json`.
   > - `/assets/*` sale con la caché inmutable y `/` con `no-cache`.
   >
   > El caso del `Host` reservado pasa a la fase 8 (lo resuelve Caddy, no Nginx).
-- [ ] T133 [P] [US7] Crear `publicacion/test/gitignore.test.mjs` (`node --test`, con `git check-ignore`):
+  >
+  > **Hecho (2026-12-11), T131 y T132:** `backend/test/helpers/nginx-publicacion.ts` y
+  > `nginx-publicacion.spec.ts`, **16 de 16 en verde**. Hallazgo confirmado sin el override: todos los visitantes
+  > llegan con la IP del puente y, tras 5 fallos de A, el ingreso correcto de B recibe 429. Con el override: el backend
+  > ve la IP de `X-Forwarded-For`, la suplantación por la izquierda se descarta, B recibe 200 y A 429; desde una IP no
+  > confiable la cabecera se ignora. Además (no exigido): Nginx responde 301 a los `Host` reservados, como defensa si
+  > Caddy llegara a reenviarlos.
+- [x] T133 [P] [US7] Crear `publicacion/test/gitignore.test.mjs` (`node --test`, con `git check-ignore`):
       `publicacion/publicacion.env`, `publicacion/secretos/tunel.json` y `publicacion/secretos/cuentas-publicadas.json`
       están ignorados; `publicacion/publicacion.env.example`, `publicacion/cuentas-publicadas.example.json` y
       `publicacion/red-publicacion.env` **no** lo están.
@@ -1090,14 +1097,20 @@ la CI verde hasta el nuevo `version.json`.
   > de variables de la EC2 (por ejemplo `despliegue-aws/aws.env`) y `**/cuentas-publicadas.json`. No ignoradas:
   > `despliegue-aws/aws.env.example` y `despliegue-aws/cuentas-publicadas.example.json`. La prueba vive en
   > `despliegue-aws/test/`.
+  >
+  > **Hecho (2026-12-11):** `despliegue-aws/test/gitignore.test.mjs` en verde (`git check-ignore --no-index`).
 
-- [ ] T134 [P] [US7] Ampliar `semilla/test/semilla.test.mjs` con el modo publicación:
+- [x] T134 [P] [US7] Ampliar `semilla/test/semilla.test.mjs` con el modo publicación:
   - genera contraseñas distintas por cuenta, que cumplen la política;
   - las escribe solo en la ruta de salida indicada, de forma atómica;
   - **no** las imprime (se captura `stdout` y `stderr`);
   - con una cuenta existente y una contraseña guardada que no sirve, termina con código 4;
   - `--reiniciar-contrasenas` sin `--modo publicacion` termina con código 3.
-- [ ] T135 [P] [US7] Crear `publicacion/test/actualizador.test.mjs` con una API de GitHub falsa:
+
+  > **Hecho (2026-12-11), T134 y T143:** `semilla/test/semilla.test.mjs`, 33 de 33 en verde (también: permisos 600
+  > en POSIX, sin archivo temporal sobrante, segunda corrida con 0 creadas y las mismas contraseñas). Contra la API
+  > real en local, con base nueva: 47 creadas, luego 0; las cuentas generadas entran (200).
+- [x] T135 [P] [US7] Crear `publicacion/test/actualizador.test.mjs` con una API de GitHub falsa:
   - publica solo una corrida `success` de `push` en `main`;
   - rechaza un artefacto cuyo `version.json` no coincide con el `head_sha`;
   - copia `assets/` sin borrar los de las últimas 24 h;
@@ -1113,6 +1126,9 @@ la CI verde hasta el nuevo `version.json`.
   > comprueba que el `version.json` servido coincide con el `head_sha`. Se mantienen: solo corridas verdes de `main`,
   > registro en `publicaciones.jsonl`, conservar la versión anterior si falla, nunca registrar el token y la espera
   > tras 401 o 403. Vive en `despliegue-aws/test/`.
+  >
+  > **Hecho (2026-12-11), T135 y T142:** `despliegue-aws/test/actualizador.test.mjs`, 15 de 15 en verde con una API
+  > de GitHub, un Nginx y un `ejecutar` falsos. No se instaló nada en la EC2.
 
 - [ ] T136 [P] [US7] Crear `publicacion/test/configuracion.test.mjs` (análisis M5 y A1):
   - `publicacion/cloudflared/config.yml` no contiene ningún UUID ni identificador de cuenta o zona, y su
@@ -1122,7 +1138,7 @@ la CI verde hasta el nuevo `version.json`.
 
   > **No aplica (2026-12-10), sustituida por T136b:** no hay `config.yml` del túnel ni subred `172.30`.
 
-- [ ] T136b [P] [US7] Crear `despliegue-aws/test/configuracion.test.mjs` (`node --test`):
+- [x] T136b [P] [US7] Crear `despliegue-aws/test/configuracion.test.mjs` (`node --test`):
   - `despliegue-aws/Caddyfile` y `despliegue-aws/docker-compose.aws.yml` no contienen tokens, claves, correos reales,
     IPs públicas ni identificadores de cuenta (solo referencias `${VARIABLE}`);
   - en `docker-compose.aws.yml`, `nginx` publica solo en `127.0.0.1`, y `db` y `redis` no publican puertos;
@@ -1130,9 +1146,13 @@ la CI verde hasta el nuevo `version.json`.
 
   Sin subred `172.30`. Evidencia: la salida de `node --test` en la verificación de la fase (T152).
 
+  > **Hecho (2026-12-11):** en verde con `caddy:2.10.2-alpine`. Comprueba además que **todos** los puertos del
+  > override salen en `127.0.0.1` (se encontraron `pasarela-simulada`, `whatsapp-simulado` y `frontend` en `0.0.0.0` y
+  > se corrigieron), que no hay montajes anidados de Nginx y que `PROXIES_CONFIABLES` es la IP de Nginx.
+
 ### Implementación
 
-- [ ] T137 [US7] Crear `nginx/templates/publicacion.conf.template` según
+- [x] T137 [US7] Crear `nginx/templates/publicacion.conf.template` según
       [contracts/nginx-y-publicacion.md](contracts/nginx-y-publicacion.md) §2:
   - puerto 8081 (no publicado);
   - `set_real_ip_from ${IP_CLOUDFLARED}` y `real_ip_header CF-Connecting-IP`;
@@ -1146,6 +1166,11 @@ la CI verde hasta el nuevo `version.json`.
   > Docker, hoy `172.28.0.1`), `real_ip_header X-Forwarded-For` y `real_ip_recursive on`, de modo que
   > `proxy_set_header X-Forwarded-For $remote_addr` lleve la IP del visitante. La plantilla local no cambia. Debe
   > hacer pasar T132 reescrita. **Efecto en la demo publicada:** cambia cómo cuentan los límites por IP en vivo.
+  >
+  > **Hecho (2026-12-11):** `despliegue-aws/nginx/web.ec2.conf.template` (las directivas a nivel `http`, sin
+  > duplicar `web.conf.template`, más el 301 de los `Host` reservados). **Defecto hallado en T148 y corregido:** montar
+  > el archivo dentro del directorio `nginx/templates` (de solo lectura) impedía arrancar Nginx ("read-only file
+  > system"); ahora `docker-compose.aws.yml` monta las plantillas archivo por archivo y T136b lo comprueba.
 
 - [ ] T138 [US7] Crear `publicacion/cloudflared/config.yml`:
   - reglas para el raíz y `www` hacia `http://nginx:8081`, y al final `http_status:404`;
@@ -1154,11 +1179,14 @@ la CI verde hasta el nuevo `version.json`.
 
   > **No aplica (2026-12-10), sustituida por T138b:** no hay túnel.
 
-- [ ] T138b [US7] Dejar `despliegue-aws/Caddyfile` (ya versionado) como la configuración de entrada: raíz →
+- [x] T138b [US7] Dejar `despliegue-aws/Caddyfile` (ya versionado) como la configuración de entrada: raíz →
       `reverse_proxy 127.0.0.1:8080`, `www` → 301 a la raíz, sin secretos. Agregar al trabajo `herramientas` de la CI
       `caddy validate --config despliegue-aws/Caddyfile` con la imagen oficial `caddy` (etiqueta exacta), sin
       secretos ni despliegue. Evidencia: el paso en verde en la CI.
-- [ ] T139 [US7] Crear:
+
+  > **Hecho en local (2026-12-11):** el mismo comando de la CI (`caddy:2.10.2-alpine`, `--network none`) dice "Valid
+  > configuration". El paso de la CI se ve tras el push del responsable.
+- [x] T139 [US7] Crear:
   - `publicacion/publicacion.env.example`: los nombres sin valores (token de GitHub de solo lectura, dueño y
     repositorio, nombre del túnel y, si T127 lo exige, la variable del identificador);
   - `publicacion/cuentas-publicadas.example.json`: con marcadores `"<generada>"`;
@@ -1172,8 +1200,11 @@ la CI verde hasta el nuevo `version.json`.
   > `SMTP_AWS_CLAVE`, el token de GitHub de solo lectura, dueño y repositorio) y
   > `despliegue-aws/cuentas-publicadas.example.json` con marcadores `"<generada>"`. **Sin** `red-publicacion.env`. En
   > `.gitignore`, los archivos reales de la EC2 y `**/cuentas-publicadas.json`. Debe hacer pasar T133 y T136b.
+  >
+  > **Hecho (2026-12-11):** más `actualizador/actualizador.env.example`; en la EC2 los secretos viven en
+  > `~/barberias-secretos` (fuera de `~/app`, que `desplegar.sh` sincroniza con `rsync --delete`).
 
-- [ ] T140 [US7] Crear `docker-compose.publicacion.yml`:
+- [x] T140 [US7] Crear `docker-compose.publicacion.yml`:
   - servicio `cloudflared` (perfil `publicacion`, `cloudflare/cloudflared:<etiqueta exacta>`, IP
     `${IP_CLOUDFLARED:-172.30.0.17}`, monta `config.yml` y `publicacion/secretos/` de solo lectura, `env_file:
 publicacion/publicacion.env`, **nunca** `.env`);
@@ -1190,6 +1221,10 @@ publicacion/publicacion.env`, **nunca** `.env`);
   > `CORS_ORIGIN`, `FRONTEND_BASE_URL`, `URL_PUBLICA` y `PAGOS_URL_RETORNO` (igual a
   > `https://${DOMINIO_PUBLICO:-ayacuchobarber.shop}`) se integran en `despliegue-aws/docker-compose.aws.yml`, junto
   > con el montaje del override de T137. El actualizador no es un servicio de Compose: corre en la EC2 (T142).
+  >
+  > **Hecho (2026-12-11):** con `IP_PROXY_CONFIABLE` (por omisión `172.28.0.1`) y `DOMINIO_PUBLICO` en `nginx`; `db`
+  > y `redis` sin puertos; SMTP de Gmail con `SMTP_AWS_*`. `docker-compose.semilla-mailpit.yml` dirige el correo a
+  > Mailpit mientras corre la semilla. `docker compose config -q` en verde con `.env.example`.
 
 - [ ] T141 [US7] Tras T004, agregar a `.github/workflows/plataforma-barberias.yml` el trabajo `artefacto-frontend`:
   - `if: github.event_name == 'push' && github.ref == 'refs/heads/main'`;
@@ -1201,7 +1236,10 @@ publicacion/publicacion.env`, **nunca** `.env`);
   Sin secretos y sin base de datos. Comentario con la referencia a la aclaración PATCH 1.7.2. Si T001 no se aprobó,
   no se hace: el CD queda como publicación manual con el mismo actualizador, y se documenta.
 
-- [ ] T142 [US7] Crear `publicacion/actualizador/actualizar.mjs` (Node 22, sin dependencias) según
+  > **Construido (2026-12-11), sin marcar:** el trabajo está en el flujo; solo corre en un `push` a `main`, así que
+  > se comprueba tras el push del responsable (artefacto `frontend-dist` con `version.json`).
+
+- [x] T142 [US7] Crear `publicacion/actualizador/actualizar.mjs` (Node 22, sin dependencias) según
       [contracts/nginx-y-publicacion.md](contracts/nginx-y-publicacion.md) §5:
   - sondea cada 5 minutos (`ACTUALIZADOR_INTERVALO_MS`);
   - descomprime con `node:zlib` o con el `unzip` de la imagen;
@@ -1216,7 +1254,7 @@ publicacion/publicacion.env`, **nunca** `.env`);
   > `publicaciones.jsonl` en la EC2. Lee el token de su archivo propio en la EC2. La instalación en la EC2 la hace el
   > responsable. Debe hacer pasar T135 reescrita.
 
-- [ ] T143 [US7] Completar en `semilla/cargar-semilla.mjs` el modo `--modo publicacion` y `--salida-cuentas`, con
+- [x] T143 [US7] Completar en `semilla/cargar-semilla.mjs` el modo `--modo publicacion` y `--salida-cuentas`, con
       contraseñas al azar de `semilla/lib/contrasenas.mjs`, escritura atómica con permisos de solo el usuario, ninguna
       impresión y los códigos 3 y 4. Debe hacer pasar T134.
 - [ ] T144 [US7] Crear `semilla/reiniciar-publicacion.sh` y `.ps1` (R04):
@@ -1234,6 +1272,11 @@ publicacion/secretos/cuentas-publicadas.json`.
   > EC2 y una bandera de confirmación explícita (por ejemplo `--confirmar-borrado`). **Es destructiva: borra los datos
   > de la demo publicada** y solo la ejecuta el responsable. Sin `red-publicacion.env`. Las cuentas se escriben en la
   > EC2, fuera del repositorio.
+  >
+  > **Construido (2026-12-11), sin marcar y NO ejecutado:** `despliegue-aws/reiniciar-publicacion.sh` (solo bash:
+  > corre en la EC2, sin `.ps1`). Exige `--confirmar-borrado-de-la-demo` (si no, código 5), el `.env`, el nombre del
+  > proyecto y la carpeta de secretos fuera de `~/app`; borra solo `${PROYECTO}_datos-postgres`; nunca `down -v`.
+  > `bash -n` y `shellcheck` en verde. Lo ejecuta el responsable solo si acepta la pérdida de datos.
 
 - [ ] T145 [US7] Crear `publicacion/levantar.sh` y `.ps1`:
   - exportan `publicacion/red-publicacion.env` y `COMPOSE_PROJECT_NAME=barberias-publicacion`;
@@ -1254,6 +1297,11 @@ publicacion/secretos/cuentas-publicadas.json`.
 
   En la CI, `bash -n despliegue-aws/desplegar.sh` (o shellcheck) en el trabajo `herramientas`. Evidencia: el paso en
   verde en la CI y la salida del siguiente despliegue.
+
+  > **Construido (2026-12-11), sin marcar:** guardianes (código 6) del origen, del `.env` (`test -f`), del SHA y del
+  > nombre del proyecto (`plataforma-barberias` o `DESPLIEGUE_PROYECTO`); `version.json` con el SHA y comprobación del
+  > servido. `bash -n` y `shellcheck` v0.10.0 en verde en local; la línea de `version.json` se probó en local. Falta
+  > la salida del siguiente despliegue en la EC2 (responsable).
 - [ ] T146 [US7] Crear `evidencia/scripts/evidencia-despliegue.sh` y `.ps1`:
   - `curl -sI` a la raíz, a un `assets/*` (dos veces, para ver `MISS` y `HIT`), a `/api/v1/salud/listo` y a
     `/version.json`;
@@ -1270,19 +1318,35 @@ publicacion/secretos/cuentas-publicadas.json`.
   > **Parte de CDN (separada): no cumplida.** La comprobación de `MISS`/`HIT` en `cf-cache-status` no se puede
   > ejecutar porque Cloudflare no hace de proxy (decisión del responsable). Se registra como "CDN no cumplida" en la
   > evidencia, sin simularla.
-- [ ] T147 [US7] Ampliar el trabajo `herramientas` de la CI: `node --test publicacion/test/` (incluido
+  >
+  > **Script construido (2026-12-11), sin marcar:** `evidencia-despliegue.mjs`, `.sh` y `.ps1`; 6 de 6 pruebas en
+  > verde; corrida local contra Caddy con `tls internal` en
+  > `evidencia/despliegue/2026-12-11-0949-verificacion-local-caddy/` (todo cumple; CDN "no cumple"). Falta la corrida
+  > contra `ayacuchobarber.shop` (responsable).
+- [x] T147 [US7] Ampliar el trabajo `herramientas` de la CI: `node --test publicacion/test/` (incluido
       `gitignore.test.mjs` con `git check-ignore`), y `publicacion` en Prettier y ESLint.
 
   > **Ajuste (2026-12-10):** la carpeta es `despliegue-aws/` en lugar de `publicacion/` (`node --test
   > despliegue-aws/test/`, Prettier y ESLint); los pasos `caddy validate` y `bash -n` son de T138b y T145b.
+  >
+  > **Hecho (2026-12-11):** más `shellcheck` y `docker compose config -q` de los overrides de la EC2. Los mismos
+  > comandos, en verde en local.
 
-- [ ] T148 [US7] Hacer pasar T131 a T136 y `test:arch`. En la copia de verificación, sin túnel real, levantar la
+- [x] T148 [US7] Hacer pasar T131 a T136 y `test:arch`. En la copia de verificación, sin túnel real, levantar la
       publicación con el perfil, salvo `cloudflared`, y comprobar el 8081 desde la red con `docker compose exec` y un
       `Host` de prueba.
 
   > **Reescrita (2026-12-10):** hacer pasar T131 a T135 y T136b, y `test:arch`. En la copia de verificación
   > (`barberias-verificacion`), poner delante del 8080 un Caddy local con `tls internal` y el override de T137, y
   > comprobar con `curl -k` que el backend ve la IP enviada en `X-Forwarded-For` y que `www` redirige. No toca la EC2.
+  >
+  > **Hecho (2026-12-11):** `test:int -- escalado` 8 suites, **80 de 80**; `test:arch` 3 suites, **52 de 52**;
+  > `node --test` **179 de 179**. Copia aislada (proyecto `barberias-ec2-local`, base nueva) con
+  > `docker-compose.aws.yml` y un Caddy local con `tls internal`:
+  > [acta](../../tecnologia/plataforma-barberias/evidencia/despliegue/2026-12-11-0949-verificacion-local-caddy/verificacion-ip-real.md).
+  > El log de Nginx registra la IP que ve Caddy (no la suplantada ni la del puente); el bloqueo de A no alcanza a B;
+  > `www.`, `api.` y `admin.` → 301; la cuenta generada por la semilla entra a través de Caddy. Aquí se halló el
+  > defecto del montaje anidado (ver T137).
 
 - [ ] T149 [US7] **Del responsable:** con la demo de desarrollo detenida, ejecutar `publicacion/levantar` y la
       semilla en el modo publicación. Comprobar que `https://ayacuchobarber.shop` responde y que entra con una cuenta de
@@ -1301,7 +1365,7 @@ publicacion/secretos/cuentas-publicadas.json`.
   > **Reescrita (2026-12-10):** SC-010 se mide **contra la EC2** y solo cuando el actualizador de T142 esté instalado
   > en ella; hasta entonces queda "sin medir". **Parte de CDN (separada): no cumplida**: no hay `cf-cache-status` que
   > guardar.
-- [ ] T151 [US7] Actualizar **en este commit**:
+- [x] T151 [US7] Actualizar **en este commit**:
   - `docs/02-arquitectura-software/despliegue-y-escalabilidad.md`: nueva §2.3, "Publicación de demostración":
     - el diagrama;
     - **el análisis de FR-035** (análisis M7): las alternativas (a) a (d) de ADR-035 y la tabla de research R09
@@ -1327,6 +1391,10 @@ publicacion/secretos/cuentas-publicadas.json`.
   > `07-decisiones`: ADR-035 registrado como aprobado y revisado, y ADR-037 (ya registrados el 2026-12-10). En
   > `05-riesgos`: sin respaldos, migraciones sin vuelta atrás, corte breve en cada despliegue, secretos SMTP en la EC2,
   > costo de la EC2 y límites de Let's Encrypt.
+  >
+  > **Hecho (2026-12-11):** `despliegue-y-escalabilidad.md` §2.3 y nota en §5; `seguridad-y-privacidad.md` §4.6;
+  > notas en los niveles 1 y 2 del C4; `05-riesgos.md` R20 a R23; `04-pruebas.md` §5.6; `trazabilidad.md` §4.9;
+  > `tecnologias.md` (Caddy); README raíz y de la plataforma. ADR-037 ya estaba registrado (2026-12-10).
 
 - [ ] T152 [US7] Verificación de la fase 7:
   - `npm run test:int -- escalado`, `test:arch` y `node --test` en verde;
@@ -1341,6 +1409,15 @@ publicacion/secretos/cuentas-publicadas.json`.
   > `cuentas-publicadas.json`; `Caddyfile` y `docker-compose.aws.yml` sin secretos ni IPs públicas (T136b);
   > `caddy validate` y `bash -n desplegar.sh` en verde; `.github/workflows/despliegue-aws.yml` **no** versionado y
   > ningún flujo con credenciales de despliegue; búsqueda de patrones de token sin resultados; el resto igual.
+  >
+  > **Parte local hecha (2026-12-11), sin marcar hasta la CI:** `test:int -- escalado` 80/80, `test:arch` 52/52,
+  > `node --test` 179/179; Prettier 3.9.10 y ESLint 9.39.5 en verde (con `despliegue-aws`); `revisar-secretos` y
+  > `revisar-superusuario` en verde; `validar-compose` y los 7 `docker compose config -q` de la CI con `.env.example`
+  > en una copia temporal, en 0; `caddy validate` "Valid configuration"; `bash -n` y `shellcheck` v0.10.0 de los dos
+  > scripts en 0; `git status` sin `.env`, `aws.env`, `actualizador.env` ni `cuentas-publicadas.json`;
+  > `.github/workflows/despliegue-aws.yml` sin versionar; búsqueda de tokens de GitHub, llaves de AWS y llaves
+  > privadas: solo el marcador de desarrollo ya existente de `.env.example`. Falta la CI en verde con
+  > `artefacto-frontend` tras el push del responsable.
 
 - [ ] T153 [US7] **Del responsable:** commit y push de la fase 7: `feat(009): demo publicada en ayacuchobarber.shop
 por túnel con CDN y CD por extracción (fase 7, US7)`.

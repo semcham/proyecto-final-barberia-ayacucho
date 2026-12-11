@@ -50,6 +50,8 @@ export default [
       'scripts/**/*.mjs',
       'semilla/**/*.mjs',
       'publicacion/**/*.mjs',
+      // 009, fase 7 (ADR-037): el actualizador de la EC2 y las pruebas de despliegue-aws/.
+      'despliegue-aws/**/*.mjs',
       'evidencia/scripts/**/*.mjs',
       'e2e/**/*.mjs',
       '*.config.mjs',

@@ -1,0 +1,33 @@
+# Solo para la EC2 de la demo publicada (009, fase 7, T137; ADR-037). Lo monta despliegue-aws/docker-compose.aws.yml
+# junto a las plantillas de nginx/templates/, que NO cambian: el entorno local sigue igual.
+#
+# Problema que corrige (docs/05-gestion/04-pruebas.md §5.6, verificado el 2026-12-11): en la EC2, Caddy termina el
+# HTTPS y se conecta a 127.0.0.1:8080; Docker reenvía esa conexión desde la puerta del puente (172.28.0.1). Sin
+# set_real_ip_from, Nginx tomaba esa dirección como la del cliente y la enviaba al backend en X-Forwarded-For
+# ($remote_addr), así que todos los visitantes compartían la misma IP para los límites por IP y los registros.
+#
+# 1. IP real (módulo realip, en el contexto http: rige para todos los server de este Nginx). Solo se confía en
+#    X-Forwarded-For cuando la conexión viene del proxy de confianza (${IP_PROXY_CONFIABLE}, la puerta del puente por
+#    la que llega Caddy). Con real_ip_recursive on se toma la última dirección no confiable de la cadena: lo que un
+#    cliente escriba a la izquierda de X-Forwarded-For se descarta, porque Caddy agrega la IP con la que lo vio.
+#    Desde cualquier otra dirección, la cabecera se ignora. Después, web.conf.template envía al backend
+#    X-Forwarded-For $remote_addr, que ya es la IP del visitante; el backend solo confía en la IP de Nginx
+#    (PROXIES_CONFIABLES).
+set_real_ip_from ${IP_PROXY_CONFIABLE};
+real_ip_header X-Forwarded-For;
+real_ip_recursive on;
+
+# 2. Host reservados del dominio publicado: redirección permanente al dominio raíz. No resuelven ninguna barbería (el
+#    subdominio por barbería es de la fase 8 y el aislamiento nunca depende del host, FR-045). En la EC2, Caddy solo
+#    acepta la raíz y www; este bloque es una segunda barrera si algún día se agrega un comodín.
+#
+#    ORDEN: este archivo se llama web.ec2.conf para quedar DESPUÉS de web.conf en conf.d (Nginx los incluye en orden
+#    alfabético). Así el server de web.conf sigue siendo el predeterminado del 8080 y atiende la raíz, 127.0.0.1 (la
+#    comprobación de salud de desplegar.sh) y cualquier otro host. Lo comprueba nginx-publicacion.spec.ts.
+server {
+    listen 8080;
+    server_name www.${DOMINIO_PUBLICO} api.${DOMINIO_PUBLICO} admin.${DOMINIO_PUBLICO} app.${DOMINIO_PUBLICO}
+                panel.${DOMINIO_PUBLICO} mail.${DOMINIO_PUBLICO} correo.${DOMINIO_PUBLICO};
+    server_tokens off;
+    return 301 https://${DOMINIO_PUBLICO}$request_uri;
+}

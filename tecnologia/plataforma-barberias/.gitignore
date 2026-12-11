@@ -18,6 +18,13 @@ evidencia/**/no-versionado/
 # 009 (US4; research R06): la réplica extra que escribe carga/escalado/agregar-instancia solo durante la medición de PR03.
 nginx/upstream-extra/*.conf
 
+# 009 (US7, fase 7, T139; ADR-037): secretos de la demo publicada en la EC2. Viven fuera del repositorio
+# (~/barberias-secretos/), pero si alguien los copia aquí, git no los toma. Los ejemplos sí se versionan.
+**/cuentas-publicadas.json
+despliegue-aws/aws.env
+despliegue-aws/actualizador/actualizador.env
+despliegue-aws/secretos/
+
 # Sistema y editores
 .DS_Store
 Thumbs.db

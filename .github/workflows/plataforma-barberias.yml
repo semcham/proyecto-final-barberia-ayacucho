@@ -93,9 +93,17 @@ jobs:
         with:
           node-version: 22
       # Desde Node 22, `node --test` recibe patrones de archivos, no carpetas.
-      - run: node --test "scripts/test/*.test.mjs" "semilla/test/*.test.mjs" "evidencia/scripts/test/*.test.mjs" "carga/test/*.test.mjs" "e2e/test/*.test.mjs"
-      - run: npx --yes prettier@3.9.10 --check scripts semilla evidencia/scripts carga e2e herramientas.eslint.config.mjs
-      - run: npx --yes eslint@9.39.5 -c herramientas.eslint.config.mjs scripts semilla evidencia/scripts carga e2e herramientas.eslint.config.mjs
+      # 009 (US7, fase 7, T147): despliegue-aws/test/ incluye T133 (git check-ignore de los secretos de la EC2), T135
+      # (actualizador con una API de GitHub falsa) y T136b (sin secretos ni IPs públicas, todo en 127.0.0.1 y
+      # `caddy validate`, con Docker del runner).
+      - run: node --test "scripts/test/*.test.mjs" "semilla/test/*.test.mjs" "evidencia/scripts/test/*.test.mjs" "carga/test/*.test.mjs" "e2e/test/*.test.mjs" "despliegue-aws/test/*.test.mjs"
+      - run: npx --yes prettier@3.9.10 --check scripts semilla evidencia/scripts carga e2e despliegue-aws herramientas.eslint.config.mjs
+      - run: npx --yes eslint@9.39.5 -c herramientas.eslint.config.mjs scripts semilla evidencia/scripts carga e2e despliegue-aws herramientas.eslint.config.mjs
+      # 009 (US7, fase 7, T145b y T138b; ADR-037): los scripts de la EC2 se revisan (sin ejecutarse) y el Caddyfile se
+      # valida con la imagen oficial. Solo "verificar": la CI no despliega ni tiene credenciales (principio XII).
+      - run: bash -n despliegue-aws/desplegar.sh && bash -n despliegue-aws/reiniciar-publicacion.sh
+      - run: shellcheck despliegue-aws/desplegar.sh despliegue-aws/reiniciar-publicacion.sh
+      - run: docker run --rm --network none -v "$PWD/despliegue-aws:/etc/despliegue:ro" caddy:2.10.2-alpine caddy validate --config /etc/despliegue/Caddyfile --adapter caddyfile
       - run: node evidencia/scripts/revisar-secretos.mjs
       # 009 (US5, T121 y T122; FR-027): nadie usa el superusuario postgres fuera de su lista permitida.
       - run: node evidencia/scripts/revisar-superusuario.mjs
@@ -103,11 +111,42 @@ jobs:
       # El .env del runner sale de .env.example (valores solo de desarrollo; ningún secreto) y se descarta con el runner.
       - run: node scripts/validar-compose.mjs docker-compose.yml
       - run: cp .env.example .env && docker compose config -q && docker compose --profile herramientas config -q && docker compose --profile carga config -q && docker compose --profile e2e config -q && docker compose -f docker-compose.yml -f docker-compose.medicion.yml config -q
+      # 009 (US7, fase 7): el override de la EC2 (y el de la semilla con Mailpit) con el mismo .env de ejemplo. Las
+      # variables SMTP_AWS_* no existen en el runner: van vacías (no hay ningún secreto en la CI).
+      - run: docker compose -f docker-compose.yml -f despliegue-aws/docker-compose.aws.yml --profile produccion config -q && docker compose -f docker-compose.yml -f despliegue-aws/docker-compose.aws.yml -f despliegue-aws/docker-compose.semilla-mailpit.yml --profile herramientas config -q
       # 009 (US2, T062): el paquete e2e/ (solo dependencias de prueba): instalación limpia, auditoría desde nivel alto y
       # tipos de TypeScript. No ejecuta navegadores: los recorridos van en el trabajo manual `e2e`.
       - name: Paquete e2e (npm ci, npm audit y tsc)
         working-directory: tecnologia/plataforma-barberias/e2e
         run: npm ci && npm audit --audit-level=high && npm run typecheck
+
+  # 009 (US7, fase 7, T141; aclaración PATCH 1.7.2 del principio XII; ADR-037): la interfaz compilada de cada `push` a
+  # main con backend, frontend y herramientas en verde, como artefacto de la corrida (7 días). Es "construir": sin
+  # secretos, sin base de datos y SIN desplegar. El actualizador de la EC2 (CD por extracción) solo publica un SHA cuya
+  # corrida verde tiene este artefacto; la EC2 compila su propia copia con desplegar.sh.
+  artefacto-frontend:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [backend, frontend, herramientas]
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tecnologia/plataforma-barberias/frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tecnologia/plataforma-barberias/frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: printf '{"sha":"%s","fecha":"%s"}\n' "$GITHUB_SHA" "$(date -u +%FT%TZ)" > dist/version.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: tecnologia/plataforma-barberias/frontend/dist
+          retention-days: 7
+          if-no-files-found: error
 
   # 009 (US2, FR-015; T063): los 5 recorridos E2E contra Compose en el runner, SOLO a mano (workflow_dispatch), para la
   # evaluación de estabilidad (3 corridas). Solo si las 5 corridas locales y las 3 de aquí pasan, se agregará a los

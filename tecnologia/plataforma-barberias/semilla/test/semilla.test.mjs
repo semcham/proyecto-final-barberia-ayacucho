@@ -2,7 +2,9 @@
 // necesita Docker, no toca ninguna base de datos y nunca ve una contraseña real.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cargarSemilla, CODIGOS } from '../cargar-semilla.mjs';
 
@@ -461,6 +463,164 @@ test('un cliente que quedó sin verificar con un enlace ya inválido: pide el re
   assert.equal(r.codigo, CODIGOS.OK, r.mensaje);
   assert.equal(api.cuentas.get(cliente.correo).verificado, true);
   assert.equal(api.llamadas.filter((l) => l.ruta === '/cuenta/verificacion/reenvio').length, 1);
+});
+
+// T134 de 009 (US7, fase 7; research R04): el modo publicación genera contraseñas al azar, las escribe solo en el
+// archivo de salida (de forma atómica y con permisos de solo el usuario) y nunca las imprime.
+const cuentasDe = (datos) =>
+  datos.barberias.flatMap((b) => [
+    b.propietario.correo,
+    ...b.barberos.filter((x) => x.usuario).map((x) => x.usuario.correo),
+    ...b.clientes.map((c) => c.correo),
+  ]);
+
+function conSalidaTemporal(prueba) {
+  return async () => {
+    const carpeta = mkdtempSync(join(tmpdir(), 'cuentas-'));
+    try {
+      await prueba(join(carpeta, 'cuentas-publicadas.json'), carpeta);
+    } finally {
+      rmSync(carpeta, { recursive: true, force: true });
+    }
+  };
+}
+
+/** Ejecuta `fn` capturando todo lo que se escriba en la consola o en stdout/stderr. */
+async function capturarSalida(fn) {
+  const escrito = [];
+  const originales = {
+    log: console.log,
+    error: console.error,
+    warn: console.warn,
+    info: console.info,
+    out: process.stdout.write,
+    err: process.stderr.write,
+  };
+  const guardar = (...a) => escrito.push(a.map(String).join(' '));
+  console.log = console.error = console.warn = console.info = guardar;
+  process.stdout.write = process.stderr.write = (texto) => (escrito.push(String(texto)), true);
+  try {
+    return { resultado: await fn(), escrito: escrito.join('\n') };
+  } finally {
+    console.log = originales.log;
+    console.error = originales.error;
+    console.warn = originales.warn;
+    console.info = originales.info;
+    process.stdout.write = originales.out;
+    process.stderr.write = originales.err;
+  }
+}
+
+test(
+  'modo publicación: contraseñas distintas por cuenta, que cumplen la política, solo en el archivo y sin imprimirlas',
+  conSalidaTemporal(async (salida, carpeta) => {
+    const api = new ApiFalsa();
+    const registro = [];
+    const { resultado: r, escrito } = await capturarSalida(() =>
+      cargarSemilla(
+        opciones(api, { modo: 'publicacion', salidaCuentas: salida, log: (t) => registro.push(t) }),
+      ),
+    );
+    assert.equal(r.codigo, CODIGOS.OK, r.mensaje);
+    const archivo = JSON.parse(readFileSync(salida, 'utf8'));
+    assert.match(archivo.generado, /^\d{4}-\d{2}-\d{2}T/);
+    const correos = cuentasDe(DATOS);
+    assert.deepEqual(archivo.cuentas.map((c) => c.correo).sort(), [...correos].sort());
+    const contrasenas = archivo.cuentas.map((c) => c.contrasena);
+    assert.equal(new Set(contrasenas).size, contrasenas.length, 'una contraseña distinta por cuenta');
+    const deDatos = new Set(DATOS.barberias.flatMap((b) => [b.propietario.contrasena]));
+    for (const c of archivo.cuentas) {
+      assert.ok(c.contrasena.length >= 10 && c.contrasena.length <= 128, c.correo);
+      assert.match(c.contrasena, /[A-Z]/);
+      assert.match(c.contrasena, /[a-z]/);
+      assert.match(c.contrasena, /[0-9]/);
+      assert.ok(!c.contrasena.toLowerCase().includes(c.correo.split('@')[0].toLowerCase()));
+      assert.ok(!deDatos.has(c.contrasena), 'no reutiliza las contraseñas de desarrollo de datos.json');
+      assert.ok(['propietario', 'barbero', 'cliente'].includes(c.rol));
+      // La cuenta de la API quedó con esa contraseña (la falsa la guarda en claro; la real, solo el hash).
+      assert.equal(api.cuentas.get(c.correo).contrasena, c.contrasena, c.correo);
+    }
+    const todoLoImpreso = `${escrito}\n${registro.join('\n')}\n${r.mensaje}`;
+    for (const contrasena of contrasenas) assert.ok(!todoLoImpreso.includes(contrasena));
+    // Escritura atómica: en la carpeta solo queda el archivo final (ningún temporal).
+    assert.deepEqual(readdirSync(carpeta), ['cuentas-publicadas.json']);
+    if (process.platform !== 'win32') assert.equal(statSync(salida).mode & 0o777, 0o600);
+  }),
+);
+
+test(
+  'modo publicación, segunda corrida con el mismo archivo: 0 creadas y las contraseñas no cambian',
+  conSalidaTemporal(async (salida) => {
+    const api = new ApiFalsa();
+    const primera = await cargarSemilla(opciones(api, { modo: 'publicacion', salidaCuentas: salida }));
+    assert.equal(primera.codigo, CODIGOS.OK, primera.mensaje);
+    const antes = JSON.parse(readFileSync(salida, 'utf8')).cuentas;
+    const r = await cargarSemilla(opciones(api, { modo: 'publicacion', salidaCuentas: salida }));
+    assert.equal(r.codigo, CODIGOS.OK, r.mensaje);
+    assert.equal(totalCreadas(r.resumen), 0);
+    assert.deepEqual(JSON.parse(readFileSync(salida, 'utf8')).cuentas, antes);
+  }),
+);
+
+test(
+  'modo publicación con una cuenta existente cuya contraseña guardada no sirve: código 4',
+  conSalidaTemporal(async (salida) => {
+    const api = new ApiFalsa();
+    // La demo ya tiene las cuentas (de una carga anterior), pero el archivo de cuentas se perdió o es de otra base.
+    await cargarSemilla(opciones(api, { modo: 'publicacion', salidaCuentas: salida }));
+    rmSync(salida);
+    const { resultado: r, escrito } = await capturarSalida(() =>
+      cargarSemilla(opciones(api, { modo: 'publicacion', salidaCuentas: salida })),
+    );
+    assert.equal(r.codigo, 4);
+    assert.equal(CODIGOS.CONTRASENA_GUARDADA_NO_SIRVE, 4);
+    assert.match(r.mensaje, /reiniciar-publicacion/);
+    assert.equal(escrito, '');
+  }),
+);
+
+test(
+  'modo publicación con --reiniciar-contrasenas: genera contraseñas nuevas aunque exista el archivo',
+  conSalidaTemporal(async (salida) => {
+    const api = new ApiFalsa();
+    await cargarSemilla(opciones(api, { modo: 'publicacion', salidaCuentas: salida }));
+    const antes = new Map(
+      JSON.parse(readFileSync(salida, 'utf8')).cuentas.map((c) => [c.correo, c.contrasena]),
+    );
+    // reiniciar-publicacion recrea la base antes de llamar a la semilla: una API nueva y vacía.
+    const nueva = new ApiFalsa();
+    const r = await cargarSemilla(
+      opciones(nueva, { modo: 'publicacion', salidaCuentas: salida, reiniciarContrasenas: true }),
+    );
+    assert.equal(r.codigo, CODIGOS.OK, r.mensaje);
+    for (const c of JSON.parse(readFileSync(salida, 'utf8')).cuentas) {
+      assert.notEqual(c.contrasena, antes.get(c.correo), c.correo);
+    }
+  }),
+);
+
+test('--reiniciar-contrasenas sin --modo publicacion termina con código 3', async () => {
+  const api = new ApiFalsa();
+  for (const extra of [{}, { modo: 'local' }]) {
+    const r = await cargarSemilla(opciones(api, { reiniciarContrasenas: true, ...extra }));
+    assert.equal(r.codigo, 3);
+  }
+  assert.equal(api.llamadas.length, 0);
+});
+
+test('modo publicación sin --salida-cuentas: error sin llamar a la API', async () => {
+  const api = new ApiFalsa();
+  const r = await cargarSemilla(opciones(api, { modo: 'publicacion' }));
+  assert.equal(r.codigo, CODIGOS.ERROR);
+  assert.match(r.mensaje, /--salida-cuentas/);
+  assert.equal(api.llamadas.length, 0);
+});
+
+test('un modo desconocido termina con error sin llamar a la API', async () => {
+  const api = new ApiFalsa();
+  const r = await cargarSemilla(opciones(api, { modo: 'otro' }));
+  assert.equal(r.codigo, CODIGOS.ERROR);
+  assert.equal(api.llamadas.length, 0);
 });
 
 test('si el correo de verificación no llega al buzón, termina con un error claro (sin token en el mensaje)', async () => {

@@ -1,29 +1,73 @@
 # Despliegue en AWS (EC2): solo Nginx escucha, y solo en 127.0.0.1; Caddy publica el HTTPS.
 # El correo sale por SMTP real (Gmail, puerto 587 con STARTTLS); usuario y clave vienen del .env del servidor (no van al repositorio).
+#
+# 009, fase 7 (ADR-037): desplegar.sh lo copia a la raíz de la plataforma, así que las rutas relativas (./) son las de
+# tecnologia/plataforma-barberias/. No es el despliegue objetivo (ALB con varias instancias, ADR-006): es la demo.
+#
+# T140: la interfaz y la API en el mismo origen, el dominio publicado (sin secretos; cambia con DOMINIO_PUBLICO).
+x-dominio-publico: &dominio-publico
+  CORS_ORIGIN: https://${DOMINIO_PUBLICO:-ayacuchobarber.shop}
+  FRONTEND_BASE_URL: https://${DOMINIO_PUBLICO:-ayacuchobarber.shop}
+  URL_PUBLICA: https://${DOMINIO_PUBLICO:-ayacuchobarber.shop}
+  PAGOS_URL_RETORNO: https://${DOMINIO_PUBLICO:-ayacuchobarber.shop}/app/suscripcion
+
 services:
   nginx:
     ports: !override
-      - "127.0.0.1:8080:8080"
+      - '127.0.0.1:8080:8080'
+    # T137: IP real detrás de Caddy y Host reservados (docs/05-gestion/04-pruebas.md §5.6). La puerta del puente es la
+    # primera dirección de RED_SUBRED (172.28.0.0/24 por defecto): si cambia RED_SUBRED, cambia también esta variable.
+    environment:
+      IP_PROXY_CONFIABLE: ${IP_PROXY_CONFIABLE:-172.28.0.1}
+      DOMINIO_PUBLICO: ${DOMINIO_PUBLICO:-ayacuchobarber.shop}
+    # Las plantillas se montan una por una: un archivo montado DENTRO de la carpeta ./nginx/templates (de solo lectura)
+    # impide arrancar el contenedor ("read-only file system"; hallado en la verificación local T148). Si se agrega
+    # una plantilla nueva en nginx/templates/, hay que agregarla también aquí.
+    volumes: !override
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/templates/default.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ./nginx/templates/web.conf.template:/etc/nginx/templates/web.conf.template:ro
+      - ./despliegue-aws/nginx/web.ec2.conf.template:/etc/nginx/templates/web.ec2.conf.template:ro
+      - ./nginx/upstream-extra:/etc/nginx/upstream-extra:ro
+      - type: volume
+        source: frontend-dist
+        target: /usr/share/nginx/html
+        read_only: true
+        volume:
+          nocopy: true
   db:
     ports: !reset []
   redis:
     ports: !reset []
   mailpit:
     ports: !override
-      - "127.0.0.1:8025:8025"
-      - "127.0.0.1:1025:1025"
+      - '127.0.0.1:8025:8025'
+      - '127.0.0.1:1025:1025'
+  # 009, fase 7 (T136b): los simuladores y Vite tampoco escuchan fuera de la EC2 (antes se publicaban en todas las
+  # interfaces y solo los frenaba el grupo de seguridad). Se siguen alcanzando con un túnel SSH a 127.0.0.1.
+  pasarela-simulada:
+    ports: !override
+      - '127.0.0.1:3100:3100'
+  whatsapp-simulado:
+    ports: !override
+      - '127.0.0.1:3200:3200'
+  frontend:
+    ports: !override
+      - '127.0.0.1:5173:5173'
   backend-1:
     environment:
+      <<: *dominio-publico
       SMTP_HOST: smtp.gmail.com
-      SMTP_PUERTO: "587"
+      SMTP_PUERTO: '587'
       SMTP_TLS: starttls
       SMTP_USUARIO: ${SMTP_AWS_USUARIO}
       SMTP_CLAVE: ${SMTP_AWS_CLAVE}
       CORREO_REMITENTE: ${SMTP_AWS_USUARIO}
   backend-2:
     environment:
+      <<: *dominio-publico
       SMTP_HOST: smtp.gmail.com
-      SMTP_PUERTO: "587"
+      SMTP_PUERTO: '587'
       SMTP_TLS: starttls
       SMTP_USUARIO: ${SMTP_AWS_USUARIO}
       SMTP_CLAVE: ${SMTP_AWS_CLAVE}

@@ -92,5 +92,6 @@ En algunos diagramas se usa además rojo para una solicitud rechazada. Los diagr
 - La plataforma es **solo web**: no aparece ninguna aplicación móvil nativa (evolución futura).
 - Los clientes **no pagan citas** en esta etapa: el proveedor de pagos solo se relaciona con la suscripción de las barberías.
 - Ningún sistema externo accede directamente a la base de datos.
+- **Demo publicada (009, fase 7; ADR-037):** los usuarios llegan por `https://ayacuchobarber.shop`. **Cloudflare** solo resuelve el DNS (sin proxy ni CDN) y **GitHub** solo es consultado por el actualizador de la EC2 (CD por extracción). Son infraestructura del despliegue de demostración, no sistemas con los que la plataforma intercambie datos de negocio, por eso no se agregan al diagrama.
 
 **Siguiente nivel:** [Nivel 2 – Contenedores](Nivel2-DiagramadeContenedores.md).

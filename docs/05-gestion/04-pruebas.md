@@ -864,3 +864,16 @@ Pruebas **manuales**, hechas a mano en `https://ayacuchobarber.shop`; no son pru
 - **Corrección prevista:** tareas T131, T132 y T137 de la fase 7 de 009, adaptadas el 2026-12-10: un override de
   Nginx solo para la EC2 con `set_real_ip_from` (el proxy de confianza), `real_ip_header X-Forwarded-For` y
   `real_ip_recursive on`, con su prueba de integración. **Todavía no aplicada.**
+- **Actualización 2026-12-11 (fase 7 de 009, en local):**
+  - **Efecto confirmado** por `backend/test/integration/escalado/nginx-publicacion.spec.ts` (T132) con la
+    configuración de antes: dos visitantes distintos llegan al backend con la misma IP, y tras 5 inicios de sesión
+    fallidos del visitante A, el ingreso **correcto** del visitante B recibe **429** (el contador es por cuenta e IP).
+  - **Corrección en el repositorio:** `despliegue-aws/nginx/web.ec2.conf.template`, montado por
+    `docker-compose.aws.yml` (T137). Con ella, la misma prueba da 200 para B y 429 para A; desde una dirección que no
+    es de confianza, `X-Forwarded-For` se ignora; lo escrito a la izquierda de la cadena se descarta (16 de 16 pruebas).
+  - **Verificación local de punta a punta** (T148) con el override de la EC2 y un Caddy con `tls internal`:
+    [acta](../../tecnologia/plataforma-barberias/evidencia/despliegue/2026-12-11-0949-verificacion-local-caddy/verificacion-ip-real.md).
+    Al verificar apareció otro defecto, ya corregido: el archivo montado dentro de la carpeta de plantillas de solo
+    lectura impedía arrancar Nginx.
+  - **Pendiente del responsable:** desplegar en la EC2 y revisar que el registro de Nginx muestre IPs de visitantes
+    (sin copiarlas a la evidencia).

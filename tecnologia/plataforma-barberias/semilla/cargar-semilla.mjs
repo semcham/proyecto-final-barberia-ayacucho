@@ -8,16 +8,85 @@
 //                                   [--buzon http://localhost:8025]
 //
 // En Docker Compose: `docker compose --profile herramientas run --rm semilla` (servicio de docker-compose.yml).
-// Códigos: 0 todo existe o se creó; 1 error; 3 --reiniciar-contrasenas en el modo local (rechazado).
-// El modo `publicacion` y --reiniciar-contrasenas con él se construyen en la fase 7 de 009 (US7).
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+//
+// Modo publicación (fase 7 de 009, US7; T143): `--modo publicacion --salida-cuentas <archivo>` para la demo publicada
+// en la EC2. Las contraseñas de datos.json (de desarrollo) se reemplazan por contraseñas al azar
+// (`lib/contrasenas.mjs`), que se guardan SOLO en <archivo> (escritura atómica, permisos 600) ANTES de llamar a la API,
+// para no perder nunca la de una cuenta creada. Si el archivo ya existe, se reutilizan sus contraseñas (idempotente);
+// con --reiniciar-contrasenas se generan otras (lo usa reiniciar-publicacion, que antes recrea la base). Nunca se
+// imprimen. El archivo no se versiona (.gitignore: **/cuentas-publicadas.json).
+//
+// Códigos: 0 todo existe o se creó; 1 error; 3 --reiniciar-contrasenas fuera del modo publicación (rechazado);
+// 4 en el modo publicación, una cuenta ya existe y la contraseña guardada no le sirve.
+import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { crearApi, ErrorApi } from './lib/api.mjs';
 import { leerTokenDeCuenta } from './lib/buzon.mjs';
+import { contrasenaAlAzar } from './lib/contrasenas.mjs';
 import { buscarCitaExistente, diaDeAtencion, inicioIso, mismosTramos } from './lib/idempotencia.mjs';
 
-export const CODIGOS = { OK: 0, ERROR: 1, REINICIO_RECHAZADO: 3 };
+export const CODIGOS = {
+  OK: 0,
+  ERROR: 1,
+  REINICIO_RECHAZADO: 3,
+  CONTRASENA_GUARDADA_NO_SIRVE: 4,
+};
+
+/** Una cuenta ya existe y no inicia sesión con la contraseña de los datos (de datos.json o del archivo de cuentas). */
+class ErrorCuentaExistente extends Error {}
+
+/** Escritura atómica: un temporal en la misma carpeta, con permisos de solo el usuario, y luego `rename`. */
+function escribirAtomico(ruta, texto) {
+  const temporal = join(dirname(ruta), `.${basename(ruta)}.${process.pid}.tmp`);
+  try {
+    writeFileSync(temporal, texto, { encoding: 'utf8', mode: 0o600 });
+    renameSync(temporal, ruta);
+  } finally {
+    rmSync(temporal, { force: true });
+  }
+}
+
+/**
+ * Modo publicación: copia de `datos` con las contraseñas del archivo de cuentas (o nuevas al azar), y el archivo ya
+ * escrito. Las cuentas de barbero sin `usuario` no tienen contraseña.
+ */
+function prepararCuentasPublicadas(datos, salida, reiniciar) {
+  const guardadas = new Map();
+  if (!reiniciar && existsSync(salida)) {
+    for (const c of JSON.parse(readFileSync(salida, 'utf8')).cuentas ?? [])
+      guardadas.set(c.correo, c.contrasena);
+  }
+  const usadas = new Set();
+  const para = (correo) => {
+    let contrasena = guardadas.get(correo);
+    while (!contrasena || usadas.has(contrasena)) contrasena = contrasenaAlAzar();
+    usadas.add(contrasena);
+    return contrasena;
+  };
+  const cuentas = [];
+  const copia = structuredClone(datos);
+  for (const b of copia.barberias) {
+    const barberia = b.slugEsperado ?? b.nombre;
+    b.propietario.contrasena = para(b.propietario.correo);
+    cuentas.push({
+      rol: 'propietario',
+      barberia,
+      correo: b.propietario.correo,
+      contrasena: b.propietario.contrasena,
+    });
+    for (const x of b.barberos.filter((y) => y.usuario)) {
+      x.usuario.contrasena = para(x.usuario.correo);
+      cuentas.push({ rol: 'barbero', barberia, correo: x.usuario.correo, contrasena: x.usuario.contrasena });
+    }
+    for (const c of b.clientes) {
+      c.contrasena = para(c.correo);
+      cuentas.push({ rol: 'cliente', barberia, correo: c.correo, contrasena: c.contrasena });
+    }
+  }
+  escribirAtomico(salida, `${JSON.stringify({ generado: new Date().toISOString(), cuentas }, null, 2)}\n`);
+  return copia;
+}
 const TIPOS = ['barberias', 'horarios', 'servicios', 'usuarios', 'barberos', 'clientes', 'citas'];
 
 function resumenVacio() {
@@ -29,33 +98,51 @@ function resumenVacio() {
  *   api: string, datos: object, fetch?: typeof fetch, modo?: 'local' | 'publicacion',
  *   reiniciarContrasenas?: boolean, hoy?: Date, log?: (texto: string) => void,
  *   versionTerminos?: string, versionPolitica?: string, espera?: (ms: number) => Promise<void>,
- *   buzon?: string, esperaBuzonMs?: number
+ *   buzon?: string, esperaBuzonMs?: number, salidaCuentas?: string
  * }} o
  */
 export async function cargarSemilla(o) {
   const log = o.log ?? ((t) => console.log(t));
   const modo = o.modo ?? 'local';
   const resumen = resumenVacio();
-  if (o.reiniciarContrasenas && modo === 'local') {
+  if (o.reiniciarContrasenas && modo !== 'publicacion') {
     return {
       codigo: CODIGOS.REINICIO_RECHAZADO,
       resumen,
       mensaje:
-        '--reiniciar-contrasenas se rechaza en el modo local: el volumen de desarrollo es del responsable y la semilla ' +
-        'nunca cambia contraseñas. Solo existe para la demo publicada (fase 7 de 009).',
+        '--reiniciar-contrasenas solo existe con --modo publicacion: el volumen de desarrollo es del responsable y la ' +
+        'semilla nunca cambia contraseñas en el modo local.',
     };
   }
-  if (modo !== 'local') {
-    return {
-      codigo: CODIGOS.ERROR,
-      resumen,
-      mensaje: `El modo "${modo}" todavía no existe: se construye en la fase 7 de 009.`,
-    };
+  if (modo !== 'local' && modo !== 'publicacion') {
+    return { codigo: CODIGOS.ERROR, resumen, mensaje: `Modo desconocido: "${modo}" (local o publicacion).` };
+  }
+  let datos = o.datos;
+  if (modo === 'publicacion') {
+    if (!o.salidaCuentas) {
+      return {
+        codigo: CODIGOS.ERROR,
+        resumen,
+        mensaje:
+          'El modo publicación exige --salida-cuentas <archivo> (fuera del repositorio o ignorado por git).',
+      };
+    }
+    try {
+      datos = prepararCuentasPublicadas(o.datos, resolve(o.salidaCuentas), o.reiniciarContrasenas === true);
+    } catch (error) {
+      // Sin el contenido del archivo en el mensaje: podría llevar contraseñas.
+      return {
+        codigo: CODIGOS.ERROR,
+        resumen,
+        mensaje: `No se pudo preparar el archivo de cuentas (${error.code ?? error.name}).`,
+      };
+    }
   }
 
   const api = crearApi({ base: o.api, fetch: o.fetch, espera: o.espera });
-  const zona = o.datos.zonaHoraria ?? 'America/Lima';
+  const zona = datos.zonaHoraria ?? 'America/Lima';
   const hoy = o.hoy ?? new Date();
+  const origen = modo === 'publicacion' ? 'el archivo de cuentas' : 'datos.json';
   const versionTerminos = o.versionTerminos ?? '2026-11';
   const versionPolitica = o.versionPolitica ?? '2026-11';
   const sumar = (tipo, creada) => (creada ? resumen[tipo].creadas++ : resumen[tipo].existentes++);
@@ -78,7 +165,7 @@ export async function cargarSemilla(o) {
   }
 
   try {
-    for (const b of o.datos.barberias) {
+    for (const b of datos.barberias) {
       // 1. Propietario y barbería: si su cuenta ya inicia sesión, la barbería existe (la carga normal nunca cambia
       //    contraseñas; si la cuenta existe con otra contraseña, se detiene con un error claro).
       let sesion;
@@ -101,8 +188,8 @@ export async function cargarSemilla(o) {
           { aceptar: [409] },
         );
         if (registro.estado === 409) {
-          throw new Error(
-            `La cuenta ${b.propietario.correo} ya existe pero no inicia sesión con la contraseña de datos.json: ` +
+          throw new ErrorCuentaExistente(
+            `La cuenta ${b.propietario.correo} ya existe pero no inicia sesión con la contraseña de ${origen}: ` +
               'la semilla no cambia contraseñas. Revisa la demo o usa una base nueva.',
           );
         }
@@ -215,8 +302,8 @@ export async function cargarSemilla(o) {
           { aceptar: [409] },
         );
         if (registro.estado === 409) {
-          throw new Error(
-            `La cuenta de cliente ${c.correo} ya existe pero no inicia sesión con la contraseña de datos.json.`,
+          throw new ErrorCuentaExistente(
+            `La cuenta de cliente ${c.correo} ya existe pero no inicia sesión con la contraseña de ${origen}.`,
           );
         }
         tokensClientes.set(c.correo, registro.datos.tokenAcceso);
@@ -269,6 +356,13 @@ export async function cargarSemilla(o) {
     }
   } catch (error) {
     const mensaje = error instanceof ErrorApi || error instanceof Error ? error.message : String(error);
+    if (error instanceof ErrorCuentaExistente && modo === 'publicacion') {
+      return {
+        codigo: CODIGOS.CONTRASENA_GUARDADA_NO_SIRVE,
+        resumen,
+        mensaje: `${mensaje} Para empezar de nuevo, el responsable ejecuta reiniciar-publicacion (borra los datos de la demo).`,
+      };
+    }
     return { codigo: CODIGOS.ERROR, resumen, mensaje };
   }
 
@@ -291,6 +385,7 @@ function argumentos(argv) {
     else if (a === '--datos') o.datos = argv[++i];
     else if (a === '--modo') o.modo = argv[++i];
     else if (a === '--reiniciar-contrasenas') o.reiniciarContrasenas = true;
+    else if (a === '--salida-cuentas') o.salidaCuentas = argv[++i];
     else if (a === '--version-terminos') o.versionTerminos = argv[++i];
     else if (a === '--version-politica') o.versionPolitica = argv[++i];
     else if (a === '--buzon') o.buzon = argv[++i];

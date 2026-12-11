@@ -1,0 +1,11 @@
+# Temporizador del actualizador de la EC2 (009, fase 7, T142; ADR-037): una comprobación cada 5 minutos.
+[Unit]
+Description=Comprueba cada 5 minutos si hay una corrida verde nueva de main para publicar
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

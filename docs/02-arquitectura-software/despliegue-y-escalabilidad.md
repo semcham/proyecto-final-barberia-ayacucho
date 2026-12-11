@@ -4,7 +4,7 @@ Decisión: [ADR-006](../01-analisis-de-sistema/07-decisiones-arquitectonicas.md#
 
 ## 1. Diagrama de despliegue (arquitectura objetivo, planificada)
 
-Este diagrama sigue **planificado** (ALB, réplicas en servidores separados, CDN, respaldos y despliegue continuo). Lo desplegado hoy en AWS es más simple: una sola EC2 con Docker Compose, Caddy con HTTPS y el dominio `ayacuchobarber.shop` con DNS en Cloudflare, sin CDN, sin balanceador externo y sin respaldos ([pruebas §5](../05-gestion/04-pruebas.md#5-despliegue-y-pruebas-en-producción-2026-12-08)). El entorno local está en la sección 2.1.
+Este diagrama sigue **planificado** (ALB, réplicas en servidores separados, CDN, respaldos y despliegue continuo). Lo desplegado hoy en AWS es más simple: una sola EC2 con Docker Compose, Caddy con HTTPS y el dominio `ayacuchobarber.shop` con DNS en Cloudflare, sin CDN, sin balanceador externo y sin respaldos ([pruebas §5](../05-gestion/04-pruebas.md#5-despliegue-y-pruebas-en-producción-2026-12-08)); su diseño, con la IP real y el CD por extracción de la fase 7 de 009, está en la sección 2.3. El entorno local está en la sección 2.1.
 
 ![Despliegue objetivo en AWS (planificado)](../../img/despliegue-escalabilidad.png)
 
@@ -158,6 +158,53 @@ El intervalo es `TAREAS_INTERVALO_MS` (5 minutos por defecto).
 | Tareas en las réplicas con candado de PostgreSQL    | **Amazon EventBridge Scheduler** que dispara la tarea (o la misma solución con candado, que no depende de cuántas réplicas haya) (ADR-024)                             |
 | `PLATAFORMA_LLAVE_TOTP`, `PAGOS_*` en `.env`        | AWS Secrets Manager                                                                                                                                                    |
 
+### 2.3 Publicación de demostración en una EC2 (funcionalidad 009, fase 7; ADR-037)
+
+**Es una demo, no el despliegue objetivo de la sección 1 ni producción.** Corre en **una sola EC2** siempre encendida,
+sin balanceador externo, sin respaldos de la base de datos y sin alta disponibilidad (FR-039, reescrito el 2026-12-10).
+
+```text
+Visitante ──HTTPS──▶ Caddy (EC2, Let's Encrypt; www → raíz) ──▶ 127.0.0.1:8080 ──▶ Nginx (Docker)
+   ▲                                                                            ├─▶ backend-1 ┐
+   │ DNS: Cloudflare, registros A de la raíz y www, SOLO DNS (sin proxy ni CDN) └─▶ backend-2 ┴▶ PostgreSQL, Redis
+   │
+GitHub Actions (CI: prueba y construye; NO despliega) ◀──consulta (token de solo lectura)── actualizador (EC2, cada 5 min)
+                                                                                              └─▶ desplegar.sh
+```
+
+- **Archivos** ([`despliegue-aws/`](../../tecnologia/plataforma-barberias/despliegue-aws/)): `Caddyfile`; el override
+  `docker-compose.aws.yml` (Nginx, Mailpit, los simuladores y Vite solo en `127.0.0.1`; la base y Redis sin puertos;
+  el dominio en `CORS_ORIGIN`, `FRONTEND_BASE_URL`, `URL_PUBLICA` y `PAGOS_URL_RETORNO`; correo por Gmail);
+  `nginx/web.ec2.conf.template` (IP real y Host reservados); `desplegar.sh`; `reiniciar-publicacion.sh`;
+  `docker-compose.semilla-mailpit.yml`; `actualizador/` (script, unidad y temporizador de systemd) y los ejemplos
+  `aws.env.example`, `actualizador/actualizador.env.example` y `cuentas-publicadas.example.json` (solo nombres).
+- **IP real del visitante:** Caddy agrega `X-Forwarded-For` y llega a Nginx por la puerta del puente de Docker
+  (`172.28.0.1`). Nginx confía en esa cabecera solo desde esa dirección (`set_real_ip_from`, `real_ip_recursive on`) y
+  se la pasa al backend, que solo confía en Nginx. Antes de la fase 7, todos los visitantes llegaban con `172.28.0.1`
+  y compartían los límites por IP ([04-pruebas §5.6](../05-gestion/04-pruebas.md)); la prueba `nginx-publicacion.spec.ts`
+  lo confirma y comprueba la corrección.
+- **CD por extracción (vía a, principio XII):** la CI solo prueba y guarda el artefacto `frontend-dist` de `main`. En
+  la EC2, un temporizador de systemd lanza `actualizar.mjs` cada 5 minutos: busca la última corrida verde de `push` en
+  `main` con ese artefacto, trae su SHA a `~/barberias-fuente`, ejecuta `desplegar.sh` (guardianes, `rsync` a `~/app`,
+  compilación de la interfaz, `version.json`, `up -d` y salud) y comprueba que `/version.json` muestre el SHA. Cada
+  publicación queda en `~/barberias-actualizador/publicaciones.jsonl` con los segundos desde el fin de la CI (SC-010).
+  Un fallo se registra y ese SHA no se reintenta. El flujo `despliegue-aws.yml` con runner self-hosted no se usa
+  (violaría el principio XII).
+- **Secretos:** en la EC2 y fuera del repositorio: el `.env` del servidor (SMTP), y en `~/barberias-secretos/` (700)
+  el archivo del token de GitHub (600, separado del `.env`) y `cuentas-publicadas.json`. Fuera de `~/app` porque
+  `desplegar.sh` sincroniza esa carpeta con `rsync --delete`. La CI no tiene ningún secreto de despliegue.
+- **Cuentas de la demo:** `--modo publicacion` de la semilla genera contraseñas al azar que no se publican;
+  `reiniciar-publicacion.sh --confirmar-borrado-de-la-demo` borra la base de la demo y vuelve a sembrar (solo el
+  responsable). Durante la semilla, el correo va a Mailpit para no enviar correos reales a `@ejemplo.test`.
+- **Riesgos aceptados (ADR-037):** sin respaldos; cada publicación aplica migraciones al arrancar el backend, sin
+  vuelta atrás automática, y deja la demo unos segundos sin servicio; secretos SMTP y token en la EC2; límites de
+  emisión de Let's Encrypt; memoria de la EC2 al compilar la interfaz; costo mensual; datos fuera del país.
+- **Verificado en local (T148, 2026-12-11):** proyecto aislado con el override de la EC2 y un Caddy con
+  `tls internal` ([evidencia](../../tecnologia/plataforma-barberias/evidencia/despliegue/2026-12-11-0949-verificacion-local-caddy/verificacion-ip-real.md)).
+  **Pendiente del responsable:** desplegar en la EC2 e instalar el actualizador (T149, T150).
+- **Diferencias con la sección 1:** sin ALB (Nginx dentro de la EC2 hace el reparto entre dos réplicas, ADR-030), sin
+  CDN (FR-041: CDN **no cumplida**), sin RDS ni ElastiCache, sin servidores separados y sin respaldos.
+
 ## 3. Balanceo de carga
 
 | Aspecto                      | Diseño                                                                                                                                                                                |
@@ -204,6 +251,10 @@ La interfaz se publica como archivos estáticos (`npm run build` en `frontend/` 
 | CORS                         | El backend acepta únicamente los orígenes de la interfaz web (lista explícita); métodos y cabeceras limitados; no se usa `*` con credenciales                                                                                                                |
 | Cookies/Tokens               | Token de acceso en cabecera `Authorization` (solo en memoria del navegador); renovación con cookie `rt` `Secure`, `HttpOnly`, `SameSite=Strict`; indicador no secreto `hay_sesion` (ADR-017). Detalle en [seguridad y privacidad](seguridad-y-privacidad.md) |
 | Notificaciones del proveedor | Ruta pública `POST /api/v1/pagos/notificaciones` con verificación de firma y límite de tasa (AWS WAF opcional frente al ALB)                                                                                                                                 |
+
+**En la demo publicada (§2.3):** el HTTPS lo termina Caddy en la EC2 con un certificado de Let's Encrypt (renovación
+automática) y redirige HTTP a HTTPS y `www` a la raíz. Caddy no agrega HSTS por defecto y el `Caddyfile` no lo
+configura: queda pendiente (sin ALB ni Certificate Manager). CORS acepta solo `https://ayacuchobarber.shop`.
 
 ## 6. Alta disponibilidad: lo que NO se afirma
 

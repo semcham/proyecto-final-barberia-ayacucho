@@ -1,0 +1,19 @@
+# Solo mientras se carga la semilla en la EC2 (009, fase 7, T144; lo usa reiniciar-publicacion.sh): las réplicas envían
+# el correo a Mailpit (dentro de la EC2) en lugar de Gmail. Así la semilla lee los enlaces de verificación de los
+# clientes de ejemplo del buzón y no salen correos reales hacia las cuentas inventadas @ejemplo.test. Al terminar,
+# reiniciar-publicacion.sh vuelve a levantar las réplicas sin este archivo (correo por Gmail).
+x-correo-mailpit: &correo-mailpit
+  SMTP_HOST: ${IP_MAILPIT:-172.28.0.15}
+  SMTP_PUERTO: '1025'
+  SMTP_TLS: 'no'
+  SMTP_USUARIO: ''
+  SMTP_CLAVE: ''
+  CORREO_REMITENTE: no-responder@barberias.local
+
+services:
+  backend-1:
+    environment:
+      <<: *correo-mailpit
+  backend-2:
+    environment:
+      <<: *correo-mailpit

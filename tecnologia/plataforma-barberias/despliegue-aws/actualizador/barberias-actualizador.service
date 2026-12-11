@@ -1,0 +1,23 @@
+# Unidad de systemd del actualizador de la EC2 (009, fase 7, T142; ADR-037). Una ejecución por disparo del
+# temporizador (Type=oneshot): systemd no la lanza otra vez mientras sigue corriendo.
+# Instalación (la hace el responsable en la EC2; ver docs/02-arquitectura-software/despliegue-y-escalabilidad.md §2.3):
+#   sudo cp barberias-actualizador.service barberias-actualizador.timer /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now barberias-actualizador.timer
+# Registro: journalctl -u barberias-actualizador (sin el token: el script nunca lo imprime).
+[Unit]
+Description=Actualizador de la demo de barberias (CD por extraccion desde la ultima corrida verde de main)
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+User=ubuntu
+Group=ubuntu
+# El token y el repositorio: archivo propio con permisos 600, fuera de ~/app y separado del .env de la aplicación.
+EnvironmentFile=/home/ubuntu/barberias-secretos/actualizador.env
+# El script se ejecuta desde la copia de trabajo (ACTUALIZADOR_FUENTE), que el propio actualizador mantiene en el
+# SHA verde publicado. La primera vez, el responsable la clona a mano (ver §2.3).
+ExecStart=/usr/bin/node /home/ubuntu/barberias-fuente/tecnologia/plataforma-barberias/despliegue-aws/actualizador/actualizar.mjs
+TimeoutStartSec=30min
+NoNewPrivileges=true
+PrivateTmp=true

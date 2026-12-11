@@ -25,8 +25,10 @@ funcionalidades:
   cumplir EQ-01 ni EQ-02 ([pruebas §2.9](../../docs/05-gestion/04-pruebas.md)), y fase 3 (E2E con Playwright, axe y
   Lighthouse, US2), ejecutada en local el 2026-12-07: 5 de 5 recorridos en 5 corridas seguidas, y fase 4 (interfaz de
   producción en Nginx en el 8080 y PR03, US4), medida en local el 2026-12-07: PR03 no cumple el throughput (1,35×
-  frente a 1,6×) y tiene 0 solicitudes perdidas. Cobertura, base de datos con volumen y publicación, **planificados
-  para después del despliegue**
+  frente a 1,6×) y tiene 0 solicitudes perdidas. Fase 5 (cobertura y pruebas frágiles) y fase 6 (base de datos con
+  volumen, planes, pool y simulacro de respaldo), medidas en local. Fase 7 (publicación en una EC2 con Caddy en
+  `https://ayacuchobarber.shop`, IP real del visitante y actualización por extracción), **construida y verificada en
+  local el 2026-12-11; su despliegue en la EC2 queda a cargo del responsable**. Fase 8, no construida
   ([desviaciones](../../specs/009-evidencia-calidad/spec.md#desviaciones)).
 
 Las guías completas (requisitos, escenarios manuales, criterios de cierre y registro de ejecuciones) están en
@@ -50,12 +52,13 @@ Las guías completas (requisitos, escenarios manuales, criterios de cierre y reg
 | `db/init/`                    | Roles de PostgreSQL que crea el contenedor de la base al iniciar por primera vez                                                                                                                                                                                |
 | `docker-compose.yml`          | Entorno de desarrollo escalado: `db`, `redis`, `preparar-backend`, `backend-1`, `backend-2`, `nginx`, `pasarela-simulada`, `mailpit`, `whatsapp-simulado` y `frontend`; con perfil: `semilla`, `k6`, `e2e`, `preparar-frontend` (`produccion`) y `backend-3` (`escalado`) |
 | `nginx/`                      | Configuración del balanceador local (`nginx.conf` y la plantilla del upstream, ADR-030), la interfaz de producción en el 8080 (`templates/web.conf.template`, 009 fase 4) y `upstream-extra/` (réplicas extra de PR03)                                       |
+| `despliegue-aws/`             | 009, fase 7: demo publicada en una EC2 (ADR-037). `docker-compose.aws.yml` (URL `https://`, Nginx solo en `127.0.0.1:8080`, `db` y `redis` sin puertos), `Caddyfile`, `nginx/web.ec2.conf.template` (IP real desde `X-Forwarded-For` solo si viene de Caddy), `desplegar.sh`, `reiniciar-publicacion.sh` (**borra la base de la demo**, pide `--confirmar-borrado-de-la-demo`), `actualizador/` (temporizador de systemd que publica la última corrida verde de `main`) y `test/`. Ver [despliegue §2.3](../../docs/02-arquitectura-software/despliegue-y-escalabilidad.md). Las contraseñas de las cuentas publicadas **no están en el repositorio**: las genera la semilla en un archivo fuera de `~/app` |
 | `.env.example`                | Variables de entorno de desarrollo (`scripts/preparar-entorno` crea el `.env` a partir de él)                                                                                                                                                                   |
 | `scripts/`                    | 009: `preparar-entorno` (genera el `.env` de desarrollo, en bash y PowerShell) y el guardián de `COMPOSE_PROJECT_NAME` (`lib/proyecto`)                                                                                                                         |
 | `semilla/`                    | 009: semilla de demostración por la API pública (dos barberías inventadas), idempotente; ver su [README](semilla/README.md)                                                                                                                                     |
 | `carga/`                      | 009, fase 2: escenarios de k6 (`escenarios/`), su preparación, métricas y resumen (`lib/`) y `medir.sh` / `medir.ps1` (ADR-034); fase 4: `escalado/` (PR03, `agregar-instancia.sh` / `.ps1`)                                                                  |
 | `e2e/`                        | 009, fase 3: paquete propio de Playwright, axe y Lighthouse: 5 recorridos (`recorridos/`), calidad web (`calidad-web/`), informe filtrado, `estabilidad` y `calidad-web` en bash y PowerShell                                                                   |
-| `evidencia/`                  | Capturas de interfaz (`interfaz-cliente/`, `interfaz-carga-masiva/`), los scripts `revisar-secretos` y `registrar-entorno` de 009 los resultados de carga con k6 (`carga/`, fase 2) y, de la fase 3, los informes filtrados de E2E (`e2e/`), axe (`accesibilidad/`) y Lighthouse (`rendimiento-web/`) y, de la fase 4, las cabeceras del 8080 (`despliegue/`), PR03 (`carga/*-escalado-pr03/`) y Lighthouse contra el 8080 y, de la fase 5, la cobertura (`cobertura/`, con el script `guardar-cobertura`) y las repeticiones de las metas de tiempo (`pruebas-fragiles/`); `no-versionado/` lo ignora git. Las demás evidencias de 009 llegarán con sus fases 6 a 8, no construidas |
+| `evidencia/`                  | Capturas de interfaz (`interfaz-cliente/`, `interfaz-carga-masiva/`), los scripts `revisar-secretos` y `registrar-entorno` de 009 los resultados de carga con k6 (`carga/`, fase 2) y, de la fase 3, los informes filtrados de E2E (`e2e/`), axe (`accesibilidad/`) y Lighthouse (`rendimiento-web/`) y, de la fase 4, las cabeceras del 8080 (`despliegue/`), PR03 (`carga/*-escalado-pr03/`) y Lighthouse contra el 8080 y, de la fase 5, la cobertura (`cobertura/`, con el script `guardar-cobertura`) y las repeticiones de las metas de tiempo (`pruebas-fragiles/`), de la fase 6, la base de datos (`base-de-datos/`) y, de la fase 7, el script `evidencia-despliegue` y la verificación local con Caddy (`despliegue/`); `no-versionado/` lo ignora git. Las evidencias de la fase 8 llegarán con ella, no construida |
 
 ## Ejecutar con Docker Compose
 
@@ -90,8 +93,8 @@ docker compose --profile herramientas run --rm semilla
 - Después, abre <http://localhost:5173/b/barberia-demo-centro> y `/b/barberia-demo-huamanga`. Las cuentas de la
   demo **local**, con sus contraseñas de desarrollo, están en [semilla/README.md](semilla/README.md).
 - La semilla se carga **solo con ese comando**, nunca al levantar la demo. Una segunda carga dice "0 creadas".
-- **Una demo a la vez:** la demo de desarrollo y una copia de verificación (y, cuando exista, la demo publicada de 009,
-  hoy no construida) comparten los puertos del equipo y unos 1,9 GB de memoria cada una. Se levantan de una en una.
+- **Una demo a la vez:** la demo de desarrollo y una copia de verificación (la demo publicada de 009 vive en la EC2,
+  no en este equipo) comparten los puertos del equipo y unos 1,9 GB de memoria cada una. Se levantan de una en una.
 - **Scripts de medición de 009** (hoy, `carga/medir`, `carga/escalado/agregar-instancia`, `e2e/estabilidad`,
   `e2e/calidad-web` y `evidencia/scripts/registrar-entorno`): exigen
   `COMPOSE_PROJECT_NAME` con un proyecto propio y se niegan (código 6) con el proyecto por defecto,

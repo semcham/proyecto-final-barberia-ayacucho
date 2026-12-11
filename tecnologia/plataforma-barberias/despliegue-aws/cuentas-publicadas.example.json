@@ -1,0 +1,11 @@
+{
+  "generado": "<fecha ISO>",
+  "cuentas": [
+    {
+      "rol": "propietario",
+      "barberia": "barberia-demo-centro",
+      "correo": "propietario.centro@ejemplo.test",
+      "contrasena": "<generada>"
+    }
+  ]
+}
