@@ -5,9 +5,19 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, relative } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const PLATAFORMA = fileURLToPath(new URL('../..', import.meta.url));
@@ -182,6 +192,60 @@ test('desplegar.sh y reiniciar-publicacion.sh nunca usan down ni borran otro vol
   // desplegar.sh: comprueba que el .env existe sin leerlo (test -f / [ -f ]) y nunca lo muestra.
   assert.match(desplegar, /\[ ! -f "\$DESTINO\/\.env" \]/);
   assert.doesNotMatch(desplegar, /\b(cat|less|more|head|tail|source)\b[^\n]*\.env/);
+});
+
+/** La orden `rsync` de desplegar.sh, con las continuaciones de línea unidas. */
+function lineaRsync() {
+  const texto = readFileSync(join(DESPLIEGUE, 'desplegar.sh'), 'utf8').replace(/\\\r?\n\s*/g, ' ');
+  const lineas = texto.split(/\r?\n/).filter((l) => /^\s*rsync\b/.test(l));
+  assert.equal(lineas.length, 1, 'desplegar.sh tiene una sola orden rsync');
+  return lineas[0].trim();
+}
+
+test('T145c: el rsync de desplegar.sh no borra ni toca backend/dist (lo crea root preparar-backend)', () => {
+  const linea = lineaRsync();
+  assert.match(linea, /--delete\b/);
+  assert.doesNotMatch(linea, /--delete-excluded/, 'con --delete-excluded se borrarían también los excluidos');
+  for (const excluido of ['.env', 'node_modules', '/backend/dist', 'docker-compose.aws.yml']) {
+    assert.ok(linea.includes(`--exclude '${excluido}'`), `falta --exclude '${excluido}'`);
+  }
+});
+
+test('T145c: con rsync real, backend/dist del destino sobrevive y lo demás se sincroniza', (t) => {
+  if (spawnSync('rsync', ['--version']).status !== 0) return t.skip('sin rsync en este equipo');
+  if (spawnSync('bash', ['--version']).status !== 0) return t.skip('sin bash en este equipo');
+  const carpeta = mkdtempSync(join(tmpdir(), 'rsync-desplegar-'));
+  const ORIGEN = join(carpeta, 'origen');
+  const DESTINO = join(carpeta, 'destino');
+  const dist = join(DESTINO, 'backend', 'dist');
+  const escribir = (ruta, texto) => {
+    mkdirSync(dirname(ruta), { recursive: true });
+    writeFileSync(ruta, texto);
+  };
+  try {
+    // Tamaños distintos: con igual tamaño y hora, la comprobación rápida de rsync no copiaría el archivo.
+    escribir(join(ORIGEN, 'backend', 'src', 'main.ts'), 'version nueva');
+    escribir(join(DESTINO, 'backend', 'src', 'main.ts'), 'viejo');
+    escribir(join(DESTINO, 'backend', 'sobrante.txt'), 'se borra');
+    escribir(join(DESTINO, '.env'), 'X=1');
+    escribir(join(DESTINO, 'backend', 'node_modules', 'm.js'), '');
+    // En la EC2 su dueño es root y borrarlo da el código 23. Aquí el dueño es el usuario de la prueba (rsync le
+    // devolvería el permiso y lo borraría): la prueba detecta que rsync intenta borrarlo, que es la causa del fallo.
+    escribir(join(dist, 'main.js'), 'build');
+    const r = spawnSync('bash', ['-c', lineaRsync()], {
+      encoding: 'utf8',
+      env: { ...process.env, ORIGEN, DESTINO },
+    });
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(readFileSync(join(dist, 'main.js'), 'utf8'), 'build', 'rsync no tocó backend/dist');
+    assert.equal(readFileSync(join(DESTINO, 'backend', 'src', 'main.ts'), 'utf8'), 'version nueva');
+    assert.ok(!existsSync(join(DESTINO, 'backend', 'sobrante.txt')), '--delete sigue borrando lo que sobra');
+    assert.ok(
+      existsSync(join(DESTINO, '.env')) && existsSync(join(DESTINO, 'backend', 'node_modules', 'm.js')),
+    );
+  } finally {
+    rmSync(carpeta, { recursive: true, force: true });
+  }
 });
 
 function hayDocker() {

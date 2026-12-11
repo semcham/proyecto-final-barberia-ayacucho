@@ -44,7 +44,11 @@ if [ "$PROYECTO" != "$PROYECTO_ESPERADO" ]; then
 fi
 
 echo "==> 1/6 Copiando el codigo (se conserva el .env del servidor)"
-rsync -a --delete --exclude '.env' --exclude 'node_modules' --exclude 'docker-compose.aws.yml' "$ORIGEN/" "$DESTINO/"
+# /backend/dist no viene en el origen (está en .gitignore) y lo escribe como root preparar-backend (./backend montado
+# en /app, `npm run build`). Sin excluirlo, --delete intenta borrarlo como ubuntu y rsync termina con código 23
+# (corrida 133, 2026-12-11; T145c). Excluido, rsync no lo toca y preparar-backend lo recompila en cada despliegue.
+rsync -a --delete --exclude '.env' --exclude 'node_modules' --exclude '/backend/dist' \
+  --exclude 'docker-compose.aws.yml' "$ORIGEN/" "$DESTINO/"
 cp "$ORIGEN/despliegue-aws/docker-compose.aws.yml" "$DESTINO/docker-compose.aws.yml"
 cd "$DESTINO"
 
