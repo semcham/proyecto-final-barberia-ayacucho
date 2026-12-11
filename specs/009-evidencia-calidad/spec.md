@@ -15,6 +15,11 @@ Fase 8: subdominio por barbería preparado y probado en local, **no
 publicado**. Limitaciones en [contracts/evidencia.md §3](contracts/evidencia.md#3-limitaciones-conocidas-al-cierre-2026-12-11);
 desviaciones abajo ([Desviaciones](#desviaciones)).
 
+**Fase 10 (US9, rendimiento móvil y rediseño visual): especificada el 2026-12-11, sin construir.** Amplía el alcance
+de 009 después del cierre (desviación "2026-12-11: fase 10"). Aclarada el mismo día: el oscuro pasa a ser el tema por
+defecto (se conservan el claro y "sistema"), la paleta está **aprobada**, la tipografía no cambia y en producción solo
+se mide el catálogo (Clarifications, Session 2026-12-11).
+
 **Input**: User description: "Funcionalidad 009 "Evidencia de calidad y despliegue". Debe poder cortarse por historia. Fecha de entrega: finales de noviembre. US1 (P1) pruebas de carga con k6 (imagen oficial de Docker) sobre el Compose con 2 réplicas: catálogo público, horarios libres y reserva (EQ-01, EQ-02, PR02), con umbrales y resultados guardados; registrar el cambio respecto a 006. US2 (P1) pruebas End to End con Playwright contra el Compose (4 a 5 flujos), evaluar si pueden correr en el CI, y comprobaciones de accesibilidad (axe) y rendimiento (Lighthouse) de las pantallas principales a 360 px y en escritorio, con informes guardados. US3 (P1) arranque reproducible: script que genere las claves y sales de desarrollo sin tocar un .env existente, comandos para bash y PowerShell y una semilla versionada sin datos reales. US4 (P2) frontend de producción en Compose con cabeceras de caché y medición de PR02 y PR03. US5 (P2) escalabilidad de base de datos con evidencia: EXPLAIN, pool, mayor volumen, simulacro de respaldo y restauración (PR22) y lo no construido. US6 (P2) cobertura, insignia de CI y endurecer las pruebas de tiempo frágiles sin quitar aserciones de comportamiento. US7 (P3) subdominio, CDN y CD reales si son viables; si no, documentar el porqué. Condiciones: no cambiar el comportamiento de lo construido, proveedor de IA falso, secretos fuera del repositorio, no leer el .env del responsable, no inventar resultados."
 
 **Trazabilidad**: no agrega RF (como 006): produce **evidencia** de atributos de calidad ya especificados.
@@ -22,7 +27,8 @@ EQ-01 → PR01 (catálogo y horarios con carga) · EQ-02 → PR02 (reservas con 
 instancia) · EQ-22 → PR22 (respaldo y restauración) · HU11 → PR23 (aceptación de extremo a extremo) · AC06 → PR29
 (accesibilidad) · AC05 → PR30 (rendimiento de la interfaz) · AC05, DA03 → ADR-005, ADR-006, ADR-030 (despliegue) ·
 principio X (CI) y principio XII (ubicación del código y de la CI). Cambia la decisión R13 de 006 ("no se descarga
-k6"), que se registra como ADR.
+k6"), que se registra como ADR. **Fase 10 (US9, 2026-12-11):** AC05 → PR30 (rendimiento en celular) y AC06 → PR29
+(accesibilidad y contraste del rediseño); ADR-016 (sistema de diseño con tokens), sin cambiar la decisión.
 
 ## Clarifications
 
@@ -43,11 +49,29 @@ k6"), que se registra como ADR.
   seguidas en local y 3 en el CI. Si no lo son, se documenta el resultado de la evaluación y se ejecutan con un
   comando manual. La enmienda del principio XII se abre ahora como borrador.
 
+### Session 2026-12-11 (fase 10, US9)
+
+Respuestas del responsable del 2026-12-11. Ya no queda ninguna pregunta abierta en US9.
+
+- Q1: ¿El estilo oscuro es el único tema, o el tema por defecto? → A: El oscuro es el **tema por defecto**, y se
+  conservan el claro y el modo "sistema" en el conmutador. Sin preferencia guardada, la aplicación se ve en oscuro.
+  El tema claro conserva sus valores actuales (el lado claro de `tokens.css`).
+- Q2: ¿Qué nombre lleva el logo? → A: **"Barberías Ayacucho"**.
+- Q3: ¿Se aprueba la paleta propuesta? → A: **Aprobada** tal como está en el
+  [plan](plan.md#paleta-aprobada-fase-10). Solo se ajusta si el responsable lo pide después.
+- Q4: ¿Se cambia la tipografía? → A: No. Se mantienen **Fraunces e Inter**; solo cambian los colores.
+- Q5: ¿Qué pantallas se miden contra `https://ayacuchobarber.shop`? → A: **Solo el catálogo público**, sin cuenta. La
+  reserva, el panel y la plataforma se miden **en local**.
+- Q6: ¿Se aceptan las metas de SC-012 y SC-013 y el margen? → A: **Aceptadas**, con el margen de 5 puntos para "sin
+  regresión".
+
 ## User Scenarios & Testing _(mandatory)_
 
 Los "usuarios" de esta funcionalidad son el **responsable del proyecto**, la **docente que evalúa** y **cualquier
 persona que clone el repositorio**. Ninguna historia cambia lo que ven o hacen el propietario, el barbero, el cliente
-ni el administrador de la plataforma: solo se mide, se prueba y se publica lo que ya existe.
+ni el administrador de la plataforma: solo se mide, se prueba y se publica lo que ya existe. **Excepción desde el
+2026-12-11:** US9 (fase 10) cambia el **aspecto** de la interfaz, no su comportamiento (ver la desviación
+"2026-12-11: fase 10").
 
 ### User Story 1 - Pruebas de carga reproducibles con resultados guardados (Priority: P1)
 
@@ -283,6 +307,69 @@ desde el subdominio de otra no ve datos de esta última.
 
 ---
 
+### User Story 9 - Rendimiento móvil y rediseño visual (Priority: P3; agregada el 2026-12-11, fase 10)
+
+> **Ampliación del alcance** (desviación "2026-12-11: fase 10"). Es la única historia de 009 que cambia lo que ven
+> las personas usuarias: cambia el aspecto, **no el comportamiento**. Ninguna regla de negocio, ruta, texto funcional
+> ni permiso cambia. La única excepción, decidida por el responsable (Q1), es el tema por defecto: sin preferencia
+> guardada, la aplicación pasa de seguir al sistema a verse en oscuro.
+
+El responsable quiere mejorar la nota de Lighthouse en celular y renovar el aspecto de toda la aplicación con un
+estilo **oscuro elegante**: fondo carbón o negro, acentos dorado o cobre y aspecto premium de barbería. El cambio
+cubre las pantallas públicas del cliente, el panel de la barbería y el panel de la plataforma. El logo y el nombre se
+renuevan: mismo nombre y estilo visual nuevo, con un diseño **original** que no copia ninguna marca ni logo existente.
+
+**Situación medida** (una corrida por informe, en local, Lighthouse 13.6.0;
+[resumen](../../tecnologia/plataforma-barberias/evidencia/rendimiento-web/2026-12-07-1917-nginx-8080/resumen.md)):
+
+| Pantalla | Celular, `vite preview` → Nginx 8080 | Escritorio, `vite preview` → Nginx 8080 |
+| --- | --- | --- |
+| Catálogo | 53 → 66 | **96 → 70** (regresión sin explicar) |
+| Reserva | 67 → 72 | 92 → 98 |
+| Panel | 74 → 79 | 92 → 100 |
+| Plataforma | 90 → 97 | 99 → 100 |
+
+axe: 0 incumplimientos en las 8 combinaciones
+([resumen](../../tecnologia/plataforma-barberias/evidencia/accesibilidad/2026-12-07-1917/resumen.md)). En producción
+ya hay HTTPS, gzip y caché `immutable` en `/assets/`. **No hay línea base** de Lighthouse en producción, ni de la
+categoría de accesibilidad de Lighthouse: hoy solo se mide `performance` (`e2e/calidad-web/lighthouse.mjs`).
+
+**Why this priority**: mejora la impresión de la demo y la nota de rendimiento en celular (AC05), pero no agrega
+funcionalidad. P3: se puede recortar sin afectar a las demás historias. El rendimiento (parte A) y el rediseño
+(parte B) se pueden recortar por separado.
+
+**Independent Test**:
+- **Parte A:** el script de medición, repetido, da una mediana por pantalla antes y después de los cambios: las 4
+  pantallas en local y solo el catálogo contra el dominio (Q5), con su evidencia versionada.
+- **Parte B:** todas las pantallas usan solo los tokens de la paleta aprobada, axe sigue en 0, el contraste cumple
+  WCAG AA y hay capturas de antes y después.
+
+**Acceptance Scenarios**:
+
+1. **Given** la demo local con la semilla, **When** se ejecuta el script de medición, **Then** guarda la mediana de 5
+   corridas de Lighthouse por pantalla y configuración, con su entorno, en `evidencia/rendimiento-web/`.
+2. **Given** la línea base, **When** se audita la carga inicial, **Then** quedan escritas las 5 causas que más pesan
+   (paquete por ruta, imágenes, fuentes, JS que bloquea el primer pintado o número de peticiones), cada una con su
+   cifra.
+3. **Given** la caída del catálogo en escritorio (96 → 70), **When** se repite la medición, **Then** queda escrito si
+   es real o variación de una sola corrida, con las cifras.
+4. **Given** un cambio de rendimiento, **When** se aplica, **Then** las pruebas existentes siguen pasando sin
+   cambios de comportamiento, y la medición posterior se guarda junto a la anterior.
+5. **Given** la paleta aprobada por el responsable, **When** se aplica, **Then** el cambio se hace en los tokens y no
+   pantalla por pantalla, y ningún módulo CSS escribe colores sueltos.
+6. **Given** la paleta aplicada, **When** se revisan el texto, los estados y el foco, **Then** el texto cumple 4,5:1
+   (3:1 si es grande), los bordes de los controles y el foco cumplen 3:1, axe da 0 y el foco se ve en todos los
+   controles.
+7. **Given** el logo nuevo, **When** se revisa, **Then** es un SVG propio y ligero, original, con el nombre
+   "Barberías Ayacucho", y su autoría queda registrada en `frontend/public/img/README.md`.
+8. **Given** el rediseño terminado, **When** se cierra la fase, **Then** hay capturas de antes y después de las
+   pantallas principales, a 360 px y en escritorio, solo con datos de la semilla.
+9. **Given** una visita sin preferencia de tema guardada, **When** se abre cualquier pantalla, **Then** se ve en
+   oscuro desde el primer pintado; **And** el conmutador sigue ofreciendo "Según el sistema", "Claro" y "Oscuro", y
+   cada opción guardada se respeta como hoy.
+
+---
+
 ### Edge Cases
 
 - **Límite general de solicitudes:** la carga desde un solo origen choca con el límite por IP de 006; las pruebas de
@@ -299,6 +386,20 @@ desde el subdominio de otra no ve datos de esta última.
   lista y no lo toca; la demo con Compose sigue arrancando con los valores de desarrollo que ya define.
 - **Restauración en una base con roles distintos:** la restauración necesita los mismos roles de base; si faltan, el
   simulacro lo dice y documenta el paso previo.
+- **Variación de Lighthouse (US9):** una sola corrida no prueba una mejora ni una regresión. Se compara la mediana de
+  5 corridas, en el mismo equipo y sin ninguna suite ni medición en paralelo.
+- **Medir producción (US9):** solo el catálogo público, sin cuenta (Q5): **10 corridas por medición** (celular y
+  escritorio, 5 cada uno), seguidas y sin carga adicional. Se mide tres veces: la línea base (T172) y después de cada
+  push (T188b). La red del origen también influye, y así se dice en el resultado.
+- **Publicación automática del rediseño (US9):** al hacer push a `main`, el actualizador publica el cambio en la EC2.
+  Por eso la paleta se aprobó antes de construir (Q3), y la fase 10 se sube en **dos pushes completos y en verde**: el
+  A con el rendimiento y el B con el rediseño entero. Nunca se sube el diseño a medias. La medición en producción de
+  cada push se hace después de comprobar que `version.json` muestra el SHA nuevo.
+- **Tema por defecto y preferencias guardadas (US9):** quien ya guardó "claro" u "oscuro" en su navegador lo sigue
+  viendo así; el oscuro por defecto solo aplica sin preferencia guardada, o si el almacenamiento está bloqueado
+  (Q1). Hoy elegir "sistema" **borra** la preferencia, así que, sin cambio, quien lo elija vería oscuro al recargar.
+  Por eso "sistema" pasa a guardarse como valor propio (FR-055). Quien eligió "sistema" antes del cambio no tiene
+  nada guardado y verá oscuro una vez; lo vuelve a elegir y queda guardado. Se acepta y se anota.
 - **Cobertura engañosa:** el archivo de pruebas de arquitectura y los simuladores no cuentan como código cubierto ni
   descubierto; el informe dice qué se excluyó.
 - **CD sin token del actualizador:** la CI no tiene ninguna credencial de despliegue. Si en el equipo falta el token
@@ -485,6 +586,69 @@ desde el subdominio de otra no ve datos de esta última.
 - **FR-047**: Si la vía elegida en US7 no admite el comodín en el dominio propio, US8 MUST recortarse y registrarse
   como desviación, sin afectar a US7.
 
+**US9 · Rendimiento móvil y rediseño visual (fase 10, agregada el 2026-12-11)**
+
+_Parte A: rendimiento_
+
+- **FR-048**: Un script repetible MUST medir Lighthouse (categorías `performance` y `accessibility`) en las 4
+  pantallas, en celular y en escritorio, con 5 corridas por combinación. MUST guardar cada informe, la mediana y el
+  entorno en `evidencia/rendimiento-web/`: las 4 pantallas en local (Nginx en el 8080) y **solo el catálogo público**
+  contra `https://ayacuchobarber.shop`, sin cuenta (Q5). La reserva, el panel y la plataforma no se miden en
+  producción. **El tema de cada corrida queda fijado** y escrito en su entorno: Lighthouse se mide en **oscuro**, en
+  la línea base y al cierre, para que las cifras sean comparables; axe se pasa en **los dos temas**, antes y al cierre.
+  Nunca se mide mientras corre una suite.
+- **FR-049**: Antes de cambiar nada, MUST guardarse la línea base con FR-048 y una auditoría de la carga inicial: el
+  tamaño del JS y del CSS por ruta (comprimido y sin comprimir), las imágenes, las fuentes, los recursos que bloquean
+  el primer pintado y el número de peticiones. La auditoría MUST nombrar las 5 causas que más pesan, cada una con su
+  cifra.
+- **FR-050**: La caída del catálogo en escritorio (96 → 70, una corrida) MUST investigarse con la mediana de FR-048 y
+  registrarse como "real" o "variación", con las cifras. Si es real, MUST nombrarse la causa.
+- **FR-051**: Solo MAY aplicarse cambios de bajo riesgo: división del código por ruta, carga diferida, tamaño y
+  formato de imágenes, precarga de fuentes y recursos críticos, y menos peticiones. Ningún cambio MUST alterar el
+  comportamiento funcional, las rutas, los textos ni las respuestas de la API. Cada cambio MUST medirse antes y
+  después.
+- **FR-052**: Después de los cambios, la medición de FR-048 MUST repetirse y documentarse junto a la línea base, con
+  "cumple" o "no cumple" frente a las metas de SC-012 y SC-013. Un resultado que no cumple se guarda igual.
+
+_Parte B: rediseño visual_
+
+- **FR-053**: MUST auditarse el color y la tipografía actuales. El plan MUST proponer una paleta con valores hex para
+  fondo, superficies, texto, acento, estados (éxito, aviso y error), foco y deshabilitado, cada par con su contraste
+  medido, y MUST NOT aplicarse sin la aprobación del responsable. **Hecho:** auditoría y paleta en el
+  [plan](plan.md#paleta-aprobada-fase-10); paleta **aprobada** el 2026-12-11 (Q3). Un ajuste posterior solo se hace si
+  el responsable lo pide, y se vuelve a medir el contraste. Los tokens que la paleta no cubría (menú, cabecera, velo,
+  bordes de estado, foco fuerte y otros) tienen su valor oscuro **derivado** con su contraste medido en el anexo
+  ["Paleta aprobada: tokens derivados"](plan.md#paleta-aprobada-tokens-derivados-anexo-pendiente-de-revisión-del-responsable),
+  con las excepciones declaradas (ilustración, marca y QR). El anexo MUST revisarlo el responsable (T183) antes de
+  aplicarlo.
+- **FR-054**: Los colores MUST quedar centralizados en tokens de diseño, para que el cambio se haga en un solo lugar.
+  Ningún módulo CSS ni componente (`*.tsx`) MUST escribir colores sueltos; una prueba lo comprueba (T180). Las excepciones (QR en blanco fijo, SVG de marca,
+  `theme-color` de `index.html` y `favicon.svg`) MUST quedar listadas.
+- **FR-055**: La paleta aprobada MUST aplicarse a todas las pantallas: públicas del cliente, panel de la barbería y
+  panel de la plataforma. La tipografía **no cambia**: Fraunces (títulos) e Inter (cuerpo) (Q4). Temas (Q1):
+  - la paleta aprobada es el **tema oscuro**;
+  - el tema claro y el modo "sistema" se conservan, y el claro mantiene sus valores actuales;
+  - sin preferencia guardada, la aplicación MUST mostrarse en **oscuro** desde el primer pintado (el guion de
+    `index.html` y `src/tema.ts`);
+  - una preferencia guardada ("sistema", "claro" u "oscuro") MUST respetarse como hoy;
+  - **"sistema" MUST guardarse como valor propio** (hoy elegirlo borra la preferencia, y sin preferencia ahora se ve
+    oscuro). Una prueba MUST comprobar "elige sistema, recarga y sigue en sistema" (T184).
+- **FR-056**: El logo MUST renovarse como un SVG propio y ligero, con el nombre **"Barberías Ayacucho"** (Q2), de diseño original: MUST
+  NOT copiar ni imitar ninguna marca, logo ni tipografía de marca existente. El favicon MUST seguir el mismo diseño,
+  y su autoría MUST registrarse en `frontend/public/img/README.md`. Una prueba MUST comprobar el nombre accesible
+  "Barberías Ayacucho" en las dos variantes del logo, compacta y completa (T185b).
+- **FR-057**: Todo texto MUST cumplir el contraste WCAG 2.x AA: 4,5:1, o 3:1 si es texto grande. Los bordes de los
+  controles, los iconos con significado y el indicador de foco MUST cumplir 3:1 (WCAG 1.4.11). El foco MUST verse en
+  todos los controles (WCAG 2.4.7): una prueba en la CI comprueba que las reglas `:focus-visible` usan el anillo de
+  foco y que ningún `outline: none` queda sin reemplazo, y una comprobación manual con Playwright recorre los
+  controles con Tab (T181). axe MUST seguir en 0 incumplimientos en los dos temas.
+- **FR-058**: MUST guardarse capturas de antes y después de las pantallas principales, a 360 px y en escritorio,
+  solo con datos de la semilla, en `evidencia/` (sin tokens, correos reales ni datos de la demo publicada).
+- **FR-059**: Las pruebas existentes MUST seguir pasando. Solo MAY ajustarse una prueba que dependa de un color o del
+  texto del logo, sin quitar ni debilitar ninguna aserción de comportamiento, y cada ajuste MUST anotarse con su
+  motivo. La prueba del tema por defecto (`frontend/test/components/ui.spec.tsx`, que hoy espera "sistema") MUST
+  cambiar su expectativa a "oscuro" por la decisión Q1, y conservar sus aserciones sobre claro, oscuro y "sistema". La cobertura MUST NOT bajar respecto a la línea base de la fase 10.
+
 **Documentación (principio XI)**
 
 - **FR-042**: Cada historia construida MUST actualizar en su mismo cambio los documentos que afecta: pruebas,
@@ -506,6 +670,10 @@ desde el subdominio de otra no ve datos de esta última.
   encendido, comodín, datos fuera del país), costos, secretos (solo nombres, nunca valores) y decisión, con su ADR.
 - **Subdominio de barbería (US8)**: el slug de una barbería activa usado como nombre de host; solo elige la página
   pública; tiene nombres reservados.
+- **Medición de Lighthouse repetida (US9)**: pantalla, configuración (celular o escritorio), destino (local o
+  dominio), 5 informes, la mediana por categoría y el entorno.
+- **Paleta de diseño (US9)**: un token por función (fondo, superficie, texto, acento, estados, foco y deshabilitado),
+  su valor hex, el contraste medido de cada par y su estado (hoy, "aprobada" para el tema oscuro).
 
 ## Success Criteria _(mandatory)_
 
@@ -538,6 +706,34 @@ desde el subdominio de otra no ve datos de esta última.
 - **SC-011**: Si US8 se construye, el 100 % de las barberías de ejemplo se abren por su subdominio con la misma
   página que por `/b/slug`, y la prueba de sesión cruzada (FR-045) da 0 datos privados de otra barbería.
 
+Las metas de US9 (SC-012 a SC-014) son **metas aceptadas por el responsable (Q6), no resultados**. Se miden con la
+mediana de 5 corridas de FR-048 y no se dan por cumplidas sin su carpeta de `evidencia/`.
+
+- **SC-012** (meta, rendimiento en local, Nginx en el 8080), mediana de Lighthouse `performance`:
+
+  | Pantalla | Celular: meta | Escritorio: meta |
+  | --- | --- | --- |
+  | Catálogo | ≥ 80 | ≥ 90 |
+  | Reserva | ≥ 80 | sin regresión frente a la línea base de T171 |
+  | Panel | ≥ 85 | sin regresión |
+  | Plataforma | sin regresión (hoy 97 en una corrida) | sin regresión |
+
+  "Sin regresión" significa que la mediana no baja más de 5 puntos frente a la línea base (margen aceptado, Q6). La
+  meta de 90 en celular de AC05 sigue igual y se informa aparte.
+- **SC-013** (meta, producción): la mediana de Lighthouse `performance` del **catálogo público** contra
+  `https://ayacuchobarber.shop`, en celular y en escritorio, no baja más de 5 puntos frente a su línea base de
+  producción (T172), medida en tema oscuro con 10 corridas (5 por configuración) después de cada push (T188b). Solo
+  se mide el catálogo (Q5); la cifra de la línea base todavía no existe y sale de T172.
+- **SC-014** (meta, rediseño):
+  - axe: 0 incumplimientos en las 8 combinaciones (4 pantallas × celular y escritorio), **en los dos temas**;
+  - contraste WCAG AA en el 100 % de los pares de la paleta y en los estados;
+  - foco visible en todos los controles;
+  - la mediana de Lighthouse `accessibility`, medida en tema oscuro, no baja frente a la línea base de T171;
+  - las 4 138 pruebas de la última corrida completa siguen pasando (más las nuevas), sin quitar aserciones de
+    comportamiento;
+  - la cobertura de líneas y ramas del backend y del frontend no baja frente a la línea base de la fase 10;
+  - sin preferencia guardada, las 4 pantallas se ven en oscuro (Q1), y "sistema" sigue en "sistema" al recargar.
+
 ## Assumptions
 
 - **Fecha:** entrega a finales de noviembre de 2026; desde el 2026-11-18 quedan unos 12 días. Orden de recorte si
@@ -569,6 +765,35 @@ desde el subdominio de otra no ve datos de esta última.
 Aquí se registra cada recorte aplicado, con la fecha y el motivo. Cada desviación también va en la fila de 009 de
 `docs/trazabilidad.md`.
 
+### 2026-12-11: fase 10, rendimiento móvil y rediseño visual (ampliación del alcance)
+
+**Desviación registrada; el texto original de 009 no se borra.** Igual que en la fase 7, el alcance cambia después
+de especificar, por decisión del responsable:
+
+- **Especificado hasta ahora:** 009 solo medía, probaba y publicaba lo construido. Ninguna historia cambiaba lo que
+  ven las personas usuarias (sección "User Scenarios & Testing").
+- **Ampliación:** la nueva US9 (fase 10) mejora la nota de Lighthouse en celular con cambios de bajo riesgo (parte A)
+  y renueva el aspecto de toda la aplicación con un estilo oscuro elegante y un logo propio nuevo (parte B). Cambia el
+  aspecto, **no el comportamiento**: ninguna regla de negocio, ruta, permiso ni texto funcional.
+- **Motivo:** en celular, Lighthouse no cumple la meta de 90 de AC05 en 3 de 4 pantallas (66, 72 y 79 contra el
+  8080), y el responsable pidió una identidad visual más premium.
+- **Efecto:**
+  - 009 sigue **cerrada con limitaciones** en las fases 0 a 9;
+  - la fase 10 queda **especificada y sin construir**;
+  - requisitos FR-048 a FR-059 y metas SC-012 a SC-014 (metas, no resultados);
+  - tareas T170 a T194, más T183b, T185b y T188b (agregadas tras el análisis del 2026-12-11);
+  - se sube en dos pushes completos y en verde: el A (rendimiento) y el B (rediseño entero);
+  - la paleta del [plan](plan.md#paleta-aprobada-fase-10) quedó **aprobada** por el responsable;
+  - sin feature ni rama nuevos;
+  - no cambia la constitución. ADR-016 (tokens propios y Radix) se conserva: el rediseño cambia los valores de los
+    tokens, no la decisión.
+- **Aclarada el mismo día** (Q1 a Q6 de "Clarifications", Session 2026-12-11):
+  - el oscuro es el tema por defecto, y se conservan el claro y "sistema";
+  - el logo dice "Barberías Ayacucho";
+  - la paleta está aprobada y la tipografía no cambia;
+  - en producción solo se mide el catálogo;
+  - las metas y el margen de 5 puntos están aceptados.
+
 ### 2026-12-11: cierre (fase 9) con limitaciones
 
 - **Logrado:** fases 1 a 6 con su evidencia en local. Demo publicada en `https://ayacuchobarber.shop` (EC2 y Caddy,
@@ -590,7 +815,7 @@ Aquí se registra cada recorte aplicado, con la fecha y el motivo. Cada desviaci
       no hay un caso observado en la EC2.
   - SC-011: sin medir en producción (US8 no publicada, FR-047).
   - Sin medir en AWS: 1 réplica frente a 2 y la CPU. La entrega real de correo por SMTP, sin validar.
-  - Sin hacer: la prueba desde un celular con datos móviles.
+  - Sin hacer: la prueba desde un celular con datos móviles (prevista en T194 de la fase 10).
   - La CI en verde de las fases 8 y 9, sin confirmar.
 - **No ejecutado a propósito:** T144 (`reiniciar-publicacion.sh` borra los datos de la demo).
 - Lista completa: [contracts/evidencia.md §3](contracts/evidencia.md#3-limitaciones-conocidas-al-cierre-2026-12-11).
@@ -643,7 +868,9 @@ leen desde ahora los requisitos de US7 (el texto original de arriba se conserva)
   Se mide solo cuando el actualizador de la EC2 exista (T150).
 - **Dependencia de la fase 8 (US8):** el subdominio comodín `*.ayacuchobarber.shop` exige un certificado comodín;
   con Caddy eso solo se obtiene por el **reto DNS-01**, lo que pide compilar Caddy con el plugin de Cloudflare y un
-  token de API de Cloudflare limitado a editar la zona (guardado en la EC2). Sin eso, US8 se recorta según FR-047.: la fase 5 deja de estar aplazada
+  token de API de Cloudflare limitado a editar la zona (guardado en la EC2). Sin eso, US8 se recorta según FR-047.
+
+### 2026-12-08 (después del cierre reducido): la fase 5 deja de estar aplazada
 
 **Decisión del responsable.** La fase 5 (US6: cobertura, insignia de la CI y pruebas frágiles) se construye y se
 ejecuta ahora, en local, en la copia aislada `barberias-verificacion` (proveedor de IA falso), sin ninguna otra corrida

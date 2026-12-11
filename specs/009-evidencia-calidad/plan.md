@@ -27,6 +27,12 @@
   > proxy ni CDN. El CD sigue siendo por extracción, pero el actualizador corre **en la EC2** (temporizador de systemd
   > o cron) con un token de GitHub de solo lectura y ejecuta `despliegue-aws/desplegar.sh`. La CI no despliega.
 - **US8:** el subdominio por barbería resuelto **solo en Nginx**, con una redirección a `/b/slug`.
+- **US9 (fase 10, agregada el 2026-12-11; desviación en la spec):**
+  - **Parte A, rendimiento:** Lighthouse repetido (mediana de 5): las 4 pantallas en local y solo el catálogo contra
+    el dominio. Además, la auditoría de la carga inicial y solo cambios de bajo riesgo en `frontend/`.
+  - **Parte B, rediseño:** estilo oscuro elegante con los tokens que ya existen (`frontend/src/styles/tokens.css`) y
+    un logo SVG propio con el nombre "Barberías Ayacucho". La paleta de abajo está **aprobada** (2026-12-11) y es el
+    tema oscuro, que pasa a ser el tema por defecto. El claro y "sistema" se conservan, y la tipografía no cambia.
 
 Todo lo medido queda en `tecnologia/plataforma-barberias/evidencia/`. Las decisiones están en
 [research.md](research.md), de R01 a R14 (R01b: copia de verificación aislada; R14: tiempo de la suite).
@@ -103,6 +109,17 @@ ADR-034 y ADR-035 están aprobados y se aplican en `07-decisiones` en las fases 
 | XI. ADR | ⚠️ | ✅ (pendiente de aprobación) | ADR-034 (k6, cambia R13 de 006) y ADR-035 (publicación, aclara ADR-006) están en **borrador** ([borradores/](borradores/)). Se aprueban en la fase 0 y se aplican en `07-decisiones` en su fase: ADR-034 en la fase 2 y ADR-035 en la fase 7 |
 | XII. Ubicación | ⚠️ | ✅ (pendiente de aprobación) | Todo el código nuevo va en `tecnologia/plataforma-barberias/`. En `.github/workflows/`: la cobertura y el trabajo `herramientas` (pruebas de Node, Prettier, ESLint, auditoría y revisión de secretos) caben en "probar" y "verificar". El trabajo manual `e2e` y el `artefacto-frontend` necesitan la **aclaración PATCH 1.7.2** en borrador. No hay despliegue desde la CI. Si la aclaración no se aprueba, esos dos trabajos no se agregan (ver "Contradicciones"). **Desviación 2026-12-10:** se mantiene ✅ con la vía a (ADR-037): el actualizador corre en la EC2 y consulta a GitHub con un token de solo lectura; ningún flujo de `.github/workflows/` despliega ni guarda credenciales. El flujo `despliegue-aws.yml` con runner self-hosted **violaría** XII (un flujo de `.github/workflows/` que despliega), por eso no se versiona |
 | Restricciones · Despliegue objetivo AWS | ⚠️ | ✅ (pendiente de aprobación) | La publicación por el túnel no es el despliegue objetivo. La aclaración en borrador lo dice de forma explícita, y ADR-006 no cambia. **Desviación 2026-12-10:** la demo está en AWS, pero en **una EC2 única** con Caddy, sin ALB, sin servidores separados y sin respaldos: sigue sin ser el despliegue objetivo y no se presenta como producción (FR-039 reescrito). ADR-006 no cambia |
+
+**Fase 10 (US9, 2026-12-11), revisión previa.** No hay violaciones:
+- I a V, VII y VIII: solo cambia `frontend/` (CSS, SVG y la carga de recursos). No se tocan `backend/src` ni la API.
+- VI: las mediciones y los recorridos siguen con `IA_PROVEEDOR=falso`.
+- IX: se mide a 360 px y en escritorio, y el área táctil de 44 px no cambia.
+- X: las pruebas existentes se mantienen. Se agregan las de los tokens y el contraste (T180), la del foco en el
+  frontend (T181), la del tema "sistema" guardado (T184) y la del nombre accesible del logo (T185b), cada una antes
+  de su cambio.
+- XI: no hace falta un ADR nuevo, porque ADR-016 (tokens propios y Radix, con tema claro y oscuro) se conserva:
+  los dos temas siguen existiendo (Q1). El cambio del tema por defecto y la identidad nueva se anotan en ADR-016.
+- XII: el script de medición vive en `e2e/` y la evidencia en `evidencia/`.
 
 ### Contradicciones con la constitución (aviso antes de seguir)
 
@@ -270,6 +287,20 @@ pasa además por una auditoría de dependencias.
 | 8 | US8 | Subdominio en `publicacion.conf.template`, reglas `*` del túnel, `nginx-publicacion.spec.ts`, `sin-host.spec.ts` y un recorrido | `multi-tenancy-y-datos` (el host no es tenant), `seguridad-y-privacidad`, `despliegue`, `api-rest` (nota de los subdominios), `trazabilidad` y README | Pruebas de integración y de arquitectura en verde y subdominio publicado |
 | 7 y 8 · desviación 2026-12-10 | US7 y US8 | Fase 7: `despliegue-aws/` (Caddyfile validado, override de Nginx con IP real, `desplegar.sh` endurecido, actualizador con temporizador en la EC2) en lugar del túnel. Fase 8: el comodín exige reto DNS-01 en Caddy con el plugin de Cloudflare y un token de API | Los mismos documentos, con EC2, Caddy y Cloudflare solo DNS en lugar de túnel y CDN; ADR-035 revisado y ADR-037 | Fase 7: dominio con HTTPS, redirecciones, `version.json` y una publicación medida; **sin** `cf-cache-status` (CDN no cumplida) |
 | 9 | Cierre | Solo estados y totales | `trazabilidad`, `03-requisitos` (si aplica), `06-mvp`, `03-sdd-spec-kit`, `07-guion`, `02-backlog`, `spec.md` (estado y desviaciones) y `tasks.md` | Totales de la última corrida completa |
+| 10 · ampliación 2026-12-11 | US9 | Parte A: el script de Lighthouse repetido (`performance` y `accessibility`), la línea base local (4 pantallas) y del dominio (solo el catálogo), la auditoría de la carga inicial, la investigación del catálogo en escritorio, los cambios de bajo riesgo y la medición posterior. Parte B: la paleta aprobada en `tokens.css` (tema oscuro por defecto; claro y "sistema" conservados), la revisión de los colores sueltos, la prueba de tokens y contraste, el logo y el favicon nuevos, y las capturas de antes y después | `04-pruebas` (PR29, PR30, antes y después), `08-escenarios` (AC05 y AC06), ADR-016 (nota de la identidad nueva y del tema por defecto), `frontend/public/img/README.md` (autoría del logo), `trazabilidad`, los dos README y `spec.md` | Medianas de 5 guardadas antes y después, axe en 0 en los dos temas, contraste AA, las pruebas en verde con la cobertura sin bajar, y la CI en verde. **Dos pushes** completos y verdes (ver abajo) |
+
+**Fase 10 en dos pushes (análisis H5).** Cada push a `main` se publica solo en la EC2 por el actualizador. Por eso la
+fase 10 se sube en **dos pushes completos y en verde**, y **nunca** con el diseño a medias:
+
+1. **Push A, rendimiento:** solo la parte A (T170 a T178), con su suite, su cobertura, sus documentos y su revisión.
+   No lleva ninguna prueba de la parte B, porque T180 falla hasta T184 y dejaría la CI en rojo. Después del push y
+   de comprobar `version.json`, se mide el catálogo en el dominio.
+2. **Push B, rediseño:** la parte B entera (T179 a T187, con T183 y T183b aprobadas): la paleta en todos los tokens,
+   el tema por defecto, el logo y el favicon juntos. Igual: suite, cobertura, documentos, revisión, push y medición
+   del dominio.
+
+Si la parte B no se termina, no se sube nada de ella: el push A queda como entrega y lo no construido se registra como
+desviación.
 
 **Orden de recorte** (spec): US8, luego US7, US5, US6 y US4. El orden de construcción es el inverso, así lo que se
 recorta es lo último. US1, US2 y US3 no se recortan. Las dependencias y el efecto de cada recorte están en el
@@ -295,12 +326,171 @@ pruebas frágiles, pasa sola en local y pasa al relanzar la corrida (R13, análi
 | 7 · US7 | 1 h | No |
 | 8 · US8 | 0,5 h | No |
 | 9 · Cierre | 1,5 h | Sí |
+| 10 · US9 | 4 h (Lighthouse: 4 pantallas × 2 configuraciones × 5 corridas, en tema oscuro, antes y después, en local; axe en los dos temas; 10 corridas del catálogo contra el dominio por medición, tres veces: línea base, tras el push A y tras el push B) más la suite completa y la cobertura dos veces (una por push) | Sí, antes de cada push |
 
 - **Total:** unas 15,5 h de máquina en local, más 10 esperas de la CI. La duración de la CI se mide en la fase 1.
 - **En paralelo con la espera de la CI** se puede escribir la fase siguiente (la 1 con la 2, la 2 con la 3, la 4 con
   las pruebas de la 5, y la 6 con la viabilidad de la 7). No se hace push de la fase N+1 hasta que la N esté en
   verde.
 - **Nunca** se mide (k6, Lighthouse, PR03, volumen) mientras corre una suite: comparten la CPU.
+
+## Fase 10: auditoría del diseño actual (2026-12-11, solo lectura del código)
+
+- **Tokens ya centralizados:** `frontend/src/styles/tokens.css` define todos los colores, la tipografía, el
+  espaciado, los radios, las sombras y el foco. Cada color se declara una vez con `light-dark(claro, oscuro)`. Los
+  **49 módulos CSS** de `src/` y `global.css` no escriben ningún color hex, `rgb()` ni `hsl()`: solo usan variables. Por eso el
+  rediseño cambia los valores de los tokens, no las pantallas una por una (FR-054 ya se cumple en los módulos CSS).
+- **Identidad actual:** marfil y azul noche con acento dorado (rediseño de 2026-11). Hay tema claro, oscuro y
+  "sistema", con el conmutador `ConmutadorTema` y `src/tema.ts`. El oscuro de hoy es **azul noche** (`#0b1b3a`), no
+  carbón.
+- **Colores fuera de los tokens (excepciones que el rediseño revisa):**
+  - `src/components/marca/IlustracionBarberia.tsx`: 6 paradas de degradado (`#fff`, `#000`, `#f1ece4`, `#a9a39a`);
+  - `public/favicon.svg`: dorado `#e2b462` a `#b98a3a` y trazo `#1a1209`;
+  - `index.html`: `theme-color` `#f7f3ec` (claro) y `#0f0d0b` (oscuro);
+  - `tokens.css`: los iconos en CSS (`--icono-select`, `--icono-casilla`) llevan el color dentro del SVG, porque no
+    admiten variables;
+  - `--color-fondo-qr: #ffffff`, fijo a propósito: el lector de QR necesita fondo claro.
+
+  En los `*.tsx` de `src/`, la única excepción encontrada son las paradas de `IlustracionBarberia.tsx`; el QR toma su
+  fondo del token. La prueba de T180 recorre también `src/**/*.tsx` con esa lista de excepciones, que T182 confirma.
+- **Tipografía:** Fraunces (títulos) e Inter (cuerpo), variables y locales (`@fontsource-variable` 5.3.0, importadas
+  en `src/main.tsx`), sin servicios externos. La precarga de fuentes es una de las causas que la auditoría de la
+  parte A debe medir.
+- **Logo:** `src/components/Logo.tsx`, el icono "tijeras" de `Icono.tsx` dentro de un sello, más el texto "Barberías
+  Ayacucho" (solo para lectores de pantalla en la variante compacta).
+- **Pruebas que dependen de colores o del logo:** en `frontend/test/` no hay ninguna aserción sobre colores hex ni
+  sobre `tokens.css`, ni sobre el texto del logo. Se vuelve a comprobar en T185.
+- **Rendimiento:** las páginas ya se cargan en diferido por ruta (`lazy()` en `src/routes.tsx`). La parte A mide
+  qué falta (tamaño de los trozos, fuentes, imágenes y peticiones), en lugar de suponerlo.
+
+## Paleta aprobada (fase 10)
+
+> **APROBADA por el responsable el 2026-12-11** (spec, Q3), tal como se propuso. Solo se ajusta si el responsable lo
+> pide después; en ese caso se vuelve a medir el contraste y se anota el cambio aquí. Es el **tema oscuro**, que pasa
+> a ser el tema por defecto (Q1).
+>
+> Estilo oscuro elegante: carbón cálido casi negro, superficies un tono más claras, dorado viejo como acento y cobre
+> solo decorativo. Contraste calculado con la fórmula de WCAG 2.x (luminancia relativa), con los valores hex de la
+> tabla. Al aplicarla (T184), se vuelve a medir con la prueba de T180.
+
+| Función | Token | Valor | Par medido | Contraste | Mínimo WCAG AA |
+| --- | --- | --- | --- | --- | --- |
+| Fondo | `--color-fondo` | `#0e0d0c` | — | — | — |
+| Superficie (tarjetas) | `--color-superficie` | `#171513` | — | — | — |
+| Superficie elevada | `--color-superficie-elevada` | `#211e1a` | — | — | — |
+| Superficie hundida y menú | `--color-superficie-hundida`, `--color-menu` | `#0a0908` | — | — | — |
+| Borde decorativo | `--color-borde` | `#2e2a25` | decorativo | — | sin mínimo |
+| Borde fuerte | `--color-borde-fuerte` | `#453f37` | decorativo | — | sin mínimo |
+| Borde de control | `--color-borde-control` | `#7d7366` | sobre fondo / superficie / elevada | 4,18 / 3,92 / 3,57:1 | 3:1 (1.4.11) |
+| Texto | `--color-texto` | `#f3eee6` | sobre fondo / superficie / elevada | 16,81 / 15,77 / 14,37:1 | 4,5:1 |
+| Texto suave | `--color-texto-suave` | `#c9c0b3` | sobre superficie / elevada | 10,12 / 9,23:1 | 4,5:1 |
+| Texto tenue (y placeholder) | `--color-texto-tenue` | `#a39887` | sobre fondo / superficie / elevada | 6,84 / 6,42 / 5,85:1 | 4,5:1 |
+| Texto del menú | `--color-menu-texto` | `#c9c0b3` | sobre menú `#0a0908` | 11,06:1 | 4,5:1 |
+| Acento dorado (relleno y borde) | `--color-acento` | `#c9a45c` | sobre fondo / superficie | 8,27 / 7,76:1 | 3:1 (componente) |
+| Acento al pasar el cursor | `--color-acento-hover` | `#d8b672` | texto `#14110d` encima | 9,73:1 | 4,5:1 |
+| Acento activo | `--color-acento-activo` | `#b08d47` | texto `#14110d` encima | 6,05:1 | 4,5:1 |
+| Texto sobre el acento | `--color-acento-texto` | `#14110d` | sobre `#c9a45c` | 8,02:1 | 4,5:1 |
+| Enlace | `--color-enlace` | `#e3c27f` | sobre superficie / elevada | 10,66 / 9,71:1 | 4,5:1 |
+| Cobre (solo decorativo: filetes, ilustración y logo) | `--color-cobre` (nuevo) | `#b87333` | sobre fondo / superficie | 5,12 / 4,80:1 | 3:1 si es gráfico; no se usa para texto pequeño |
+| Éxito | `--color-exito` / `--color-exito-fondo` | `#7cc9a5` / `#12261d` | texto sobre su fondo / sobre superficie | 8,14 / 9,33:1 | 4,5:1 |
+| Aviso | `--color-aviso` / `--color-aviso-fondo` | `#e9b44c` / `#2a2110` | texto sobre su fondo / sobre superficie | 8,39 / 9,62:1 | 4,5:1 |
+| Error | `--color-error` / `--color-error-fondo` | `#f28b81` / `#2d1513` | texto sobre su fondo / sobre superficie | 7,15 / 7,62:1 | 4,5:1 |
+| Botón de peligro | `--color-peligro` / `--color-peligro-texto` | `#f28b81` / `#1f0b09` | texto sobre el relleno | 7,91:1 | 4,5:1 |
+| Foco | `--color-foco` | `#f0cd7a` | sobre fondo / superficie / elevada | 12,68 / 11,90 / 10,84:1 | 3:1 (1.4.11 y 2.4.7) |
+| Deshabilitado | `--color-deshabilitado-texto` / `--color-deshabilitado-fondo` (nuevos) | `#7a7165` / `#1c1a17` | texto sobre su fondo | 3,62:1 | exento (WCAG 1.4.3); se acompaña de `aria-disabled` o `disabled` |
+
+Notas de la paleta:
+
+- **El aviso y el acento son los dos dorados.** Los estados nunca se comunican solo por el color: cada aviso lleva
+  icono y texto (WCAG 1.4.1). La paleta se aprobó así; el aviso solo pasa a ámbar si el responsable lo pide.
+- **Temas (Q1):**
+  - la tabla es el **lado oscuro** de cada `light-dark(claro, oscuro)` de `tokens.css`;
+  - el **lado claro conserva sus valores actuales**: no hay paleta clara nueva ni hace falta otra aprobación;
+  - los tokens que hoy valen lo mismo en los dos temas (acento, foco, texto del menú, velo de marca) pasan a
+    `light-dark(valor actual, valor aprobado)`, y T180 mide el contraste de los dos lados;
+  - el tema por defecto pasa a ser el oscuro: el guion de `index.html` y `src/tema.ts` dan "oscuro" sin preferencia
+    guardada, y "sistema" sigue como opción del conmutador;
+  - **"sistema" se guarda como valor propio** (análisis H2): hoy elegirlo borra la preferencia, y "sin preferencia"
+    pasará a significar oscuro. Si no se guardara, quien elige "sistema" vería oscuro al recargar.
+- **Tipografía:** no cambia (Q4): Fraunces (títulos) e Inter (cuerpo), locales.
+- **Logo:** un emblema propio en SVG (por ejemplo, una navaja recta y un peine cruzados dentro de un sello con filete
+  de cobre) con el nombre **"Barberías Ayacucho"** (Q2) en Fraunces. **Es una idea, no un diseño cerrado**, y debe ser
+  original (FR-056): no se parte de ningún logo existente. El boceto (T182) se revisa en T183b, y su nombre accesible
+  se prueba primero en T185b.
+- Los valores salen del cálculo de contraste, no de una revisión visual. El responsable los aprobó con la tabla;
+  la revisión en pantalla queda en T183b (boceto del logo) y T194 (celular real).
+
+### Paleta aprobada: tokens derivados (anexo, pendiente de revisión del responsable)
+
+> **Derivados, no aprobados todavía** (análisis H1, 2026-12-11). La paleta aprobada daba valor a 26 de los 58 tokens
+> de color de `tokens.css`. Este anexo deriva el **lado oscuro** de otros 22, con la misma familia y los mismos
+> criterios: carbón cálido, dorado viejo y estados con la intensidad de la paleta aprobada. Los 10 restantes quedan
+> como excepciones declaradas. El responsable lo revisa en **T183**, y T184 no se aplica sin esa revisión.
+>
+> El contraste se calcula con la fórmula de WCAG 2.x. "Decorativo" significa que el token no lleva texto ni es el
+> único límite de un control, así que WCAG no le exige mínimo; aun así se anota su contraste. El lado claro de
+> todos estos tokens conserva su valor actual (Q1).
+
+**Menú lateral del panel** (en el tema oscuro, un tono más oscuro que el contenido, como hoy):
+
+| Token | Valor oscuro | Par medido | Contraste | Mínimo |
+| --- | --- | --- | --- | --- |
+| `--color-menu-borde` | `#221f1b` | sobre el menú `#0a0908` | 1,21:1 | decorativo |
+| `--color-menu-texto-fuerte` | `#f3eee6` | sobre el menú / la tarjeta / el hover | 17,23 / 15,77 / 15,34:1 | 4,5:1 |
+| `--color-menu-hover` | `#1a1815` | texto del menú `#c9c0b3` encima | 9,85:1 | 4,5:1 |
+| `--color-menu-grupo` (etiquetas de grupo) | `#9c9283` | sobre el menú | 6,49:1 | 4,5:1 |
+| `--color-menu-activo` | `#c9a45c` (el acento) | sobre el menú | 8,48:1 | 3:1 (componente) |
+| `--color-menu-activo-texto` | `#14110d` | sobre el activo | 8,02:1 | 4,5:1 |
+| `--color-menu-tarjeta` (nombre de la barbería) | `#171513` | texto fuerte encima | 15,77:1 | 4,5:1 |
+
+**Superficies, enlaces y acento:**
+
+| Token | Valor oscuro | Par medido | Contraste | Mínimo |
+| --- | --- | --- | --- | --- |
+| `--color-cabecera` (barra superior) | `#171513` (= superficie) | sobre el fondo | 1,07:1 | decorativo; el texto usa `--color-texto` (15,77:1) |
+| `--color-velo` (detrás de los modales) | `rgb(5 4 3 / 0.72)` | — | — | decorativo |
+| `--color-enlace-hover` | `#f0d49b` | sobre superficie / elevada | 12,66 / 11,54:1 | 4,5:1 |
+| `--color-acento-suave` (opción elegida, círculos de icono) | `#2a2418` | texto / enlace / aviso encima | 13,33 / 9,01 / 8,14:1 | 4,5:1 |
+| `--color-acento-borde` | `#8f7543` | sobre superficie / sobre acento suave | 4,16 / 3,51:1 | 3:1 frente a la superficie |
+| `--color-acento-brillo` | `rgb(201 164 92 / 0.06)` | — | — | decorativo |
+| `--color-brillo-boton` | `rgb(255 255 255 / 0.3)` (sin cambio) | — | — | decorativo |
+
+**Foco:**
+
+| Token | Valor oscuro | Par medido | Contraste | Mínimo |
+| --- | --- | --- | --- | --- |
+| `--color-foco-fuerte` (anillo interior de 2 px) | `#f5d995` | sobre fondo / superficie / elevada / menú / hover del menú / acento suave | 14,09 / 13,22 / 12,05 / 14,44 / 12,86 / 11,17:1 | **3:1** (WCAG 1.4.11 y 2.4.7) |
+| Halo de `--anillo-foco` | `rgb(240 205 122 / 0.4)` (el foco aprobado `#f0cd7a`) | — | — | decorativo; el 3:1 lo da el anillo interior |
+
+El anillo rodea el control por fuera, así que su contraste se mide contra lo que lo rodea (fondo, superficie,
+menú), no contra el relleno del botón. Sobre un botón dorado, el anillo claro y el halo lo separan del fondo.
+
+**Estados:**
+
+| Token | Valor oscuro | Par medido | Contraste | Mínimo |
+| --- | --- | --- | --- | --- |
+| `--color-neutro` | `#bdb5a8` | sobre su fondo / sobre superficie | 7,89 / 8,97:1 | 4,5:1 |
+| `--color-neutro-fondo` | `#24211d` | — | — | — |
+| `--color-neutro-borde` | `#5a534a` | sobre superficie | 2,40:1 | decorativo |
+| `--color-exito-borde` | `#3f7d62` | sobre superficie | 3,75:1 | decorativo |
+| `--color-aviso-borde` | `#8a6a2a` | sobre superficie | 3,62:1 | decorativo |
+| `--color-error-borde` | `#8f4a42` | sobre superficie | 2,80:1 | decorativo |
+| `--color-peligro-hover` | `#f5a59c` | texto de peligro `#1f0b09` encima | 9,68:1 | 4,5:1 |
+
+Los bordes de estado son decorativos porque cada estado lleva texto e icono (WCAG 1.4.1) con su color de texto, que
+sí cumple 4,5:1. Si alguno pasara a ser el único límite de un control, tendría que subir a 3:1 (hoy no lo es).
+
+**Excepciones declaradas (10 tokens, no se rigen por la tabla de contraste):**
+
+| Tokens | Motivo | Qué pasa en la fase 10 |
+| --- | --- | --- |
+| `--color-fondo-qr` | El lector de QR necesita fondo blanco en los dos temas | Sigue en `#ffffff` |
+| `--color-ilustracion-claro`, `-rojo`, `-madera`, `-madera-clara`, `-metal` (5) | Solo decorativos, sin texto encima | Conservan su valor. T182 propone si cambian con el logo nuevo |
+| `--color-marca-velo`, `-velo-suave`, `-transparente`, `-fondo` (4) | Velo del panel de marca sobre una imagen: el contraste depende de la imagen, no del token | Conservan su valor (azul noche). T182 anota si conviene llevarlos a carbón para que combinen con el tema oscuro; cambiarlos pide la aprobación del responsable |
+
+**Iconos en CSS** (`--icono-select` e `--icono-casilla`): llevan el color dentro del SVG y `light-dark()` no admite
+imágenes. En T184 se resuelven con dos valores por tema (selector de `data-theme` y la consulta del esquema de
+color). La marca de la casilla pasa a `#14110d` sobre el dorado (8,02:1) en el tema oscuro.
 
 ## Tareas del responsable (no las hace el agente)
 
@@ -336,6 +526,14 @@ pruebas frágiles, pasa sola en local y pasa al relanzar la corrida (R13, análi
 > - **US8:** registro comodín `*` en Cloudflare (solo DNS), un token de API de Cloudflare limitado a editar la zona,
 >   guardado en la EC2, y Caddy compilado con el plugin de Cloudflare para el reto DNS-01.
 
+- **US9 (fase 10):**
+  - Q1 a Q6 respondidas y paleta aprobada el 2026-12-11;
+  - revisar el anexo de tokens derivados (T183) y el boceto del logo (T183b), viéndolos en pantalla;
+  - commit y **dos pushes** (A, rendimiento; B, rediseño), cada uno con la CI en verde. Cada push se publica solo en
+    la EC2 por el actualizador;
+  - revisión visual en un celular real (T194).
+  - Ya no hace falta que mida nada con su cuenta: en producción solo se mide el catálogo, sin cuenta (Q5).
+
 ## Documentos de `docs/` que se actualizan (a lo largo de las fases; la fase 9 solo cambia estados y totales)
 
 - `docs/trazabilidad.md`: la fila de 009, por fase.
@@ -358,6 +556,13 @@ pruebas frágiles, pasa sola en local y pasa al relanzar la corrida (R13, análi
 - `docs/05-gestion/02-backlog-y-sprints.md`, `05-riesgos.md`, `06-mvp-y-evolucion.md`, `03-sdd-spec-kit.md` y
   `07-guion-exposicion-y-defensa.md`.
 - `README.md` raíz y `tecnologia/plataforma-barberias/README.md`.
+- **Fase 10 (US9):**
+  - `04-pruebas.md`: PR29 y PR30, antes y después;
+  - `08-escenarios-atributos-calidad.md`: AC05 y AC06;
+  - `07-decisiones-arquitectonicas.md`: nota de ADR-016 con la identidad nueva y el tema oscuro por defecto;
+  - `tecnologias.md`: solo si se agrega una herramienta (las fuentes no cambian, Q4);
+  - `frontend/public/img/README.md`: autoría del logo y del favicon;
+  - `trazabilidad.md` y los dos README.
 
 ## Criterios de evaluación → evidencia
 
@@ -374,6 +579,8 @@ Tabla completa en [contracts/evidencia.md](contracts/evidencia.md) §2. En resum
 | 12 · desviación 2026-12-10 | Igual, con el actualizador en la EC2 (temporizador de systemd) que ejecuta `desplegar.sh`; la CI añade `caddy validate` y la revisión de `desplegar.sh` (`bash -n` o shellcheck), sin desplegar |
 | 13. k6 | 3 escenarios con umbrales y resultados medidos, y ADR-034 |
 | 14. GitHub (código y base) | Migraciones, semilla idempotente, `preparar-entorno` y el README probado en bash y PowerShell |
+| 8 · fase 10 | Lighthouse en celular antes y después (mediana de 5, en local y contra el dominio) y la auditoría de la carga inicial |
+| 6 y 12 · fase 10 | axe en 0, contraste AA medido por una prueba, las pruebas en verde y la cobertura sin bajar tras el rediseño |
 
 ## Complexity Tracking
 

@@ -40,6 +40,13 @@ quedan están en §3.
 Si una historia se recorta o se aplaza, su fila dice "no construido" con el motivo, en esta tabla y en
 `docs/trazabilidad.md`.
 
+**Fase 10 (US9, agregada el 2026-12-11): especificada y aclarada, sin construir.** Afecta al criterio 8 (Lighthouse en celular)
+y a la accesibilidad de los criterios 6 y 12. Hasta que se construya, la tabla de arriba no cambia. Su evidencia
+prevista es `evidencia/rendimiento-web/*-fase10-linea-base/`, `*-dominio-linea-base/` y `*-auditoria/`, la medición
+posterior, `evidencia/interfaz-rediseno/` (antes y después) y la prueba de tokens y contraste. Sus metas (SC-012 a
+SC-014) están aceptadas por el responsable (Q6), pero son metas, no resultados. Se sube en dos pushes completos y en
+verde (rendimiento y rediseño entero), con una medición del catálogo en el dominio después de cada uno (T188b).
+
 ## 3. Limitaciones conocidas al cierre (2026-12-11)
 
 Lo que la demo publicada **no** tiene o **no** demostró. Ninguna de estas limitaciones está oculta en otro documento.
@@ -85,7 +92,8 @@ conserva como evidencia:
 
 - 1 réplica frente a 2 y el uso de CPU **en AWS**: todas las cifras de carga y escalado (k6, PR03) son del equipo
   local.
-- La prueba desde un celular con datos móviles.
+- La prueba desde un celular con datos móviles. Queda prevista en T194 de la fase 10 (revisión en un celular real tras
+  el push B).
 - (Confirmado después: la CI del cierre, `ea7d7b0`, está en verde con 5 trabajos correctos y `e2e` omitido, y la de
   la fase 8, corrida 134, también.)
 

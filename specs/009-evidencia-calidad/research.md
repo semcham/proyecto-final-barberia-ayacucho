@@ -815,6 +815,9 @@ publicación manual con el mismo actualizador (criterio de corte de US7).
 8. **Fase 7:** US7.
 9. **Fase 8:** US8.
 10. **Fase 9:** cierre.
+11. **Fase 10:** US9, rendimiento móvil y rediseño visual. Se agregó el 2026-12-11, después del cierre, como
+    ampliación del alcance (desviación en la spec). Se recorta primero la parte B (rediseño) y después la A
+    (rendimiento).
 
 El orden de construcción es el inverso del orden de recorte (US8, US7, US5, US6, US4), así lo último en construirse
 es lo primero que se recorta. Las P1 van primero, y US3 antes que US1 y US2, porque los dos usan su mecanismo de
@@ -831,6 +834,7 @@ datos (`semilla/lib`).
 | 6 · US5 | US1 (k6 con poca carga para los planes) | Los planes, el volumen y el simulacro quedan sin hacer y se documentan como planificados |
 | 7 · US7 | US4, enmienda y ADR-035 aprobados | La evidencia de despliegue es la demo local de US4 (FR-040) |
 | 8 · US8 | US7 | `/b/slug` sigue como única vía |
+| 10 · US9 (2026-12-11) | US2 (Lighthouse y axe) y US4 (el 8080); la parte B, la aprobación de la paleta | El aspecto y la nota de Lighthouse quedan como están, y se documenta |
 
 Cada fase cierra con estos pasos:
 1. sus pruebas en verde en local;

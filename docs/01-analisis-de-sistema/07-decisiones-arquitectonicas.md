@@ -48,7 +48,7 @@ Un ADR registra **qué** se decidió, **por qué**, qué alternativas se descart
 
 ## ADR-001 Monolito modular
 
-- **Estado:** **Aceptado** (implementado en , 2026-12-11). Antes estaba Propuesto.
+- **Estado:** **Aceptado** (implementado en 001, 2026-12-11). Antes estaba Propuesto.
 - **Contexto:** Equipo universitario, presupuesto mínimo (RC06), necesidad de evolución (DA06) y de despliegue sencillo (DA10).
 - **Problema:** ¿Qué estilo organiza el backend de forma defendible y viable?
 - **Alternativas:** (a) monolito sin módulos; (b) **monolito modular**; (c) microservicios; (d) arquitectura serverless por funciones.
@@ -62,7 +62,7 @@ Un ADR registra **qué** se decidió, **por qué**, qué alternativas se descart
 
 ## ADR-002 Arquitectura lógica de cuatro capas
 
-- **Estado:** **Aceptado** (implementado en , 2026-12-11). Antes estaba Propuesto.
+- **Estado:** **Aceptado** (implementado en 001, 2026-12-11). Antes estaba Propuesto.
 - **Contexto:** La propuesta inicial (Guía 02) fue de tres capas; la Guía 03 exige separar el dominio.
 - **Problema:** ¿Cómo se organiza la lógica dentro de cada módulo?
 - **Alternativas:** (a) tres capas (presentación, lógica de negocio, datos); (b) **cuatro capas** (presentación, aplicación, dominio, infraestructura); (c) hexagonal pura.
@@ -76,7 +76,7 @@ Un ADR registra **qué** se decidió, **por qué**, qué alternativas se descart
 
 ## ADR-003 Estrategia multi-tenant
 
-- **Estado:** **Aceptado** (implementado en , 2026-12-11). Antes estaba Propuesto.
+- **Estado:** **Aceptado** (implementado en 001, 2026-12-11). Antes estaba Propuesto.
 - **Contexto:** Muchas barberías pequeñas, costo mínimo (DA09), aislamiento obligatorio (DA01).
 - **Problema:** ¿Cómo se separan los datos de las barberías?
 - **Alternativas:** (a) base por tenant; (b) esquema por tenant; (c) **base compartida con `tenant_id`**.
@@ -90,7 +90,7 @@ Un ADR registra **qué** se decidió, **por qué**, qué alternativas se descart
 
 ## ADR-004 PostgreSQL como base principal
 
-- **Estado:** **Aceptado** (implementado en , 2026-12-11). Antes estaba Propuesto. También es la restricción RC04.
+- **Estado:** **Aceptado** (implementado en 001, 2026-12-11). Antes estaba Propuesto. También es la restricción RC04.
 - **Contexto:** Datos transaccionales con integridad referencial y reglas de no solape.
 - **Alternativas:** (a) **PostgreSQL**; (b) MySQL/MariaDB; (c) MongoDB.
 - **Decisión:** PostgreSQL como fuente de verdad.
@@ -103,7 +103,7 @@ Un ADR registra **qué** se decidió, **por qué**, qué alternativas se descart
 
 ## ADR-005 Redis como caché selectiva
 
-- **Estado:** **Aceptado** (implementado en , 2026-12-11). Antes estaba Propuesto.
+- **Estado:** **Aceptado** (implementado en 006, 2026-12-11). Antes estaba Propuesto.
 - **Contexto:** Lecturas frecuentes de catálogo, servicios y configuración.
 - **Alternativas:** (a) sin caché; (b) caché en memoria del proceso; (c) **Redis**.
 - **Decisión:** Redis solo para datos de lectura frecuente y tolerantes a retraso, con claves que incluyen el tenant y expiración. Nunca fuente de verdad de reservas, pagos ni suscripciones.
@@ -132,7 +132,7 @@ Un ADR registra **qué** se decidió, **por qué**, qué alternativas se descart
 
 ## ADR-007 Módulo de pagos desacoplado
 
-- **Estado:** **Aceptado** (implementado en , 2026-12-11). Antes estaba Propuesto.
+- **Estado:** **Aceptado** (implementado en 003, 2026-12-11). Antes estaba Propuesto.
 - **Contexto:** Pasarela externa (RC05), sin datos de tarjeta (RC12), riesgo de pagos duplicados.
 - **Alternativas:** (a) integración directa en los casos de uso; (b) **puerto `PaymentGateway` + adaptador**; (c) servicio de pagos separado.
 - **Decisión:** El módulo M03 expone el puerto `PaymentGateway`; un adaptador de infraestructura habla con el proveedor. La confirmación llega por **webhook autenticado e idempotente**; la suscripción se actualiza de forma atómica; se concilian pagos pendientes.
@@ -167,7 +167,7 @@ Un ADR registra **qué** se decidió, **por qué**, qué alternativas se descart
 
 ## ADR-009 Prevención de reservas duplicadas
 
-- **Estado:** **Aceptado** (implementado en , 2026-12-11). Antes estaba Propuesto.
+- **Estado:** **Aceptado** (implementado en 002, 2026-12-11). Antes estaba Propuesto.
 - **Contexto:** Dos clientes pueden reservar a la vez; el cálculo de disponibilidad puede quedar viejo.
 - **Alternativas:** (a) verificar en la aplicación y luego insertar; (b) bloqueo distribuido en Redis; (c) **restricción de exclusión en PostgreSQL + transacción**.
 - **Decisión:** La tabla de citas tiene una **restricción de exclusión** sobre `(barber_id, rango de tiempo)` para citas activas; la inserción ocurre en transacción y el conflicto se traduce a "horario no disponible".
@@ -187,7 +187,7 @@ Un ADR registra **qué** se decidió, **por qué**, qué alternativas se descart
 
 ## ADR-010 Autenticación, autorización y aislamiento de datos
 
-- **Estado:** **Aceptado** (implementado en , 2026-12-11). Antes estaba Propuesto.
+- **Estado:** **Aceptado** (implementado en 001, 2026-12-11). Antes estaba Propuesto.
 - **Contexto:** Cuatro roles; datos de varias barberías; Ley N.° 29733.
 - **Alternativas:** (a) sesiones en servidor; (b) **JWT de corta vida firmado + refresco**; (c) proveedor de identidad externo.
 - **Decisión:** Token firmado con identificador de usuario, rol y `tenant_id`; autorización RBAC en la capa de aplicación; contexto de tenant por solicitud; RLS en PostgreSQL; contraseñas con hash lento; límites de solicitudes; auditoría; HTTPS y CORS restringido.
@@ -200,7 +200,7 @@ Un ADR registra **qué** se decidió, **por qué**, qué alternativas se descart
 
 ## ADR-011 Clean Architecture como enfoque interno
 
-- **Estado:** **Aceptado** (implementado en , 2026-12-11). Antes estaba Propuesto.
+- **Estado:** **Aceptado** (implementado en 001, 2026-12-11). Antes estaba Propuesto.
 - **Contexto:** La Guía 03 presenta Clean Architecture; equipo pequeño y MVP.
 - **Alternativas:** (a) capas tradicionales con dominio acoplado al ORM; (b) **Clean Architecture simplificada**; (c) arquitectura hexagonal pura.
 - **Decisión:** Adoptar Clean Architecture con **regla de dependencia hacia el interior**: el dominio no depende de frameworks, PostgreSQL, Redis ni proveedores; la infraestructura implementa contratos. **Evolución:** la propuesta inicial de tres capas pasa a cuatro capas para separar aplicación y dominio.
@@ -251,7 +251,7 @@ Un ADR registra **qué** se decidió, **por qué**, qué alternativas se descart
 
 ## ADR-014 Frontend con React, Vite y TypeScript
 
-- **Estado:** **Aceptado** (implementado en , 2026-12-11). Antes estaba Propuesto.
+- **Estado:** **Aceptado** (implementado en 001, 2026-12-11). Antes estaba Propuesto.
 - **Contexto:** La interfaz web debe ser responsive y consumir la API REST (RC01, RC03). El equipo es pequeño y el tiempo es limitado (RC06, RC14).
 - **Problema:** ¿Con qué tecnología se construye la interfaz web?
 - **Alternativas:** (a) Angular; (b) **React con Vite y TypeScript**; (c) Vue; (d) páginas renderizadas en servidor.
@@ -265,7 +265,7 @@ Un ADR registra **qué** se decidió, **por qué**, qué alternativas se descart
 
 ## ADR-015 Autenticación antes de conocer el tenant y RLS en `user_account`
 
-- **Estado:** **Aceptado** (implementado en , 2026-12-11). Antes estaba Propuesto.
+- **Estado:** **Aceptado** (implementado en 001, 2026-12-11). Antes estaba Propuesto.
 - **Contexto:** ADR-003 y ADR-010 fijan que el `tenant_id` sale del token y que toda tabla de negocio tiene RLS con `FORCE` y un rol de aplicación sin privilegio para omitirla. Pero tres operaciones ocurren **antes** de tener token: iniciar sesión (buscar la cuenta por correo y su membresía), renovar la sesión (buscar la sesión por el hash del token de renovación) y activar una cuenta (buscar el token de activación). Esas filas están en tablas con RLS (`membership`, `auth_session`, `account_activation`). Además, `user_account` era una tabla global sin RLS que guarda correo y nombre del personal de todas las barberías y que el rol de aplicación podía leer completa. Con `FORCE ROW LEVEL SECURITY`, ni siquiera el dueño de las tablas omite RLS, así que una función `SECURITY DEFINER` de ese dueño tampoco encontraría las filas. Detectado al analizar la funcionalidad [001](../../specs/001-registro-acceso-barberia/spec.md).
 - **Problema:** ¿Cómo resolver esas tres búsquedas sin aceptar el tenant del cliente y sin dar al rol de aplicación la capacidad de omitir RLS? ¿Cómo evitar que un error de código exponga cuentas de otras barberías desde `user_account`?
 - **Alternativas:**
@@ -300,7 +300,7 @@ Un ADR registra **qué** se decidió, **por qué**, qué alternativas se descart
 
 ## ADR-016 Sistema de diseño propio con componentes accesibles de Radix
 
-- **Estado:** **Aceptado** (implementado en , 2026-12-11). Antes estaba Propuesto.
+- **Estado:** **Aceptado** (implementado en 001, 2026-12-11). Antes estaba Propuesto.
 - **Contexto:** La interfaz se usa sobre todo desde el celular (RC01, AC06) por propietarios y barberos con experiencia digital variable, y en redes móviles de calidad irregular (RC15). Tras la funcionalidad 001 las pantallas tenían estilos sueltos por archivo, sin tema oscuro, sin modal accesible (se usaba `window.confirm`) ni avisos. Las piezas interactivas difíciles (ventana modal, menú desplegable, ayuda emergente, avisos) exigen manejar foco, teclado y atributos ARIA, lo que es fácil de hacer mal.
 - **Problema:** ¿Cómo lograr una interfaz coherente, accesible (WCAG 2.2 AA) y liviana, con tema claro y oscuro, sin atarse a la apariencia de un tercero?
 - **Alternativas:** (a) librería de componentes completa (MUI, Chakra, Ant Design): rápida, pero pesada y con apariencia propia difícil de cambiar; (b) Tailwind con componentes propios: hay que resolver la accesibilidad a mano; (c) todo a mano, incluido el foco y el teclado de modales y menús; (d) **sistema de diseño propio en CSS (tokens) y Radix UI solo para el comportamiento accesible**.
@@ -320,7 +320,7 @@ Un ADR registra **qué** se decidió, **por qué**, qué alternativas se descart
 
 ## ADR-017 Indicador de sesión `hay_sesion` en el navegador
 
-- **Estado:** **Aceptado** (implementado en , 2026-12-11). Antes estaba Propuesto.
+- **Estado:** **Aceptado** (implementado en 001, 2026-12-11). Antes estaba Propuesto.
 - **Contexto:** ADR-010 y la funcionalidad 001 guardan el token de acceso solo en memoria y la renovación en una cookie `rt` HttpOnly. Al cargar la página la interfaz llamaba siempre a `POST /auth/refresh` para recuperar la sesión; un visitante nuevo, o alguien que cerró sesión, recibía un 401 seguro, que ensucia la consola, las métricas de errores y Lighthouse (buenas prácticas). JavaScript no puede saber si existe `rt`, precisamente porque es HttpOnly.
 - **Problema:** ¿Cómo evitar esa llamada cuando seguro no hay sesión, sin exponer la cookie de renovación ni cambiar el contrato de la API?
 - **Alternativas:** (a) aceptar el 401; (b) que `/auth/refresh` responda 204 sin cookie: cambia el contrato (`openapi.yaml`) y mezcla "sin sesión" con éxito; (c) una marca en `localStorage`: las pruebas exigen no guardar nada de la sesión en el almacenamiento del navegador y no caduca junto con `rt`; (d) **una cookie no secreta `hay_sesion=1` con la misma duración que `rt`**.
@@ -334,7 +334,7 @@ Un ADR registra **qué** se decidió, **por qué**, qué alternativas se descart
 
 ## ADR-018 Carga diferida de rutas y librerías en archivos separados
 
-- **Estado:** **Aceptado** (implementado en , 2026-12-11). Antes estaba Propuesto.
+- **Estado:** **Aceptado** (implementado en 001, 2026-12-11). Antes estaba Propuesto.
 - **Contexto:** Tras el rediseño, el JavaScript de la interfaz era un solo archivo de 573 KB (179 KB comprimido): quien entraba a registrarse descargaba también el panel y las librerías de menús y ventanas. El público usa celulares con redes de calidad variable (RC15) y AC05 pide tiempos aceptables.
 - **Problema:** ¿Cómo bajar lo que se descarga al abrir la aplicación sin cambiar su estructura ni agregar un framework de renderizado en servidor?
 - **Alternativas:** (a) un solo archivo; (b) renderizado en servidor o generación estática: cambia el despliegue y la arquitectura (ADR-014); (c) **carga diferida por pantalla con `React.lazy` y librerías en archivos propios**.

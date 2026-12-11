@@ -58,6 +58,7 @@ sin dependencias pendientes).
 | 7    | US7 · Dominio, CDN y CD por extracción       | P3        | Sí           | 2.º                             | **10**, **12**                                     | 1 h                           |
 | 8    | US8 · Subdominio por barbería                | P3        | Sí           | **1.º (primero en recortarse)** | **10**                                             | 0,5 h                         |
 | 9    | Cierre                                       | —         | No           | —                               | Todos (estados y totales)                          | 1,5 h                         |
+| 10   | US9 · Rendimiento móvil y rediseño visual (ampliación del 2026-12-11) | P3 | Sí | Partes A y B por separado, en dos pushes completos y verdes (A y luego B) | **8**, 6, 12 | 4 h más la suite completa dos veces |
 
 - **Tiempo:** en total, unas 15,5 h de máquina en local, más la espera de la CI de cada push (su duración se mide en
   la fase 1).
@@ -1741,6 +1742,168 @@ calidad y despliegue (fase 9)`.
 
 ---
 
+## Fase 10: US9 · Rendimiento móvil y rediseño visual (P3, ampliación del 2026-12-11) · Criterios 8, 6 y 12
+
+**Objetivo:** subir la nota de Lighthouse en celular con cambios de bajo riesgo (parte A) y aplicar un estilo oscuro
+elegante con un logo propio nuevo (parte B), **sin cambiar el comportamiento**. Requisitos FR-048 a FR-059; metas
+SC-012 a SC-014 (son metas, no resultados). Desviación "2026-12-11: fase 10" en
+[spec.md](spec.md#desviaciones).
+
+**Condiciones:**
+- toda medición se hace en la copia de verificación (`barberias-verificacion`), con `IA_PROVEEDOR=falso`, la
+  semilla cargada y sin ninguna suite en paralelo;
+- contra el dominio, **solo el catálogo público**, sin cuenta (Q5); la reserva, el panel y la plataforma se miden en
+  local;
+- **el tema de cada corrida queda fijado** (análisis H3): Lighthouse se mide en **oscuro**, antes y después, para
+  que la línea base y el cierre sean comparables; axe se pasa en **los dos temas**, antes y al cierre;
+- Q1 a Q6 están respondidas (spec, Clarifications, Session 2026-12-11): oscuro por defecto con el claro y "sistema"
+  conservados, logo "Barberías Ayacucho", paleta **aprobada**, Fraunces e Inter sin cambio, y las metas con el margen
+  de 5 puntos aceptadas;
+- en la parte B siguen esperando al responsable dos revisiones: el anexo de tokens derivados (T183), que bloquea
+  T184, y el boceto del logo (T183b), que bloquea T186;
+- **dos pushes completos y en verde** (análisis H5; ver el [plan](plan.md#fases-una-por-commit-cada-una-con-su-ci-en-verde)): el push A lleva solo la parte A y
+  el push B lleva la parte B entera. Nunca se sube el diseño a medias. La parte B se empieza después del push A, para
+  que ninguna prueba que falla a propósito (T180) entre en el push A.
+
+**Independent Test:** medianas de 5 guardadas antes y después, en tema oscuro; axe en 0 en los dos temas; la prueba
+de contraste en verde; las pruebas y la cobertura sin bajar; capturas de antes y después.
+
+### Parte A: rendimiento (FR-048 a FR-052) · push A
+
+- [ ] T170 [US9] Pruebas primero en `e2e/test/`: la mediana de 5 informes, las categorías `performance` y
+      `accessibility` en el resumen, que un destino con usuario o contraseña en la URL se rechace, y que el tema
+      pedido quede fijado. Después, ampliar `e2e/calidad-web/lighthouse.mjs` y `resumen.mjs`: `onlyCategories` con
+      las dos categorías, `--corridas 5`, `--destino` (Nginx en el 8080 o `https://ayacuchobarber.shop`) y
+      `--tema oscuro|claro`. El tema se fija guardando la preferencia `tema` antes de cargar la página (o, si no se
+      puede, emulando `prefers-color-scheme`), y queda escrito en el entorno de cada informe. Hoy el script no lo fija
+      y Lighthouse emula el tema claro. Lo mismo para axe (`--tema`). Ningún dato de sesión de la demo publicada entra
+      en el script.
+- [ ] T171 [US9] Línea base local (FR-048 y FR-049): 4 pantallas × celular y escritorio × 5 corridas, contra el
+      8080, **en tema oscuro**, en `evidencia/rendimiento-web/<sello>-fase10-linea-base/`, con la mediana y el
+      entorno. Incluye axe **en los dos temas**. Antes de T184, "oscuro" muestra los valores oscuros actuales.
+- [ ] T172 [US9] Línea base del dominio: **solo el catálogo público** (Q5), en celular y en escritorio, 5 corridas
+      cada uno (**10 corridas** en total), en tema oscuro y sin cuenta, en
+      `evidencia/rendimiento-web/<sello>-dominio-linea-base/`. Anotar el SHA de `version.json` y que la red del origen
+      influye.
+- [ ] T173 [P] [US9] Línea base de cobertura del backend y del frontend con
+      `evidencia/scripts/guardar-cobertura.mjs` (`evidencia/cobertura/`). Es la referencia de "la cobertura no baja"
+      (FR-059, SC-014).
+- [ ] T174 [US9] Auditoría de la carga inicial (FR-049), sin dependencias nuevas:
+      - **por ruta:** el JS y el CSS que pide cada pantalla, sumando las peticiones de red de su informe de T171
+        (transferido y sin comprimir);
+      - **por trozo:** los tamaños de `npm run build` (comprimido y sin comprimir), con cada trozo asociado a su página
+        diferida por el nombre del trozo;
+      - de los informes de T171, las auditorías de recursos que bloquean el pintado, JS sin usar, fuentes e imágenes.
+
+      Escribir en `evidencia/rendimiento-web/<sello>-auditoria/resumen.md` las **5 causas que más pesan**, cada una
+      con su cifra.
+- [ ] T175 [US9] Investigar el catálogo en escritorio (FR-050): comparar las medianas de T171 con la corrida única del
+      2026-12-07 (96 con `vite preview` y 70 con el 8080). Registrar "real" o "variación" con las cifras y, si es
+      real, la causa. Anotar que aquella corrida no fijaba el tema.
+- [ ] T176 [US9] Pruebas primero para cada cambio de T177: por ejemplo, que la ruta siga cargándose en diferido, que
+      `index.html` lleve la precarga elegida o que una imagen tenga sus dimensiones. Las pruebas de comportamiento
+      existentes no cambian.
+- [ ] T177 [US9] Aplicar **solo** cambios de bajo riesgo que ataquen las causas de T174 (FR-051): división por ruta,
+      carga diferida, tamaño y formato de imágenes, precarga de fuentes y recursos críticos, y menos peticiones.
+      Un cambio por vez, medido en la pantalla afectada (mediana de 5). Si un cambio no mejora, se revierte y se
+      anota. **Precarga de fuentes:** los archivos de Fraunces e Inter salen con nombre con huella del build, así que
+      la precarga tiene que usar esos nombres; si hacerlo pide una dependencia o un complemento nuevo, el cambio se
+      revierte y se anota.
+- [ ] T178 [US9] Medición tras la parte A, en local y en tema oscuro, con T171 como referencia: "cumple" o "no
+      cumple" frente a SC-012, guardado igual si no cumple (FR-052).
+- Luego, el **cierre de la ronda A** (T189 a T193 y T188b, abajo).
+
+### Parte B: rediseño visual (FR-053 a FR-059) · push B, después del push A
+
+- [ ] T179 [P] [US9] Capturas **antes** (FR-058): pantallas principales (portada, catálogo, reserva, Mis citas,
+      agenda, panel, adelantos, reportes y plataforma), a 360 px y a 1366 px, con Playwright, solo con datos de la
+      semilla, en `evidencia/interfaz-rediseno/<sello>-antes/`. Antes de cambiar ningún estilo.
+- [ ] T180 [US9] Prueba de tokens y contraste en `frontend/test/` (FR-054 y FR-057):
+      1. ningún `*.module.css` ni `global.css` contiene colores hex, `rgb()` ni `hsl()`;
+      2. ningún `src/**/*.tsx` los contiene, salvo las excepciones de la auditoría del
+         [plan](plan.md#paleta-aprobada-tokens-derivados-anexo-pendiente-de-revisión-del-responsable) (las paradas de
+         `IlustracionBarberia.tsx` y el QR), confirmadas en T182;
+      3. los pares de la paleta (texto sobre fondos, estados, texto sobre el acento, borde de control y los dos anillos
+         del foco) cumplen su mínimo, calculado con la fórmula de WCAG desde los valores de `tokens.css`, en los dos
+         lados de `light-dark()`: el oscuro aprobado y derivado, y el claro actual.
+
+      Con los valores de la paleta aprobada como esperados, la parte 3 falla hasta T184.
+- [ ] T181 [US9] Foco visible (FR-057), en dos partes:
+      - **prueba en la CI**, en `frontend/test/`: toda regla `:focus-visible` de los `*.module.css` y de `global.css`
+        usa `--anillo-foco`, y ningún `outline: none` (u `outline: 0`) queda sin un reemplazo en la misma regla;
+      - **comprobación manual con Playwright** en `e2e/calidad-web/foco.spec.ts`: recorrer con Tab los controles de
+        las 4 pantallas, en los dos temas, y comprobar que el elemento enfocado tiene contorno o sombra de foco. No es
+        un recorrido: no entra en la cuenta de los 5 recorridos estables ni en la CI.
+- [ ] T182 [US9] Boceto del logo: un SVG **original** en `specs/009-evidencia-calidad/borradores/logo-propuesta.svg`,
+      sin partir de ningún logo existente. Lista de las excepciones de color (ilustración, marca, QR, favicon,
+      `theme-color` e iconos en CSS) con lo que se propone para cada una, y las excepciones de `*.tsx` de T180.
+- [ ] T183 **Del responsable:** revisar y aprobar (o ajustar) el anexo
+      ["Paleta aprobada: tokens derivados"](plan.md#paleta-aprobada-tokens-derivados-anexo-pendiente-de-revisión-del-responsable)
+      del plan: 22 valores oscuros derivados, cada uno con su contraste medido, y 10 excepciones declaradas. Sin esta
+      tarea no se hace T184.
+- [ ] T183b **Del responsable:** aprobar o ajustar el boceto del logo de T182, viéndolo en pantalla. Sin esta tarea
+      no se hace T186.
+
+  > **Ya resuelto el 2026-12-11** (no marca ninguna de las dos): Q1 a Q6 respondidas y la paleta del
+  > [plan](plan.md#paleta-aprobada-fase-10) **aprobada**. T183 revisa solo los tokens que la paleta no cubría.
+- [ ] T184 [US9] **Tokens y tema** (solo `tokens.css`, `index.html` y `src/tema.ts`):
+      - **pruebas primero:** en `frontend/test/components/ui.spec.tsx`, la expectativa del tema por defecto pasa de
+        "sistema" a "oscuro", con el motivo anotado (Q1), y conserva las demás aserciones; una prueba de que una
+        preferencia guardada se respeta; y la prueba **"elige sistema, recarga y sigue en sistema"** (análisis H2);
+      - la paleta aprobada y los tokens derivados aprobados en T183 como lado oscuro de cada `light-dark()`, incluidos
+        los tokens nuevos (cobre y deshabilitado); el lado claro conserva sus valores (Q1). También `theme-color` de
+        `index.html` y los iconos en CSS (por tema, con el selector de `data-theme` y la consulta de medios);
+      - **tema por defecto oscuro (Q1):** el guion de `index.html` y `leerPreferenciaTema()` dan "oscuro" sin
+        preferencia guardada;
+      - **"sistema" se guarda como valor propio** (FR-055): hoy `cambiarTema('sistema')` borra la clave `tema`, y sin
+        clave ahora se ve oscuro. Pasa a guardar `tema=sistema`, y el guion de `index.html` lo lee igual;
+      - "sistema", "claro" y "oscuro" siguen en el conmutador. Fraunces e Inter no cambian (Q4). T180 pasa a verde.
+
+      La única prueba conocida que se rompe es la de `ui.spec.tsx`; el riesgo real es axe, que se pasa en T188.
+- [ ] T185 [US9] **Usos en los módulos:** cambiar en los `*.module.css` los usos que piden los tokens nuevos (el
+      cobre, el deshabilitado y los que cambian de sentido, como el menú azul noche y el velo del panel de marca) y
+      revisar las pantallas públicas, el panel y la plataforma, con sus estados. Buscar pruebas que dependan de un
+      color o del texto del logo; ajustar solo esas, sin quitar aserciones de comportamiento, y anotar cada ajuste con
+      su motivo (FR-059). Las paradas de `IlustracionBarberia.tsx` solo cambian si T183 lo aprueba.
+- [ ] T185b [US9] Prueba primero del logo (FR-056), en `frontend/test/`: el logo tiene el nombre accesible
+      **"Barberías Ayacucho"** en sus dos variantes (compacta y completa). Falla hasta T186.
+- [ ] T186 [US9] Logo y favicon definitivos (FR-056): `Logo.tsx`, `Logo.module.css` y `public/favicon.svg`, SVG
+      propio y ligero, según el boceto aprobado en T183b, con el nombre accesible "Barberías Ayacucho" (Q2). T185b
+      pasa a verde. Registrar la autoría en `frontend/public/img/README.md`.
+- [ ] T187 [P] [US9] Capturas **después**, con las mismas pantallas y tamaños que T179, en
+      `evidencia/interfaz-rediseno/<sello>-despues/`.
+- [ ] T188 [US9] **Medición final local**, antes de T189: Lighthouse (`performance` y `accessibility`) en tema oscuro
+      con T170 (4 pantallas), frente a T171, y axe en los dos temas. "Cumple" o "no cumple" frente a SC-012 y
+      SC-014.
+- Luego, el **cierre de la ronda B** (T189 a T193, T188b y T194, abajo).
+
+### Cierre de la fase 10 (dos rondas: A y B)
+
+Las tareas T189 a T193 y T188b se hacen **dos veces**: una al terminar la parte A (ronda A, push A) y otra al
+terminar la parte B (ronda B, push B). Cada ronda anota su resultado por separado en la misma tarea, y la tarea se
+marca cuando las dos rondas están hechas. Si la parte B se recorta, la ronda B no se hace y queda como desviación.
+
+- [ ] T189 [US9] Suite completa del backend y del frontend, y cobertura frente a T173 (no baja). Totales reales; una
+      prueba intermitente se ejecuta sola antes de reportar. Ronda A: _pendiente_. Ronda B: _pendiente_.
+- [ ] T190 [US9] Documentos en el mismo cambio (FR-042): `04-pruebas` (PR29 y PR30, antes y después),
+      `08-escenarios` (AC05 y AC06), la nota de ADR-016, `tecnologias` (si aplica), `trazabilidad`, los dos README y
+      el estado de `spec.md`. Cada ronda documenta solo lo que sube.
+- [ ] T191 [US9] Revisar: que ninguna meta se presente como cumplida sin su carpeta de `evidencia/`; que los enlaces
+      se resuelvan; y `revisar-secretos`, Prettier 3.9.10 y ESLint 9.39.5 en verde. En la ronda B, además, que no
+      quede ningún token sin su valor oscuro aprobado (nada del diseño a medias).
+- [ ] T192 **Del responsable:** commit y push de cada ronda, con la suite en verde: **push A** (rendimiento) y
+      **push B** (rediseño completo). Cada push a `main` se publica en la EC2 por el actualizador. Nunca un push con
+      el diseño a medias.
+- [ ] T193 [US9] Verificación de cada push: la CI en verde y `version.json` de la EC2 con el SHA de ese push.
+- [ ] T188b [US9] **Medición del dominio**, después de T193 en cada ronda: el catálogo público, en celular y en
+      escritorio, 5 corridas cada uno (10 en total), en tema oscuro, frente a T172. "Cumple" o "no cumple" frente a
+      SC-013, con el SHA de `version.json` anotado.
+- [ ] T194 **Del responsable:** revisión visual del rediseño en un celular real, contra la demo publicada, después
+      del push B. Es la misma prueba que el cierre de 009 dejó como limitación ("Sin hacer: la prueba desde un
+      celular con datos móviles"); si se hace con datos móviles, cierra esa limitación también.
+
+---
+
 ## Dependencias
 
 ```text
@@ -1752,6 +1915,14 @@ Fase 1 US3 ──→ Fase 2 US1 ──→ Fase 4 US4 ──→ Fase 7 US7 ──
          └──→ Fase 3 US2            └──→ Fase 6 US5
 Fase 5 US6: independiente (después de la 4 por el orden de construcción)
 Fase 9: al final, con lo que se haya construido
+Fase 10 US9 (ampliación del 2026-12-11), después del cierre:
+  Parte A: T170 → T171 ∥ T172 ∥ T173 → T174 → T175 → T176 → T177 → T178
+  Ronda A: T178 → T189 → T190 → T191 → T192 (responsable, push A) → T193 → T188b
+  Parte B (después del push A):
+           T179 ∥ T180 ∥ T181 ∥ T182 → T183 (responsable, tokens derivados) → T184 → T185 ─┐
+           T182 → T183b (responsable, boceto del logo) → T185b → T186 ────────────────────┴→ T187 → T188
+  Ronda B: T188 → T189 → T190 → T191 → T192 (responsable, push B) → T193 → T188b → T194 (responsable)
+  (Q1 a Q6 y la paleta, resueltas el 2026-12-11)
 ```
 
 - Dentro de cada fase, las pruebas van antes que la implementación. Los documentos van en el mismo commit que la
@@ -1771,6 +1942,9 @@ Fase 9: al final, con lo que se haya construido
 - **Fase 5:** T086 ∥ T087 ∥ T089, y T095 a T105 en paralelo después de T093 y T094.
 - **Fase 6:** T112 ∥ T113 ∥ T114 ∥ T115.
 - **Fase 7:** T131, T133, T134, T135 y T136 en paralelo.
+- **Fase 10:** la parte B **no** corre en paralelo con la parte A: empieza después del push A, para no mezclar el
+  rediseño con el push de rendimiento. Dentro de la parte B, T179 ∥ T180 ∥ T181 ∥ T182. **Nunca** se mide (T171,
+  T172, T178, T188 y T188b) mientras corre una suite o se toman capturas.
 
 ## Estrategia
 
@@ -1778,3 +1952,7 @@ Fase 9: al final, con lo que se haya construido
 2. Luego, en orden de construcción: US4 (8), US6 (12), US5 (9), US7 (10 y 12) y US8 (10).
 3. Si el plazo aprieta, se recorta desde el final (US8, luego US7, US5, US6 y US4), y la fase 9 documenta el
    recorte.
+4. **Fase 10 (ampliación del 2026-12-11, aclarada el mismo día):** primero las líneas base (T170 a T175), que no
+   cambian nada. Luego la parte A y su push (ronda A). La parte B empieza después: los tokens (T184) esperan a T183 y
+   el logo (T186) a T183b, y se sube entera en el push B (ronda B). Si falta tiempo, se recorta la parte B entera
+   antes que la A, sin subir nada de ella, y lo no construido se registra como desviación.

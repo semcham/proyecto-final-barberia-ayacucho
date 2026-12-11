@@ -60,7 +60,9 @@ specs/
   009-evidencia-calidad/              cerrada con limitaciones (2026-12-11): fases 0 a 6 en local
                                       (arranque, k6, E2E, Nginx y PR03, cobertura, base de datos);
                                       7, demo en una EC2 con Caddy (sin CDN; SC-010 cumple, 291 s);
-                                      8, subdominio preparado en local, no publicado
+                                      8, subdominio preparado en local, no publicado;
+                                      10 (2026-12-11), rendimiento móvil y rediseño
+                                      visual: especificada y aclarada, sin construir
   010-acceso-verificado/              implementada
   011-carga-masiva-catalogo/          implementada
 docs/                                 análisis, arquitectura, diseño, C4, gestión (ADR en 07-decisiones)

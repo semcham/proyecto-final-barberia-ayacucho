@@ -39,7 +39,10 @@ funcionalidades:
   `<slug>.ayacuchobarber.shop`), **preparada y probada en local el 2026-12-11, NO publicada**: falta el DNS comodín y
   el certificado DNS-01 (`despliegue-aws/Caddyfile.comodin.example` queda inactivo). En producción, `/b/slug` sigue
   siendo la única dirección de una barbería; el backend no lee el host
-  ([desviaciones](../../specs/009-evidencia-calidad/spec.md#desviaciones)).
+  ([desviaciones](../../specs/009-evidencia-calidad/spec.md#desviaciones)). **Fase 10** (US9, rendimiento móvil y
+  rediseño visual oscuro con logo nuevo), agregada el 2026-12-11: **especificada y aclarada, sin construir**. Paleta
+  aprobada; el oscuro será el tema por defecto, y se conservan el claro y "sistema". Sus metas son metas, no
+  resultados.
 - [010 · Acceso verificado](../../specs/010-acceso-verificado/spec.md) (verificación del correo del cliente,
   recuperación de la contraseña y textos legales; agregó RF36 a RF38);
 - [011 · Carga masiva del catálogo](../../specs/011-carga-masiva-catalogo/spec.md) (hasta 50 servicios o barberos
