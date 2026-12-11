@@ -6,8 +6,12 @@
 
 **Status**: Cerrada con limitaciones (2026-12-11). Fases 0 a 6 construidas y medidas en local (2026-11-19 a
 2026-12-10). Fase 7: demo publicada en `https://ayacuchobarber.shop` en una EC2 con Caddy (commit `fa14d88`; 9 de 10
-comprobaciones cumplen; CDN no cumplida). Su despliegue continuo por extracción está instalado, pero su primer intento
-automático falló y SC-010 no está medido. Fase 8: subdominio por barbería preparado y probado en local, **no
+comprobaciones cumplen; CDN no cumplida). Despliegue continuo por extracción en marcha:
+- el primer intento automático (corrida 133) falló por `backend/dist` de root;
+- con la corrección (T145c), la corrida 135 (`ea7d7b0`) se publicó sola en 291 s;
+- **SC-010: el tiempo cumple** (267 s y 291 s, por debajo de 15 min).
+
+Fase 8: subdominio por barbería preparado y probado en local, **no
 publicado**. Limitaciones en [contracts/evidencia.md §3](contracts/evidencia.md#3-limitaciones-conocidas-al-cierre-2026-12-11);
 desviaciones abajo ([Desviaciones](#desviaciones)).
 
@@ -572,7 +576,18 @@ Aquí se registra cada recorte aplicado, con la fecha y el motivo. Cada desviaci
   pública en 120 por minuto. 9 de 10 comprobaciones cumplen.
 - **No cumplido o sin medir:**
   - FR-041: CDN no cumplida (Cloudflare solo DNS).
-  - SC-010: sin medir. El primer despliegue automático falló con `rsync` código 23.
+  - SC-010:
+    - **El tiempo cumple** (umbral: menos de 15 min, 900 s, desde el fin de la corrida verde hasta que `version.json`
+      muestra el SHA). Datos del registro `publicaciones.jsonl` de la EC2:
+
+      | Corrida | Commit | Resultado | Tiempo |
+      | ------- | ------ | --------- | ------ |
+      | 133 | `fa14d88` | falló en la etapa `desplegar` con `rsync` código 23, porque `backend/dist` lo crea root | — |
+      | 134 | `67a2a8d` | publicado, tras devolver `backend/dist` a mano | 267 s |
+      | 135 | `ea7d7b0` | publicado sin intervención, con la corrección T145c | 291 s |
+
+    - **"Un cambio con la CI en rojo o desde otra rama no se publica":** lo cubren las pruebas del actualizador, pero
+      no hay un caso observado en la EC2.
   - SC-011: sin medir en producción (US8 no publicada, FR-047).
   - Sin medir en AWS: 1 réplica frente a 2 y la CPU. La entrega real de correo por SMTP, sin validar.
   - Sin hacer: la prueba desde un celular con datos móviles.

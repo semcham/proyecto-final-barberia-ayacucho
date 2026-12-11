@@ -204,8 +204,12 @@ GitHub Actions (CI: prueba y construye; NO despliega) ◀──consulta (token d
   **En la EC2 (2026-12-11, commit `fa14d88`):** HTTPS de Let's Encrypt, `version.json` con el SHA, IP real de cada
   visitante en Nginx y `PUBLICO_LIMITE_POR_MINUTO=120` en los dos backends; 9 de 10 comprobaciones cumplen, la CDN
   no ([evidencia](../../tecnologia/plataforma-barberias/evidencia/despliegue/2026-12-11-1200-ec2/resumen.md)). El
-  actualizador está activo, pero su primer despliegue automático (corrida verde n.º 133) falló con `rsync` código 23
-  (ver el hallazgo siguiente); **SC-010 sin medir**. Limitaciones en
+  actualizador funciona:
+  - su primer despliegue automático (corrida 133) falló con `rsync` código 23 (ver el hallazgo siguiente);
+  - con la corrección, la corrida 135 (`ea7d7b0`) se publicó sola en 291 s;
+  - **SC-010: el tiempo cumple** (267 s y 291 s, por debajo de 15 min).
+
+  Limitaciones en
   [009 §3](../../specs/009-evidencia-calidad/contracts/evidencia.md#3-limitaciones-conocidas-al-cierre-2026-12-11).
 - **Hallazgo del primer despliegue real (2026-12-11, T145c):**
   - **Causa:**
@@ -220,10 +224,16 @@ GitHub Actions (CI: prueba y construye; NO despliega) ◀──consulta (token d
     - se reprodujo el código 23 en un contenedor Linux con la carpeta de dueño root y se comprobó el 0 con la
       exclusión;
     - `despliegue-aws/test/configuracion.test.mjs` falla si la exclusión desaparece.
-  - **Pendiente:**
-    - el SHA fallido (`fa14d88`) no se reintenta, así que el próximo despliegue automático será el del primer commit
-      verde con la corrección;
-    - falta comprobar en la EC2 que su resultado sea `desplegado` y medir SC-010.
+  - **Resultado en la EC2** (registro `publicaciones.jsonl`, 2026-12-11; el SHA fallido no se reintenta):
+
+    | Corrida | Commit | Resultado | Tiempo desde el fin de la CI |
+    | ------- | ------ | --------- | ---------------------------- |
+    | 133 | `fa14d88` | **fallido** (`rsync` 23) | — |
+    | 134 | `67a2a8d` | publicado, pero solo porque el responsable había devuelto `backend/dist` a su usuario a mano | 267 s |
+    | 135 | `ea7d7b0` (con la corrección `e8276b7`) | publicado **sin intervención manual**; `version.json` sirve `ea7d7b0` | 291 s |
+
+    **Corregido y verificado.** SC-010 pide menos de 15 min (900 s) y las dos mediciones cumplen. No se observó en la
+    EC2 que una corrida roja no publique; eso lo cubren las pruebas del actualizador.
   - **Lección:** ninguna carpeta de `~/app` que escriba un contenedor como root puede quedar al alcance del
     `--delete`.
 - **Diferencias con la sección 1:** sin ALB (Nginx dentro de la EC2 hace el reparto entre dos réplicas, ADR-030), sin

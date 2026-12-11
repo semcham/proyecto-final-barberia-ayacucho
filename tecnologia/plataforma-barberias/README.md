@@ -31,7 +31,8 @@ funcionalidades:
   `https://ayacuchobarber.shop`, IP real del visitante y actualización por extracción), **publicada en la EC2 el
   2026-12-11** (commit `fa14d88`; 9 de 10 comprobaciones cumplen, la CDN no:
   [evidencia](evidencia/despliegue/2026-12-11-1200-ec2/resumen.md)). Su primer despliegue automático falló (`rsync`
-  código 23) y SC-010 no está medido. Fase 8 (subdominio
+  código 23, `backend/dist` de root). Con la corrección T145c, la corrida 135 (`ea7d7b0`) se publicó sin intervención
+  en 291 s, y SC-010 cumple en tiempo: 267 s y 291 s, menos de 15 min. Fase 8 (subdominio
   `<slug>.ayacuchobarber.shop`), **preparada y probada en local el 2026-12-11, NO publicada**: falta el DNS comodín y
   el certificado DNS-01 (`despliegue-aws/Caddyfile.comodin.example` queda inactivo). En producción, `/b/slug` sigue
   siendo la única dirección de una barbería; el backend no lee el host

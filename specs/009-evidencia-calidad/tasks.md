@@ -1289,7 +1289,7 @@ publicacion/secretos/cuentas-publicadas.json`.
 
   > **No aplica (2026-12-10), sustituida por T145b:** la demo no se levanta en el equipo del responsable.
 
-- [ ] T145b [US7] Endurecer `despliegue-aws/desplegar.sh` (ya versionado):
+- [x] T145b [US7] Endurecer `despliegue-aws/desplegar.sh` (ya versionado):
   - guardián: se niega si no corre en la carpeta de la EC2 esperada o si el nombre del proyecto no coincide;
   - comprueba que el `.env` **existe** sin leer su contenido (`test -f`);
   - escribe `version.json` con el SHA desplegado y, tras levantar, comprueba que el servido coincide;
@@ -1302,8 +1302,13 @@ publicacion/secretos/cuentas-publicadas.json`.
   > nombre del proyecto (`plataforma-barberias` o `DESPLIEGUE_PROYECTO`); `version.json` con el SHA y comprobación del
   > servido. `bash -n` y `shellcheck` v0.10.0 en verde en local; la línea de `version.json` se probó en local. Falta
   > la salida del siguiente despliegue en la EC2 (responsable).
+  >
+  > **Hecho (2026-12-11):** el actualizador ejecutó `desplegar.sh` en la corrida 135 (`ea7d7b0`) y lo publicó sin
+  > intervención; `version.json` sirve `ea7d7b0`, así que la comprobación del SHA servido pasó. Los datos vienen del
+  > registro `publicaciones.jsonl` de la EC2 y los dio el responsable. `bash -n` y `shellcheck` corren en la CI, que
+  > estuvo en verde en `ea7d7b0` (ver T168).
 
-- [ ] T145c [US7] **Corrección (hallazgo del primer despliegue real, 2026-12-11):**
+- [x] T145c [US7] **Corrección (hallazgo del primer despliegue real, 2026-12-11):**
   - **Problema:** el actualizador encontró la corrida verde 133 (`fa14d88`) y `desplegar.sh` falló en la etapa
     `desplegar` con `rsync` código 23.
   - **Causa:**
@@ -1333,6 +1338,19 @@ publicacion/secretos/cuentas-publicadas.json`.
   > - **Falta:**
   >   - el despliegue en la EC2 con resultado `desplegado` (responsable);
   >   - SC-010, que sigue sin medir.
+  >
+  > **Verificado en la EC2 (2026-12-11).** Datos del registro `publicaciones.jsonl` de la EC2, dados por el
+  > responsable (el registro no se versiona):
+  >
+  > | Corrida | Commit | Resultado | Desde el fin de la CI | Intervención manual |
+  > | ------- | ------ | --------- | --------------------- | ------------------- |
+  > | 133 | `fa14d88` | **fallido**, etapa `desplegar`: `rsync` código 23 (`backend/dist` de root) | — | — |
+  > | 134 | `67a2a8d` (fase 8) | publicado | 267 s | **Sí**: el responsable había devuelto `backend/dist` a su usuario a mano |
+  > | 135 | `ea7d7b0` (incluye la corrección `e8276b7`) | publicado | 291 s | **Ninguna** |
+  >
+  > La corrida 135 es la evidencia de esta tarea: el primer despliegue automático que funciona sin intervención, con
+  > `version.json` sirviendo `ea7d7b0`. La 134 no prueba la corrección porque se publicó tras arreglar los permisos a
+  > mano.
 - [ ] T146 [US7] Crear `evidencia/scripts/evidencia-despliegue.sh` y `.ps1`:
   - `curl -sI` a la raíz, a un `assets/*` (dos veces, para ver `MISS` y `HIT`), a `/api/v1/salud/listo` y a
     `/version.json`;
@@ -1396,6 +1414,18 @@ publicacion/secretos/cuentas-publicadas.json`.
   > **Reescrita (2026-12-10):** SC-010 se mide **contra la EC2** y solo cuando el actualizador de T142 esté instalado
   > en ella; hasta entonces queda "sin medir". **Parte de CDN (separada): no cumplida**: no hay `cf-cache-status` que
   > guardar.
+  >
+  > **Avance (2026-12-11), sin marcar:**
+  > - **Hecho:**
+  >   - la corrida de `evidencia-despliegue` contra el sitio:
+  >     [2026-12-11-1200-ec2](../../tecnologia/plataforma-barberias/evidencia/despliegue/2026-12-11-1200-ec2/resumen.md),
+  >     9 de 10 (la CDN no cumple);
+  >   - **el tiempo de SC-010 medido en dos publicaciones**: 267 s (corrida 134) y 291 s (corrida 135, sin
+  >     intervención manual), ambos por debajo de 15 min (900 s). Detalle en T145c.
+  > - **Falta:**
+  >   - comprobar en la EC2 que una corrida roja no publicó nada. Las pruebas del actualizador cubren una corrida
+  >     fallida y una de otra rama, pero no hay un caso observado en producción;
+  >   - versionar la evidencia, que sigue sin seguimiento.
 - [x] T151 [US7] Actualizar **en este commit**:
   - `docs/02-arquitectura-software/despliegue-y-escalabilidad.md`: nueva §2.3, "Publicación de demostración":
     - el diagrama;
@@ -1653,10 +1683,16 @@ Nginx sin depender del host para el aislamiento (fase 8, US8)`.
   >   del revisor: las insignias `https` entre `<…>`. Se corrigió un ancla rota que ya existía antes, hacia
   >   `04-pruebas.md` §5, en 5 archivos.
   > - `revisar-secretos`, `revisar-superusuario`, Prettier 3.9.10 y ESLint 9.39.5 en verde.
-- [ ] T168 Verificación del cierre: CI en verde tras el push.
+- [x] T168 Verificación del cierre: CI en verde tras el push.
 
-  > **Sin marcar:** no hay push del cierre ni corrida de la CI que revisar. Tampoco está confirmada la CI en verde de
-  > la fase 8.
+  > **Sin marcar (antes del push):** no había push del cierre ni corrida de la CI que revisar.
+  >
+  > **Hecho (2026-12-11):** el commit del cierre es `ea7d7b0` e incluye la corrección `e8276b7`. Su CI quedó en verde,
+  > según comprobó el responsable:
+  > - 5 trabajos correctos;
+  > - `e2e` omitido, como se espera, porque solo corre con `workflow_dispatch`.
+  >
+  > Es la corrida 135 que publicó el actualizador. La CI de la fase 8 (`67a2a8d`, corrida 134) también fue verde.
 - [ ] T169 **Del responsable:** commit y push del cierre: `docs(009): cierre de la documentación de evidencia de
 calidad y despliegue (fase 9)`.
 
@@ -1664,7 +1700,8 @@ calidad y despliegue (fase 9)`.
   > evidencia `evidencia/despliegue/2026-12-11-1200-ec2/` (sin seguimiento) y qué hacer con
   > `.github/workflows/despliegue-aws.yml` (sin seguimiento; no lo toqué).
 
-> **Cierre de la fase 9 (2026-12-11):** T165, T166 y T167 se marcaron con evidencia; T168 y T169 quedan pendientes. La
+> **Cierre de la fase 9 (2026-12-11):** T165, T166 y T167 se marcaron con evidencia. T168 también: CI en verde de `ea7d7b0`. T169 queda
+> sin marcar. La
 > nota del 2026-12-07 de arriba queda como historia. Las limitaciones se listan en
 > [contracts/evidencia.md §3](contracts/evidencia.md#3-limitaciones-conocidas-al-cierre-2026-12-11).
 

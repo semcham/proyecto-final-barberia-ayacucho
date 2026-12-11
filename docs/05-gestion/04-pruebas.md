@@ -897,3 +897,30 @@ Pruebas **manuales**, hechas a mano en `https://ayacuchobarber.shop`; no son pru
     muestra la IP real de cada visitante, ya no `172.28.0.1` (las direcciones no se copian a la evidencia), y
     `PUBLICO_LIMITE_POR_MINUTO=120` está activo en los dos backends. Evidencia del dominio:
     [9 de 10 comprobaciones cumplen, la CDN no](../../tecnologia/plataforma-barberias/evidencia/despliegue/2026-12-11-1200-ec2/resumen.md).
+
+### 5.7 Despliegue automático en la EC2 y SC-010 (2026-12-11)
+
+- **Qué se mide (SC-010 de 009):** el tiempo desde que termina la corrida verde de la CI hasta que el `version.json`
+  servido muestra el nuevo SHA. **Umbral: menos de 15 minutos (900 s).** La duración de la propia CI no cuenta.
+- **Fuente:** el registro `~/barberias-actualizador/publicaciones.jsonl` de la EC2. El responsable dio los datos el
+  2026-12-11 y el registro no se versiona.
+
+| Corrida | Commit | Resultado | Desde el fin de la CI | Intervención manual |
+| ------- | ------ | --------- | --------------------- | ------------------- |
+| 133 | `fa14d88` | **fallido** en la etapa `desplegar`: `rsync` código 23 | — | — |
+| 134 | `67a2a8d` (fase 8) | publicado | 267 s | **Sí**: el responsable había devuelto `backend/dist` a su usuario a mano |
+| 135 | `ea7d7b0` (incluye la corrección `e8276b7`) | publicado; `version.json` sirve `ea7d7b0` | 291 s | **Ninguna** |
+
+- **Por qué falló la corrida 133:**
+  - `preparar-backend` corre como root, monta `./backend` y su `npm run build` deja `backend/dist` con dueño root;
+  - `rsync --delete`, que corre como `ubuntu`, no puede borrarlo, así que `desplegar.sh` se detiene.
+  - Se corrigió en T145c (`desplegar.sh` excluye `/backend/dist`), con una prueba en
+    `despliegue-aws/test/configuracion.test.mjs`. Se conserva como evidencia del primer despliegue real.
+- **Resultado:**
+  - **SC-010, en su parte de tiempo, cumple** en las dos publicaciones medidas (267 s y 291 s, por debajo de 900 s);
+  - la corrida 135 es la primera publicación automática **sin ninguna intervención**.
+- **Límites de la medición:**
+  - son 2 mediciones;
+  - la 134 tuvo un arreglo manual previo de permisos, aunque su tiempo sí es el del actualizador;
+  - la otra parte de SC-010 ("una corrida roja o de otra rama no se publica") la cubren las pruebas de
+    `actualizador.test.mjs`, pero no se observó en la EC2.
