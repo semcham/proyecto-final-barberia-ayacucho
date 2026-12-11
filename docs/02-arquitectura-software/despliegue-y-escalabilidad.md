@@ -190,6 +190,18 @@ GitHub Actions (CI: prueba y construye; NO despliega) ◀──consulta (token d
   publicación queda en `~/barberias-actualizador/publicaciones.jsonl` con los segundos desde el fin de la CI (SC-010).
   Un fallo se registra y ese SHA no se reintenta. El flujo `despliegue-aws.yml` con runner self-hosted no se usa
   (violaría el principio XII).
+- **Aviso por Telegram (T145d, opcional):**
+  - **Cuándo y qué:** tras cada resultado que se registra (publicado, fallido, `error-api` o
+    `error-autenticacion`), `actualizar.mjs` envía un mensaje corto. Lleva el resultado, el SHA corto, el n.º de
+    corrida, los segundos desde el fin de la CI y, si falló, la etapa y el motivo.
+  - **Variables:** `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID`, en el archivo del actualizador de la EC2. Si falta una,
+    no se envía nada.
+  - **Si el envío falla** (sin red o token malo): solo se anota en el registro del servicio (journald), y no cambian
+    el resultado, `publicaciones.jsonl` ni el código de salida.
+  - **Seguridad:** el mensaje no lleva tokens, rutas ni contenido del `.env`
+    ([seguridad §4.6](seguridad-y-privacidad.md#46-demo-publicada-en-la-ec2-009-fase-7-adr-037)).
+  - **Limitación:** si la API de GitHub falla varias veces seguidas, llega un aviso por cada intento, cada 5 minutos.
+    Los errores de autenticación ya se limitan a 3 antes de la espera de 1 hora.
 - **Secretos:** en la EC2 y fuera del repositorio: el `.env` del servidor (SMTP), y en `~/barberias-secretos/` (700)
   el archivo del token de GitHub (600, separado del `.env`) y `cuentas-publicadas.json`. Fuera de `~/app` porque
   `desplegar.sh` sincroniza esa carpeta con `rsync --delete`. La CI no tiene ningún secreto de despliegue.

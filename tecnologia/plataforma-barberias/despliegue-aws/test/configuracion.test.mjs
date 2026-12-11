@@ -53,6 +53,7 @@ const PATRONES_SECRETOS = [
   ['identificador de cuenta de AWS', /\barn:aws:[^:\s]*:[^:\s]*:\d{12}:/],
   ['variable con un token de Cloudflare', /CLOUDFLARE_[A-Z_]*TOKEN\s*[:=]\s*['"]?[A-Za-z0-9_-]{20,}/],
   ['correo real', /[A-Za-z0-9._%+-]+@(gmail|hotmail|outlook|yahoo)\.[a-z]+/i],
+  ['token de un bot de Telegram', /\b\d{8,10}:[A-Za-z0-9_-]{35}\b/],
 ];
 
 test('ningún archivo de despliegue-aws/ tiene tokens, llaves, identificadores, correos reales ni IPs públicas', () => {
@@ -73,7 +74,7 @@ test('los ejemplos de variables tienen solo nombres: ningún valor secreto', () 
     for (const linea of readFileSync(join(DESPLIEGUE, ejemplo), 'utf8').split(/\r?\n/)) {
       const m = /^(\w+)=(.*)$/.exec(linea);
       if (!m) continue;
-      if (/TOKEN|CLAVE|SECRET|PASSWORD|USUARIO/.test(m[1]))
+      if (/TOKEN|CLAVE|SECRET|PASSWORD|USUARIO|CHAT_ID/.test(m[1]))
         assert.equal(m[2], '', `${m[1]} sin valor en ${ejemplo}`);
     }
   }

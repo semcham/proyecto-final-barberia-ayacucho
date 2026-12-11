@@ -1101,5 +1101,13 @@ Un ADR registra **qué** se decidió, **por qué**, qué alternativas se descart
   - falta de memoria al construir el frontend en la EC2;
   - corregir la IP real cambia cómo cuentan los límites por IP en vivo;
   - datos personales fuera del país.
+- **Nota (2026-12-11, T145d): aviso por Telegram.**
+  - Tras cada resultado (publicado, fallido o error), el actualizador puede avisar por Telegram con un mensaje corto y
+    sin secretos.
+  - Es opcional: sin `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID` no hace nada, y un envío fallido no cambia el
+    resultado ni el código de salida.
+  - No cambia la decisión: la CI sigue sin desplegar ni guardar credenciales, y el token del bot es otro secreto que
+    vive solo en la EC2.
+  - Ver [seguridad §4.6](../02-arquitectura-software/seguridad-y-privacidad.md#46-demo-publicada-en-la-ec2-009-fase-7-adr-037).
 - **Relación con ADR-006 y ADR-030:** la EC2 única **no es el despliegue objetivo** (AWS con ALB y varias instancias, ADR-006) ni producción; se presenta como demostración. El balanceo entre réplicas sigue siendo el Nginx de ADR-030, ahora dentro de la EC2.
 - **Drivers:** AC05, DA03.

@@ -24,6 +24,13 @@
 //   ACTUALIZADOR_RAMA (main), ACTUALIZADOR_ARTEFACTO (frontend-dist), ACTUALIZADOR_ESTADO (~/barberias-actualizador),
 //   ACTUALIZADOR_FUENTE (~/barberias-fuente), ACTUALIZADOR_URL_VERSION (http://127.0.0.1:8080/version.json),
 //   ACTUALIZADOR_API (https://api.github.com).
+//   Opcionales: TELEGRAM_BOT_TOKEN y TELEGRAM_CHAT_ID (T145d).
+//
+// Aviso por Telegram (T145d): tras cada resultado que se registra (publicado, fallido o error), si están las dos
+// variables, envía un mensaje corto con el resultado, el SHA corto, el número de corrida, los segundos desde el fin
+// de la CI y, si falló, la etapa y el motivo. Nunca incluye tokens, rutas ni contenido del .env. Sin las variables no
+// hace nada. Si el envío falla, solo lo anota en el registro del servicio (journald): no cambia el resultado ni el
+// código de salida. desplegar.sh no recibe estas variables.
 //
 // Códigos de salida: 0 sin cambios, publicado o en espera; 1 error (registrado); 2 configuración incompleta.
 import { spawn } from 'node:child_process';
@@ -58,7 +65,65 @@ export function configuracionDesdeEntorno(entorno = process.env) {
     fuente: entorno.ACTUALIZADOR_FUENTE ?? join(casa, 'barberias-fuente'),
     urlVersion: entorno.ACTUALIZADOR_URL_VERSION ?? 'http://127.0.0.1:8080/version.json',
     api: (entorno.ACTUALIZADOR_API ?? 'https://api.github.com').replace(/\/+$/, ''),
+    telegramToken: entorno.TELEGRAM_BOT_TOKEN ?? '',
+    telegramChat: entorno.TELEGRAM_CHAT_ID ?? '',
   };
+}
+
+const TITULOS = {
+  publicado: 'Despliegue publicado',
+  fallido: 'Despliegue fallido',
+  'error-api': 'Error del actualizador: API de GitHub',
+  'error-autenticacion': 'Error del actualizador: autenticación con GitHub',
+};
+
+/**
+ * Texto del aviso de Telegram para una línea de publicaciones.jsonl. Solo campos conocidos: el motivo pasa por un
+ * filtro que oculta los secretos dados y cualquier ruta absoluta, y se recorta.
+ * @param {Record<string, unknown>} linea
+ * @param {string[]} [secretos]
+ */
+export function mensajeTelegram(linea, secretos = []) {
+  const limpiar = (texto) => {
+    let t = String(texto);
+    for (const s of secretos) if (s) t = t.split(s).join('[oculto]');
+    return t.replace(/(?:[A-Za-z]:)?(?:[\\/][\w.@~-]+){2,}[\\/]?/g, '[ruta]').slice(0, 200);
+  };
+  const partes = [TITULOS[linea.resultado] ?? `Actualizador: ${limpiar(linea.resultado)}`];
+  if (typeof linea.sha === 'string') partes.push(`SHA: ${linea.sha.slice(0, 7)}`);
+  if (Number.isInteger(linea.numero)) partes.push(`Corrida: n.º ${linea.numero}`);
+  if (Number.isFinite(linea.segundosDesdeFinCi)) {
+    partes.push(`Desde el fin de la CI: ${linea.segundosDesdeFinCi} s`);
+  }
+  if (linea.etapa) partes.push(`Etapa: ${limpiar(linea.etapa)}`);
+  if (linea.motivo) partes.push(`Motivo: ${limpiar(linea.motivo)}`);
+  return partes.join('\n');
+}
+
+/**
+ * Envía el aviso si están TELEGRAM_BOT_TOKEN y TELEGRAM_CHAT_ID. Nunca lanza: un fallo solo se anota con `log`, sin la
+ * URL (lleva el token) ni el mensaje de error completo.
+ * @returns {Promise<'sin-configurar' | 'enviado' | 'fallido'>}
+ */
+export async function avisarTelegram(config, linea, pedir, log) {
+  if (!config.telegramToken || !config.telegramChat) return 'sin-configurar';
+  try {
+    const respuesta = await pedir(`https://api.telegram.org/bot${config.telegramToken}/sendMessage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        chat_id: config.telegramChat,
+        text: mensajeTelegram(linea, [config.telegramToken, config.token]),
+        disable_web_page_preview: true,
+      }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (respuesta.ok) return 'enviado';
+    log(`aviso de Telegram no enviado: HTTP ${respuesta.status}`);
+  } catch (error) {
+    log(`aviso de Telegram no enviado: sin respuesta (${error?.name ?? 'Error'})`);
+  }
+  return 'fallido';
 }
 
 /** Ejecuta un comando sin shell, con la salida en el registro del servicio (journald). Devuelve código y stdout. */
@@ -102,11 +167,17 @@ function entornoGit(base, token) {
   };
 }
 
-/** Copia del entorno sin el token ni otras variables del actualizador: es lo que recibe desplegar.sh. */
+/** Copia del entorno sin los tokens (GitHub y Telegram) ni la configuración de git: es lo que recibe desplegar.sh. */
 function entornoSinSecretos(base) {
   const limpio = {};
   for (const [clave, valor] of Object.entries(base)) {
-    if (clave === 'GITHUB_TOKEN_LECTURA' || clave.startsWith('GIT_CONFIG_')) continue;
+    if (
+      clave === 'GITHUB_TOKEN_LECTURA' ||
+      clave.startsWith('GIT_CONFIG_') ||
+      clave.startsWith('TELEGRAM_')
+    ) {
+      continue;
+    }
     limpio[clave] = valor;
   }
   return limpio;
@@ -140,8 +211,12 @@ export async function ejecutarActualizacion(o) {
     return { resultado: 'ocupado' };
   }
   writeFileSync(rutaCandado, String(process.pid));
+  // Líneas registradas en esta ejecución: se avisan por Telegram al final, sin cambiar el resultado.
+  const registradas = [];
   try {
-    return await comprobar();
+    const resultado = await comprobar();
+    for (const linea of registradas) await avisarTelegram(c, linea, pedir, log);
+    return resultado;
   } finally {
     rmSync(rutaCandado, { force: true });
   }
@@ -152,6 +227,7 @@ export async function ejecutarActualizacion(o) {
     const registrar = (entrada) => {
       const linea = { fecha: ahora().toISOString(), ...entrada };
       appendFileSync(rutaPublicaciones, `${JSON.stringify(linea)}\n`, { mode: 0o600 });
+      registradas.push(linea);
       log(
         `${linea.resultado}${linea.motivo ? `: ${linea.motivo}` : ''}${linea.sha ? ` (${linea.sha})` : ''}`,
       );

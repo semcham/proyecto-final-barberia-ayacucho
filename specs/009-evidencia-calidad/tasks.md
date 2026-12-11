@@ -1351,6 +1351,36 @@ publicacion/secretos/cuentas-publicadas.json`.
   > La corrida 135 es la evidencia de esta tarea: el primer despliegue automático que funciona sin intervención, con
   > `version.json` sirviendo `ea7d7b0`. La 134 no prueba la corrección porque se publicó tras arreglar los permisos a
   > mano.
+
+- [ ] T145d [US7] Aviso por Telegram del despliegue automático, en `despliegue-aws/actualizador/actualizar.mjs`:
+  - tras cada resultado que se registra (`publicado`, `fallido`, `error-api`, `error-autenticacion`), enviar un
+    mensaje usando las variables opcionales `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID`. Sin ellas, no hace nada y no
+    es un error;
+  - el mensaje lleva el resultado, el SHA corto, el n.º de corrida, los segundos desde el fin de la CI y, si falló, la
+    etapa y el motivo. Nunca tokens, rutas privadas ni contenido del `.env`;
+  - un envío fallido solo se anota en el registro del servicio, sin cambiar el resultado ni el código de salida;
+  - `desplegar.sh` no recibe las variables de Telegram;
+  - en `actualizador.env.example`, las dos variables vacías con su comentario;
+  - pruebas con un fetch falso y sin red;
+  - documentarlo en el despliegue, en seguridad y en una nota en ADR-037.
+
+  > **Construido (2026-12-11), sin marcar:**
+  > - `mensajeTelegram` y `avisarTelegram` en `actualizar.mjs`. El aviso se envía al final de la ejecución, por cada
+  >   línea registrada, y el motivo pasa por un filtro de tokens y rutas absolutas;
+  > - `entornoSinSecretos` también quita `TELEGRAM_*`;
+  > - en `actualizador.test.mjs`, 8 casos nuevos con un fetch falso y tokens inventados:
+  >   - el mensaje exacto en publicado, fallido y error (API y autenticación);
+  >   - sin las dos variables no envía nada;
+  >   - con un 401 o sin red, el resultado y el código no cambian y el registro no muestra el token;
+  >   - `desplegar.sh` no recibe `TELEGRAM_*`;
+  >   - el filtro del motivo;
+  > - en `configuracion.test.mjs`, el patrón de token de bot de Telegram y `CHAT_ID` vacío en los ejemplos;
+  > - `node --test` de despliegue-aws: 50 pasan, 0 fallan y 1 se salta (`rsync`);
+  > - documentado en `despliegue-y-escalabilidad.md` §2.3, en `seguridad-y-privacidad.md` §4.6 y en una nota en
+  >   ADR-037.
+  >
+  > **Falta (responsable):** crear el bot y poner las dos variables en la EC2, y luego un despliegue real que envíe el
+  > aviso. Ninguna llave real se usó aquí.
 - [ ] T146 [US7] Crear `evidencia/scripts/evidencia-despliegue.sh` y `.ps1`:
   - `curl -sI` a la raíz, a un `assets/*` (dos veces, para ver `MISS` y `HIT`), a `/api/v1/salud/listo` y a
     `/version.json`;

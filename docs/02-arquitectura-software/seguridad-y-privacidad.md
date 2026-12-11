@@ -237,6 +237,20 @@ Evidencia: `backend/src/modules/acceso-barberias/identidad/presentation/platafor
   (`~/barberias-secretos/cuentas-publicadas.json`, 600) y nunca en el repositorio, el sitio ni el README.
 - **Secretos de la publicación:** el token de GitHub (grano fino, solo lectura, limitado al repositorio) y el SMTP en
   la EC2; ninguno en la CI. Quien entra a la EC2 puede leerlos: el acceso SSH es el control.
+- **Aviso por Telegram del despliegue (T145d):**
+  - **Dónde viven el token y el chat:** `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID`, opcionales, están solo en el
+    archivo del actualizador de la EC2 (`~/barberias-secretos/actualizador.env`, 600). Nunca van al repositorio, a la
+    CI ni a la evidencia, y `desplegar.sh` no las recibe.
+  - **Permiso mínimo:** Telegram no tiene permisos por alcance, así que se limita con el uso:
+    - un bot creado solo para estos avisos;
+    - escribe únicamente al chat privado del responsable;
+    - no se añade a grupos ni es administrador;
+    - si el token se filtra, se revoca en BotFather.
+    Quien tenga el token puede escribir como el bot, pero no leer el repositorio ni la EC2.
+  - **Qué contiene el mensaje:** solo el resultado, el SHA corto, el número de corrida, los segundos desde la CI y, si
+    falló, la etapa y el motivo. Los tokens y las rutas absolutas se filtran, y nunca va contenido del `.env`. Las
+    pruebas lo comprueban con un fetch falso.
+  - **Si el envío falla:** solo se anota `HTTP <código>` o el tipo de error, nunca la URL, porque lleva el token.
 - **Datos fuera del país:** la EC2 está en una región de AWS fuera del Perú; la demo solo lleva datos inventados de la
   semilla, salvo lo que un visitante escriba al registrarse.
 - **Host reservados:** `www`, `api`, `app`, `admin`, `plataforma`, `panel`, `mail`, `correo`, `estado`, `cdn`,
