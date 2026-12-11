@@ -86,7 +86,11 @@ describe('Publicación en la EC2: IP real detrás de Caddy y Host reservados (US
   beforeAll(async () => {
     instancias = [await levantar(0), await levantar(1)];
     const backends: [number, number] = [instancias[0].puerto as number, instancias[1].puerto as number];
-    sinOverride = await iniciarNginxPublicacion({ backends, ipProxyConfiable: '192.0.2.1', conOverride: false });
+    sinOverride = await iniciarNginxPublicacion({
+      backends,
+      ipProxyConfiable: '192.0.2.1',
+      conOverride: false,
+    });
     ipDelProxy = await ipVista(sinOverride);
     confiable = await iniciarNginxPublicacion({ backends, ipProxyConfiable: ipDelProxy });
     // 192.0.2.1 (TEST-NET-1, RFC 5737): nunca es la dirección del cliente de la prueba.
@@ -140,12 +144,19 @@ describe('Publicación en la EC2: IP real detrás de Caddy y Host reservados (US
     });
 
     it.each(['www', 'api', 'admin'])('el Host reservado %s.<dominio> responde 301 a la raíz', async (sub) => {
-      const r = await pedirConHost(confiable, '/b/barberia-demo-centro?x=1', { host: `${sub}.${DOMINIO_DE_PRUEBA}` });
+      const r = await pedirConHost(confiable, '/b/barberia-demo-centro?x=1', {
+        host: `${sub}.${DOMINIO_DE_PRUEBA}`,
+      });
       expect(r.estado).toBe(301);
       expect(r.cabeceras.location).toBe(`https://${DOMINIO_DE_PRUEBA}/b/barberia-demo-centro?x=1`);
     });
 
-    it.each([DOMINIO_DE_PRUEBA, '127.0.0.1', 'otro.ejemplo.test', `barberia-demo-centro.${DOMINIO_DE_PRUEBA}`])(
+    it.each([
+      DOMINIO_DE_PRUEBA,
+      '127.0.0.1',
+      'otro.ejemplo.test',
+      `barberia-demo-centro.${DOMINIO_DE_PRUEBA}`,
+    ])(
       'el Host %s no redirige: lo atiende el server de web.conf (sigue siendo el predeterminado del 8080)',
       async (host) => {
         const r = await pedirConHost(confiable, '/', { host });
@@ -167,7 +178,9 @@ describe('Publicación en la EC2: IP real detrás de Caddy y Host reservados (US
     it('el registro de acceso de Nginx muestra la IP del visitante, no la del proxy', async () => {
       await ipVista(confiable, VISITANTE_B);
       const registros = await confiable.registros();
-      expect(registros).toMatch(new RegExp(`^${VISITANTE_B.replace(/\./g, '\\.')} .*GET /api/v1/prueba-ip`, 'm'));
+      expect(registros).toMatch(
+        new RegExp(`^${VISITANTE_B.replace(/\./g, '\\.')} .*GET /api/v1/prueba-ip`, 'm'),
+      );
     });
   });
 });
