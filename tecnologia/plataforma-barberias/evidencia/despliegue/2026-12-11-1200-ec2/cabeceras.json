@@ -1,0 +1,67 @@
+{
+  "raiz": {
+    "estado": 200,
+    "cabeceras": {
+      "cache-control": "no-cache",
+      "content-type": "text/html; charset=utf-8",
+      "server": "nginx",
+      "vary": "Accept-Encoding"
+    }
+  },
+  "archivo": {
+    "ruta": "/assets/index-SxhTjeUB.js",
+    "estado": 200,
+    "cabeceras": {
+      "cache-control": "public, max-age=31536000, immutable",
+      "content-encoding": "gzip",
+      "content-type": "application/javascript; charset=utf-8",
+      "server": "nginx",
+      "vary": "Accept-Encoding"
+    }
+  },
+  "salud": {
+    "estado": 200,
+    "cabeceras": {
+      "content-type": "application/json; charset=utf-8",
+      "server": "nginx",
+      "vary": "Origin"
+    },
+    "cuerpo": "{\"estado\":\"listo\"}"
+  },
+  "version": {
+    "estado": 200,
+    "cabeceras": {
+      "cache-control": "no-cache",
+      "content-type": "application/json",
+      "server": "nginx"
+    },
+    "sha": "fa14d8833ac45616a6334ad7d91beffbb9dde230"
+  },
+  "www": {
+    "estado": 301,
+    "cabeceras": {
+      "location": "https://ayacuchobarber.shop/",
+      "server": "Caddy"
+    }
+  },
+  "http": {
+    "estado": 308,
+    "cabeceras": {
+      "location": "https://ayacuchobarber.shop/",
+      "server": "Caddy"
+    }
+  },
+  "certificado": {
+    "emisor": "Let's Encrypt",
+    "sujeto": "ayacuchobarber.shop",
+    "nombres": [
+      "ayacuchobarber.shop"
+    ],
+    "venceEl": "Mar  8 19:27:03 2027 GMT",
+    "autorizado": true
+  },
+  "dns": {
+    "registrosA_raiz": 1,
+    "registrosA_www": 1
+  }
+}

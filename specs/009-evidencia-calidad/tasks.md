@@ -1302,6 +1302,37 @@ publicacion/secretos/cuentas-publicadas.json`.
   > nombre del proyecto (`plataforma-barberias` o `DESPLIEGUE_PROYECTO`); `version.json` con el SHA y comprobación del
   > servido. `bash -n` y `shellcheck` v0.10.0 en verde en local; la línea de `version.json` se probó en local. Falta
   > la salida del siguiente despliegue en la EC2 (responsable).
+
+- [ ] T145c [US7] **Corrección (hallazgo del primer despliegue real, 2026-12-11):**
+  - **Problema:** el actualizador encontró la corrida verde 133 (`fa14d88`) y `desplegar.sh` falló en la etapa
+    `desplegar` con `rsync` código 23.
+  - **Causa:**
+    - `preparar-backend` monta `./backend` en `/app` y corre `npm run build` como root, así que en cada despliegue
+      vuelve a crear `~/app/tecnologia/plataforma-barberias/backend/dist` con dueño root;
+    - esa carpeta no viene en el origen (está en `.gitignore`);
+    - `rsync --delete`, que corre como `ubuntu`, intenta borrarla y no tiene permiso.
+  - **Arreglo:**
+    - añadir `--exclude '/backend/dist'` al `rsync` de `desplegar.sh`, igual que `node_modules`, sin
+      `--delete-excluded`;
+    - nada más del comportamiento cambia.
+  - **Prueba:** `despliegue-aws/test/configuracion.test.mjs`
+    - comprueba que la línea de `rsync` conserva las exclusiones y no usa `--delete-excluded`;
+    - ejecuta esa misma línea con `rsync` sobre carpetas temporales y comprueba que `backend/dist` sobrevive y que lo
+      demás sí se sincroniza. Esta parte se salta si el equipo no tiene `rsync`.
+  - **Evidencia:** la salida del siguiente despliegue del actualizador con resultado `desplegado`.
+
+  > **Construido (2026-12-11), sin marcar:**
+  > - **Causa reproducida:** en un contenedor `node:22` con `backend/dist` de dueño root y `rsync` corriendo como
+  >   usuario normal, sin la exclusión `rsync` devuelve 23 ("cannot delete non-empty directory: backend/dist"); con la
+  >   exclusión, devuelve 0.
+  > - **Las dos pruebas:**
+  >   - en Linux como usuario no root, con `rsync`: 2 de 2 en verde;
+  >   - con `desplegar.sh` sin la exclusión: 0 de 2;
+  >   - en este equipo con Windows, la prueba con `rsync` se salta porque no lo tiene. En la CI (ubuntu-latest) corre.
+  > - `bash -n` y shellcheck v0.10.0 en verde.
+  > - **Falta:**
+  >   - el despliegue en la EC2 con resultado `desplegado` (responsable);
+  >   - SC-010, que sigue sin medir.
 - [ ] T146 [US7] Crear `evidencia/scripts/evidencia-despliegue.sh` y `.ps1`:
   - `curl -sI` a la raíz, a un `assets/*` (dos veces, para ver `MISS` y `HIT`), a `/api/v1/salud/listo` y a
     `/version.json`;
@@ -1571,10 +1602,20 @@ Nginx sin depender del host para el aislamiento (fase 8, US8)`.
 > (corrida final con totales), la parte de T166 sobre totales, la revisión de cifras con su carpeta de `evidencia/` (no
 > hay cifras de 009), `revisar-superusuario` (no existe; es de la fase 6) ni T168 y T169.
 
-- [ ] T165 Corrida completa final del backend (`test`, `test:int` y `test:arch`) y del frontend, sin cobertura ni
+- [x] T165 Corrida completa final del backend (`test`, `test:int` y `test:arch`) y del frontend, sin cobertura ni
       mediciones en paralelo, con totales reales (archivos y pruebas, omitidas y fallas con su motivo). Una prueba
       intermitente se ejecuta sola antes de reportar.
-- [ ] T166 Actualizar **solo estados y totales**:
+
+  > **Hecho (2026-12-11, en local):**
+  > - unitarias: 63 archivos, 1 242 pasan;
+  > - integración: 178 archivos (175 pasan y 3 omitidos), 2 408 pasan y 3 omitidas, en 52,6 min;
+  > - arquitectura: 4 archivos y 64 pruebas, con `depcruise` sin violaciones;
+  > - frontend: 46 archivos y 424 pruebas;
+  > - **4 138 pasan, 0 fallan.**
+  >
+  > Las 3 omitidas son `canal-sandbox`, `gateway-sandbox` y `ai-provider-openrouter`: `describe.skip` sin credenciales
+  > ni llave. Sin fallas, no hubo que repetir ninguna sola. Totales en `docs/05-gestion/04-pruebas.md` §5.
+- [x] T166 Actualizar **solo estados y totales**:
   - `docs/trazabilidad.md`: fila de 009 con lo construido y lo recortado, y su motivo;
   - `docs/05-gestion/04-pruebas.md`: totales;
   - `docs/05-gestion/06-mvp-y-evolucion.md`, `docs/05-gestion/03-sdd-spec-kit.md`,
@@ -1582,14 +1623,50 @@ Nginx sin depender del host para el aislamiento (fase 8, US8)`.
   - `specs/009-evidencia-calidad/spec.md`: estado y "Desviaciones";
   - la tabla de [contracts/evidencia.md](contracts/evidencia.md) §2, con los criterios marcados "construido" o "no
     construido", con su enlace.
-- [ ] T167 Revisar:
+
+  > **Hecho (2026-12-11), con el estado real del cierre:**
+  > - `trazabilidad.md` §4.9: párrafo de cierre y estado de las filas de la fase 7;
+  > - `04-pruebas.md`: totales de T165 y el despliegue de la IP real;
+  > - `06-mvp-y-evolucion.md`, `03-sdd-spec-kit.md`, `07-guion-exposicion-y-defensa.md` y `02-backlog-y-sprints.md`;
+  > - `spec.md`: estado y una desviación "2026-12-11: cierre";
+  > - `contracts/evidencia.md`: criterios 8, 9, 10 y 12, y la nueva §3 "Limitaciones conocidas".
+  >
+  > Además corregí afirmaciones viejas ("nada está desplegado", "009 parcial", "despliegue documentado, no
+  > ejecutado") en los dos README, `05-riesgos.md` (R22 desplegado, R23 materializado, R25 nuevo),
+  > `despliegue-y-escalabilidad.md`, `seguridad-y-privacidad.md`, `03-requisitos-funcionales.md`,
+  > `04-atributos-de-calidad.md` y `08-escenarios-atributos-calidad.md`.
+  >
+  > Fuentes: la [evidencia de la EC2](../../tecnologia/plataforma-barberias/evidencia/despliegue/2026-12-11-1200-ec2/resumen.md)
+  > y los hechos que el responsable comprobó el 2026-12-11 (commit `fa14d88`, IP real, límite de 120, la corrida 133
+  > fallida con `rsync` código 23). No se presenta ninguna cifra de SC-010, de AWS ni del celular: no hay.
+- [x] T167 Revisar:
   - que ningún documento presente como construido o desplegado lo que no lo está (FR-039);
   - que cada cifra citada enlaza su carpeta de `evidencia/` (SC-002);
   - que todos los enlaces Markdown de los documentos cambiados se resuelven;
   - que `revisar-secretos`, `revisar-superusuario`, Prettier y ESLint están en verde.
+
+  > **Hecho (2026-12-11):**
+  > - Ningún documento dice ya que 009 es parcial, que nada está desplegado, ni que los subdominios funcionan.
+  > - Las cifras nuevas enlazan su evidencia (EC2, base de datos, subdominio local) o, en el caso de T165, la tabla de
+  >   `04-pruebas.md` §5. `PUBLICO_LIMITE_POR_MINUTO=120` es configuración, no una medición.
+  > - Enlaces relativos y anclas de los 20 Markdown cambiados: 650 revisados, 0 rotos. Solo quedan 2 falsos positivos
+  >   del revisor: las insignias `https` entre `<…>`. Se corrigió un ancla rota que ya existía antes, hacia
+  >   `04-pruebas.md` §5, en 5 archivos.
+  > - `revisar-secretos`, `revisar-superusuario`, Prettier 3.9.10 y ESLint 9.39.5 en verde.
 - [ ] T168 Verificación del cierre: CI en verde tras el push.
+
+  > **Sin marcar:** no hay push del cierre ni corrida de la CI que revisar. Tampoco está confirmada la CI en verde de
+  > la fase 8.
 - [ ] T169 **Del responsable:** commit y push del cierre: `docs(009): cierre de la documentación de evidencia de
 calidad y despliegue (fase 9)`.
+
+  > **Sin marcar:** el commit y el push los hace el responsable. Antes de hacerlo, falta decidir si se versiona la
+  > evidencia `evidencia/despliegue/2026-12-11-1200-ec2/` (sin seguimiento) y qué hacer con
+  > `.github/workflows/despliegue-aws.yml` (sin seguimiento; no lo toqué).
+
+> **Cierre de la fase 9 (2026-12-11):** T165, T166 y T167 se marcaron con evidencia; T168 y T169 quedan pendientes. La
+> nota del 2026-12-07 de arriba queda como historia. Las limitaciones se listan en
+> [contracts/evidencia.md §3](contracts/evidencia.md#3-limitaciones-conocidas-al-cierre-2026-12-11).
 
 ---
 

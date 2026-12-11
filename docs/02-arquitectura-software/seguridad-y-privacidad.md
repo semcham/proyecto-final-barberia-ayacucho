@@ -227,7 +227,9 @@ Evidencia: `backend/src/modules/acceso-barberias/identidad/presentation/platafor
   del catálogo público) contaban a todos juntos: unos pocos fallos de una persona bloqueaban el ingreso de otra
   ([04-pruebas §5.6](../05-gestion/04-pruebas.md)). Corregido en el repositorio con `set_real_ip_from` solo para la
   puerta del puente (`despliegue-aws/nginx/web.ec2.conf.template`); lo que un visitante escriba en `X-Forwarded-For`
-  se descarta. Lo comprueban `nginx-publicacion.spec.ts` y la verificación local con Caddy. **Pendiente de desplegar.**
+  se descarta. Lo comprueban `nginx-publicacion.spec.ts` y la verificación local con Caddy. **Desplegado el 2026-12-11** (commit
+  `fa14d88`): Nginx registra la IP real de cada visitante, y `PUBLICO_LIMITE_POR_MINUTO=120` está activo en los dos
+  backends.
 - **Lo no expuesto:** solo Caddy (80 y 443) atiende fuera de la EC2. Nginx, Mailpit, la pasarela y el WhatsApp
   simulados y Vite escuchan solo en `127.0.0.1`; PostgreSQL y Redis no publican puertos. SSH solo desde la IP del
   responsable (grupo de seguridad).

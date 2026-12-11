@@ -823,6 +823,24 @@ Ya están en este documento; se citan sin repetir el detalle y coinciden con lo 
   pasan y 1 falla (unitarias 1 242, integración 2 372 con 3 omitidas, arquitectura 52 y frontend 424). Las 3 fallas
   fueron de tiempo y pasaron 3 de 3 solas. **Cobertura** (corrida aparte): backend 98,2 % de líneas y frontend
   94,49 %.
+- **Corrida completa final del cierre de 009 (T165, 2026-12-11, en local):** sin cobertura, sin mediciones en
+  paralelo y con el proveedor de IA falso, sobre el código de las fases 7 y 8.
+
+  | Suite                                            | Archivos                    | Pruebas                       | Fallas |
+  | ------------------------------------------------ | --------------------------- | ----------------------------- | ------ |
+  | Backend, unitarias (`npm test`)                  | 63                          | 1 242 pasan                   | 0      |
+  | Backend, integración (`npm run test:int`)        | 178 (175 pasan, 3 omitidas) | 2 408 pasan, 3 omitidas       | 0      |
+  | Backend, arquitectura (`npm run test:arch`)      | 4 (y `depcruise` sin violaciones) | 64 pasan                | 0      |
+  | Frontend (`npm test`, Vitest)                    | 46                          | 424 pasan                     | 0      |
+  | **Total**                                        |                             | **4 138 pasan, 3 omitidas**   | **0**  |
+
+  - La integración tardó 52,6 min (3 155,9 s).
+  - Las 3 omitidas son las mismas de las corridas anteriores: `canal-sandbox`, `gateway-sandbox` y
+    `ai-provider-openrouter`, que se saltan sin credenciales ni llave. Ninguna prueba falló, así que no hubo que
+    repetir ninguna sola.
+  - Frente a la fase 5: 39 pruebas de integración más (2 372 → 2 411, con `nginx-publicacion` de las fases 7 y 8) y
+    12 de arquitectura más (52 → 64, con `sin-host` de la fase 8).
+  - Es una corrida **local**. La CI de las fases 8 y 9 no está confirmada.
 
 ### 5.4 Pruebas manuales en la demo publicada
 
@@ -875,5 +893,7 @@ Pruebas **manuales**, hechas a mano en `https://ayacuchobarber.shop`; no son pru
     [acta](../../tecnologia/plataforma-barberias/evidencia/despliegue/2026-12-11-0949-verificacion-local-caddy/verificacion-ip-real.md).
     Al verificar apareció otro defecto, ya corregido: el archivo montado dentro de la carpeta de plantillas de solo
     lectura impedía arrancar Nginx.
-  - **Pendiente del responsable:** desplegar en la EC2 y revisar que el registro de Nginx muestre IPs de visitantes
-    (sin copiarlas a la evidencia).
+  - **Desplegado en la EC2 el 2026-12-11** (commit `fa14d88`, comprobado por el responsable): el registro de Nginx
+    muestra la IP real de cada visitante, ya no `172.28.0.1` (las direcciones no se copian a la evidencia), y
+    `PUBLICO_LIMITE_POR_MINUTO=120` está activo en los dos backends. Evidencia del dominio:
+    [9 de 10 comprobaciones cumplen, la CDN no](../../tecnologia/plataforma-barberias/evidencia/despliegue/2026-12-11-1200-ec2/resumen.md).

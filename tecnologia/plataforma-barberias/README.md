@@ -20,15 +20,18 @@ funcionalidades:
   sin recortes**: las solicitudes sobre datos personales (fase 1), los indicadores de la plataforma (barberías por
   estado, citas por mes y usuarios; fases 2b y 2c) y `login_attempt` sin IP legible (fase 3). Lo que su especificación
   deja como no construido está en su sección.
-- [009 · Evidencia de calidad y despliegue](../../specs/009-evidencia-calidad/spec.md), **parcial**: fases 0 y 1
+- [009 · Evidencia de calidad y despliegue](../../specs/009-evidencia-calidad/spec.md), **cerrada con limitaciones
+  el 2026-12-11** ([limitaciones conocidas](../../specs/009-evidencia-calidad/contracts/evidencia.md#3-limitaciones-conocidas-al-cierre-2026-12-11)): fases 0 y 1
   construidas (arranque reproducible y semilla, US3) y fase 2 (carga con k6, US1), medida en local el 2026-12-07 sin
   cumplir EQ-01 ni EQ-02 ([pruebas §2.9](../../docs/05-gestion/04-pruebas.md)), y fase 3 (E2E con Playwright, axe y
   Lighthouse, US2), ejecutada en local el 2026-12-07: 5 de 5 recorridos en 5 corridas seguidas, y fase 4 (interfaz de
   producción en Nginx en el 8080 y PR03, US4), medida en local el 2026-12-07: PR03 no cumple el throughput (1,35×
   frente a 1,6×) y tiene 0 solicitudes perdidas. Fase 5 (cobertura y pruebas frágiles) y fase 6 (base de datos con
   volumen, planes, pool y simulacro de respaldo), medidas en local. Fase 7 (publicación en una EC2 con Caddy en
-  `https://ayacuchobarber.shop`, IP real del visitante y actualización por extracción), **construida y verificada en
-  local el 2026-12-11; su despliegue en la EC2 queda a cargo del responsable**. Fase 8 (subdominio
+  `https://ayacuchobarber.shop`, IP real del visitante y actualización por extracción), **publicada en la EC2 el
+  2026-12-11** (commit `fa14d88`; 9 de 10 comprobaciones cumplen, la CDN no:
+  [evidencia](evidencia/despliegue/2026-12-11-1200-ec2/resumen.md)). Su primer despliegue automático falló (`rsync`
+  código 23) y SC-010 no está medido. Fase 8 (subdominio
   `<slug>.ayacuchobarber.shop`), **preparada y probada en local el 2026-12-11, NO publicada**: falta el DNS comodín y
   el certificado DNS-01 (`despliegue-aws/Caddyfile.comodin.example` queda inactivo). En producción, `/b/slug` sigue
   siendo la única dirección de una barbería; el backend no lee el host

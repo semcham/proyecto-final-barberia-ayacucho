@@ -4,10 +4,12 @@
 
 **Created**: 2026-11-18
 
-**Status**: Parcial: fases 0 y 1 construidas (2026-11-19); fase 2, carga con k6, construida y medida, y fase 3, E2E
-con Playwright, axe y Lighthouse, construida y ejecutada en local (2026-12-07). Fase 4, interfaz de producción en Nginx y
-PR03, construida y medida en local (2026-12-07). Fase 5, cobertura, insignia de la CI y pruebas frágiles, construida y
-ejecutada en local (2026-12-08). Las fases 6 a 8 no están construidas: se harán después del despliegue (ver [Desviaciones](#desviaciones)). Cierre reducido de la documentación: 2026-12-07.
+**Status**: Cerrada con limitaciones (2026-12-11). Fases 0 a 6 construidas y medidas en local (2026-11-19 a
+2026-12-10). Fase 7: demo publicada en `https://ayacuchobarber.shop` en una EC2 con Caddy (commit `fa14d88`; 9 de 10
+comprobaciones cumplen; CDN no cumplida). Su despliegue continuo por extracción está instalado, pero su primer intento
+automático falló y SC-010 no está medido. Fase 8: subdominio por barbería preparado y probado en local, **no
+publicado**. Limitaciones en [contracts/evidencia.md §3](contracts/evidencia.md#3-limitaciones-conocidas-al-cierre-2026-12-11);
+desviaciones abajo ([Desviaciones](#desviaciones)).
 
 **Input**: User description: "Funcionalidad 009 "Evidencia de calidad y despliegue". Debe poder cortarse por historia. Fecha de entrega: finales de noviembre. US1 (P1) pruebas de carga con k6 (imagen oficial de Docker) sobre el Compose con 2 réplicas: catálogo público, horarios libres y reserva (EQ-01, EQ-02, PR02), con umbrales y resultados guardados; registrar el cambio respecto a 006. US2 (P1) pruebas End to End con Playwright contra el Compose (4 a 5 flujos), evaluar si pueden correr en el CI, y comprobaciones de accesibilidad (axe) y rendimiento (Lighthouse) de las pantallas principales a 360 px y en escritorio, con informes guardados. US3 (P1) arranque reproducible: script que genere las claves y sales de desarrollo sin tocar un .env existente, comandos para bash y PowerShell y una semilla versionada sin datos reales. US4 (P2) frontend de producción en Compose con cabeceras de caché y medición de PR02 y PR03. US5 (P2) escalabilidad de base de datos con evidencia: EXPLAIN, pool, mayor volumen, simulacro de respaldo y restauración (PR22) y lo no construido. US6 (P2) cobertura, insignia de CI y endurecer las pruebas de tiempo frágiles sin quitar aserciones de comportamiento. US7 (P3) subdominio, CDN y CD reales si son viables; si no, documentar el porqué. Condiciones: no cambiar el comportamiento de lo construido, proveedor de IA falso, secretos fuera del repositorio, no leer el .env del responsable, no inventar resultados."
 
@@ -563,6 +565,21 @@ desde el subdominio de otra no ve datos de esta última.
 Aquí se registra cada recorte aplicado, con la fecha y el motivo. Cada desviación también va en la fila de 009 de
 `docs/trazabilidad.md`.
 
+### 2026-12-11: cierre (fase 9) con limitaciones
+
+- **Logrado:** fases 1 a 6 con su evidencia en local. Demo publicada en `https://ayacuchobarber.shop` (EC2 y Caddy,
+  commit `fa14d88`): HTTPS de Let's Encrypt, `version.json` con el SHA, IP real de cada visitante y límite de la vía
+  pública en 120 por minuto. 9 de 10 comprobaciones cumplen.
+- **No cumplido o sin medir:**
+  - FR-041: CDN no cumplida (Cloudflare solo DNS).
+  - SC-010: sin medir. El primer despliegue automático falló con `rsync` código 23.
+  - SC-011: sin medir en producción (US8 no publicada, FR-047).
+  - Sin medir en AWS: 1 réplica frente a 2 y la CPU. La entrega real de correo por SMTP, sin validar.
+  - Sin hacer: la prueba desde un celular con datos móviles.
+  - La CI en verde de las fases 8 y 9, sin confirmar.
+- **No ejecutado a propósito:** T144 (`reiniciar-publicacion.sh` borra los datos de la demo).
+- Lista completa: [contracts/evidencia.md §3](contracts/evidencia.md#3-limitaciones-conocidas-al-cierre-2026-12-11).
+
 ### 2026-12-10: publicación en una EC2 con Caddy en lugar del túnel con CDN
 
 **Desviación registrada; el texto original de FR-041, US7, US8 y las fases 7 y 8 no se borra.** La demo se publicó en
@@ -578,7 +595,7 @@ Aquí se registra cada recorte aplicado, con la fecha y el motivo. Cada desviaci
   la CDN. El subdominio por barbería (fase 8) quedó **preparado y probado en local** el 2026-12-11 (Nginx, pruebas de
   integración y de arquitectura, recorrido de Playwright), pero **no está publicado**: sin registro DNS comodín ni
   certificado comodín por DNS-01, Caddy acepta solo la raíz y `www` (FR-047 aplica en producción; SC-011 sin medir).
-- Evidencia y limitaciones: [`docs/05-gestion/04-pruebas.md` §5](../../docs/05-gestion/04-pruebas.md#5-despliegue-y-pruebas-en-producción-2026-12-08).
+- Evidencia y limitaciones: [`docs/05-gestion/04-pruebas.md` §5](../../docs/05-gestion/04-pruebas.md#5-despliegue-de-demostración-en-aws-ec2-única-y-pruebas-contra-la-demo-publicada-2026-12-08).
 
 **Ampliación (2026-12-10), tras el análisis de la fase 7. Decisiones del responsable:** (1) CD por extracción en la
 EC2 (vía a); (2) Cloudflare sigue solo como DNS, sin proxy ni CDN; (3) la infraestructura real es una EC2 única con

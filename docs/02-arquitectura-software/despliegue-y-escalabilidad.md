@@ -4,7 +4,7 @@ Decisión: [ADR-006](../01-analisis-de-sistema/07-decisiones-arquitectonicas.md#
 
 ## 1. Diagrama de despliegue (arquitectura objetivo, planificada)
 
-Este diagrama sigue **planificado** (ALB, réplicas en servidores separados, CDN, respaldos y despliegue continuo). Lo desplegado hoy en AWS es más simple: una sola EC2 con Docker Compose, Caddy con HTTPS y el dominio `ayacuchobarber.shop` con DNS en Cloudflare, sin CDN, sin balanceador externo y sin respaldos ([pruebas §5](../05-gestion/04-pruebas.md#5-despliegue-y-pruebas-en-producción-2026-12-08)); su diseño, con la IP real y el CD por extracción de la fase 7 de 009, está en la sección 2.3. El entorno local está en la sección 2.1.
+Este diagrama sigue **planificado** (ALB, réplicas en servidores separados, CDN, respaldos y despliegue continuo). Lo desplegado hoy en AWS es más simple: una sola EC2 con Docker Compose, Caddy con HTTPS y el dominio `ayacuchobarber.shop` con DNS en Cloudflare, sin CDN, sin balanceador externo y sin respaldos ([pruebas §5](../05-gestion/04-pruebas.md#5-despliegue-de-demostración-en-aws-ec2-única-y-pruebas-contra-la-demo-publicada-2026-12-08)); su diseño, con la IP real y el CD por extracción de la fase 7 de 009, está en la sección 2.3. El entorno local está en la sección 2.1.
 
 ![Despliegue objetivo en AWS (planificado)](../../img/despliegue-escalabilidad.png)
 
@@ -201,7 +201,31 @@ GitHub Actions (CI: prueba y construye; NO despliega) ◀──consulta (token d
   emisión de Let's Encrypt; memoria de la EC2 al compilar la interfaz; costo mensual; datos fuera del país.
 - **Verificado en local (T148, 2026-12-11):** proyecto aislado con el override de la EC2 y un Caddy con
   `tls internal` ([evidencia](../../tecnologia/plataforma-barberias/evidencia/despliegue/2026-12-11-0949-verificacion-local-caddy/verificacion-ip-real.md)).
-  **Pendiente del responsable:** desplegar en la EC2 e instalar el actualizador (T149, T150).
+  **En la EC2 (2026-12-11, commit `fa14d88`):** HTTPS de Let's Encrypt, `version.json` con el SHA, IP real de cada
+  visitante en Nginx y `PUBLICO_LIMITE_POR_MINUTO=120` en los dos backends; 9 de 10 comprobaciones cumplen, la CDN
+  no ([evidencia](../../tecnologia/plataforma-barberias/evidencia/despliegue/2026-12-11-1200-ec2/resumen.md)). El
+  actualizador está activo, pero su primer despliegue automático (corrida verde n.º 133) falló con `rsync` código 23
+  (ver el hallazgo siguiente); **SC-010 sin medir**. Limitaciones en
+  [009 §3](../../specs/009-evidencia-calidad/contracts/evidencia.md#3-limitaciones-conocidas-al-cierre-2026-12-11).
+- **Hallazgo del primer despliegue real (2026-12-11, T145c):**
+  - **Causa:**
+    - `preparar-backend` monta `./backend` en `/app` y ejecuta `npm run build` como root, así que en cada despliegue
+      deja `~/app/tecnologia/plataforma-barberias/backend/dist` con dueño root;
+    - esa carpeta no está en el origen (`.gitignore`), y `rsync --delete`, que corre como `ubuntu`, intenta borrarla;
+    - sin permiso, `rsync` termina con código 23, `desplegar.sh` se detiene (`set -e`) y el actualizador registra
+      `fallido` en la etapa `desplegar`.
+  - **Corrección:** `desplegar.sh` excluye `/backend/dist` del `rsync`, igual que `node_modules`, así que rsync no la
+    borra ni la toca; `preparar-backend` la recompila igual en cada despliegue.
+  - **Verificación:**
+    - se reprodujo el código 23 en un contenedor Linux con la carpeta de dueño root y se comprobó el 0 con la
+      exclusión;
+    - `despliegue-aws/test/configuracion.test.mjs` falla si la exclusión desaparece.
+  - **Pendiente:**
+    - el SHA fallido (`fa14d88`) no se reintenta, así que el próximo despliegue automático será el del primer commit
+      verde con la corrección;
+    - falta comprobar en la EC2 que su resultado sea `desplegado` y medir SC-010.
+  - **Lección:** ninguna carpeta de `~/app` que escriba un contenedor como root puede quedar al alcance del
+    `--delete`.
 - **Diferencias con la sección 1:** sin ALB (Nginx dentro de la EC2 hace el reparto entre dos réplicas, ADR-030), sin
   CDN (FR-041: CDN **no cumplida**), sin RDS ni ElastiCache, sin servidores separados y sin respaldos.
 
