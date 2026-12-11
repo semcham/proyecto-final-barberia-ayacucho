@@ -19,10 +19,17 @@ Destino: `https://ayacuchobarber.shop/api/v1/publico/zero-fade` (EC2 `m7i-flex.l
 | `carga/produccion/lectura-publica.js`  | 4 usuarios virtuales, 60 s, pausa de 1 s. Umbrales: p95 < 800 ms y fallidas < 1 %                                                                                    |
 | `carga/produccion/escalado-lectura.js` | Tasa de llegadas fija (`K6_TASA`, solicitudes por segundo). Imprime una línea `RESUMEN` con respuestas 200, 429, otros errores, iteraciones descartadas por k6 y p95 |
 
+Desde la raíz del repositorio. La etiqueta `2.4.0` es la misma que fija el servicio `k6` de `docker-compose.yml`:
+
 ```bash
-docker run --rm -i grafana/k6 run - < tecnologia/plataforma-barberias/carga/produccion/lectura-publica.js
-docker run --rm -i -e K6_TASA=100 -e K6_MAX_VUS=600 grafana/k6 run - < tecnologia/plataforma-barberias/carga/produccion/escalado-lectura.js
+docker run --rm -i grafana/k6:2.4.0 run - < tecnologia/plataforma-barberias/carga/produccion/lectura-publica.js
+docker run --rm -i -e K6_TASA=100 -e K6_MAX_VUS=600 grafana/k6:2.4.0 run - < tecnologia/plataforma-barberias/carga/produccion/escalado-lectura.js
 ```
+
+Variables: `K6_API` (por defecto `https://ayacuchobarber.shop/api/v1`), `K6_SLUG` (`zero-fade`) y, en
+`escalado-lectura.js`, `K6_TASA` (40), `K6_DURACION` (`90s`) y `K6_MAX_VUS` (300). Estos scripts no pasan por
+`carga/medir`: no registran el entorno ni guardan evidencia en `evidencia/carga/`, y el repositorio no tiene el
+resultado crudo de k6 de estas corridas: las cifras de abajo son el único registro.
 
 ## Resultado 1: verificación básica (`lectura-publica.js`)
 

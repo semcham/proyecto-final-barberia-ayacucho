@@ -16,10 +16,11 @@ funcionalidades:
   manual del propietario: la plataforma no recibe el dinero);
 - [005 · Asistente de IA y reportes](../../specs/005-asistente-ia-reportes/spec.md) (el asistente usa el proveedor de IA
   **falso** en las pruebas y en Docker Compose; OpenRouter solo en desarrollo, fuera de Compose);
-- [007 · Indicadores y datos personales](../../specs/007-indicadores-datos-personales/spec.md), **construida
-  sin recortes**: las solicitudes sobre datos personales (fase 1), los indicadores de la plataforma (barberías por
-  estado, citas por mes y usuarios; fases 2b y 2c) y `login_attempt` sin IP legible (fase 3). Lo que su especificación
-  deja como no construido está en su sección.
+- [007 · Indicadores y datos personales](../../specs/007-indicadores-datos-personales/spec.md), **construida en
+  parte**: las solicitudes sobre datos personales (fase 1), los indicadores de la plataforma (barberías por estado,
+  citas por mes y usuarios; fases 2b y 2c) y `login_attempt` sin IP legible (fase 3). **RF32 queda parcial:** el
+  propietario no puede registrar solicitudes sobre su propia cuenta, y la oposición, la anonimización y los avisos al
+  solicitante no se construyeron (ver su sección, abajo).
 - [009 · Evidencia de calidad y despliegue](../../specs/009-evidencia-calidad/spec.md), **cerrada con limitaciones
   el 2026-12-11** ([limitaciones conocidas](../../specs/009-evidencia-calidad/contracts/evidencia.md#3-limitaciones-conocidas-al-cierre-2026-12-11)): fases 0 y 1
   construidas (arranque reproducible y semilla, US3) y fase 2 (carga con k6, US1), medida en local el 2026-12-07 sin
@@ -32,11 +33,40 @@ funcionalidades:
   2026-12-11** (commit `fa14d88`; 9 de 10 comprobaciones cumplen, la CDN no:
   [evidencia](evidencia/despliegue/2026-12-11-1200-ec2/resumen.md)). Su primer despliegue automático falló (`rsync`
   código 23, `backend/dist` de root). Con la corrección T145c, la corrida 135 (`ea7d7b0`) se publicó sin intervención
-  en 291 s, y SC-010 cumple en tiempo: 267 s y 291 s, menos de 15 min. Fase 8 (subdominio
+  en 291 s, y SC-010 cumple en tiempo: 267 s y 291 s, menos de 15 min
+  ([evidencia del despliegue automático](evidencia/despliegue/2026-12-11-cd/resumen.md)). Desde T145d, el actualizador
+  avisa cada resultado por Telegram si tiene `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID` (opcionales). Fase 8 (subdominio
   `<slug>.ayacuchobarber.shop`), **preparada y probada en local el 2026-12-11, NO publicada**: falta el DNS comodín y
   el certificado DNS-01 (`despliegue-aws/Caddyfile.comodin.example` queda inactivo). En producción, `/b/slug` sigue
   siendo la única dirección de una barbería; el backend no lee el host
   ([desviaciones](../../specs/009-evidencia-calidad/spec.md#desviaciones)).
+- [010 · Acceso verificado](../../specs/010-acceso-verificado/spec.md) (verificación del correo del cliente,
+  recuperación de la contraseña y textos legales; agregó RF36 a RF38);
+- [011 · Carga masiva del catálogo](../../specs/011-carga-masiva-catalogo/spec.md) (hasta 50 servicios o barberos
+  de una vez).
+
+**Estado al 2026-12-11.** De los 38 requisitos funcionales (RF01–RF38), 37 están implementados y RF32 queda parcial.
+Última corrida completa (T165 de 009): 4138 pruebas en verde, 1242 unitarias y 2408 de integración del backend (3
+omitidas sin credenciales ni llave), 64 de arquitectura y 424 del frontend
+([pruebas](../../docs/05-gestion/04-pruebas.md)).
+
+**Demo publicada y sus limitaciones conocidas** (una EC2 en us-east-2, `https://ayacuchobarber.shop`):
+
+- Caddy está **instalado en la EC2**, fuera de Compose: da el HTTPS automático y reenvía a Nginx en `127.0.0.1:8080`.
+  Detrás van 2 réplicas del backend, PostgreSQL 16 con RLS y Redis
+  ([`despliegue-aws/docker-compose.aws.yml`](despliegue-aws/docker-compose.aws.yml)). Cloudflare sirve **solo el
+  DNS**, sin CDN.
+- La CI corre en GitHub Actions ([`plataforma-barberias.yml`](../../.github/workflows/plataforma-barberias.yml)). El
+  despliegue es **por extracción**: el actualizador (temporizador de systemd en la EC2) publica la última corrida verde
+  de `main`. El flujo `despliegue-aws.yml` **no se versiona** en el repositorio.
+- **Limitaciones conocidas:**
+  - pagos y WhatsApp siguen **simulados** (`PAGOS_PROVEEDOR` y `WHATSAPP_PROVEEDOR`);
+  - el asistente de IA usa el **proveedor simulado**, no un proveedor real: en producción `IA_PROVEEDOR=falso`
+    (comprobación manual del 2026-12-11, sin archivo de evidencia). Además, OpenRouter no podría usarse allí: las
+    réplicas corren con `NODE_ENV=production` y el backend no arranca con `IA_PROVEEDOR=openrouter` (ADR-027);
+  - el correo está configurado por SMTP (`SMTP_AWS_USUARIO` y `SMTP_AWS_CLAVE`, en el `.env` del servidor), pero su
+    entrega **no está validada**;
+  - los subdominios están preparados, **no publicados**.
 
 Las guías completas (requisitos, escenarios manuales, criterios de cierre y registro de ejecuciones) están en
 [quickstart de 001](../../specs/001-registro-acceso-barberia/quickstart.md),
@@ -45,8 +75,12 @@ Las guías completas (requisitos, escenarios manuales, criterios de cierre y reg
 [quickstart de 004](../../specs/004-notificaciones-reprogramacion/quickstart.md),
 [quickstart de 006](../../specs/006-escalado-cache-balanceo/quickstart.md),
 [quickstart de 008](../../specs/008-adelanto-reserva-qr/quickstart.md),
-[quickstart de 005](../../specs/005-asistente-ia-reportes/quickstart.md) y
-[quickstart de 007](../../specs/007-indicadores-datos-personales/quickstart.md). Este archivo es el resumen.
+[quickstart de 005](../../specs/005-asistente-ia-reportes/quickstart.md),
+[quickstart de 007](../../specs/007-indicadores-datos-personales/quickstart.md),
+[quickstart de 009](../../specs/009-evidencia-calidad/quickstart.md) (diseño previo a ADR-037; para la EC2, ver
+[despliegue §2.3](../../docs/02-arquitectura-software/despliegue-y-escalabilidad.md)),
+[quickstart de 010](../../specs/010-acceso-verificado/quickstart.md) y
+[quickstart de 011](../../specs/011-carga-masiva-catalogo/quickstart.md). Este archivo es el resumen.
 
 ## Contenido
 
@@ -59,13 +93,15 @@ Las guías completas (requisitos, escenarios manuales, criterios de cierre y reg
 | `db/init/`                    | Roles de PostgreSQL que crea el contenedor de la base al iniciar por primera vez                                                                                                                                                                                |
 | `docker-compose.yml`          | Entorno de desarrollo escalado: `db`, `redis`, `preparar-backend`, `backend-1`, `backend-2`, `nginx`, `pasarela-simulada`, `mailpit`, `whatsapp-simulado` y `frontend`; con perfil: `semilla`, `k6`, `e2e`, `preparar-frontend` (`produccion`) y `backend-3` (`escalado`) |
 | `nginx/`                      | Configuración del balanceador local (`nginx.conf` y la plantilla del upstream, ADR-030), la interfaz de producción en el 8080 (`templates/web.conf.template`, 009 fase 4) y `upstream-extra/` (réplicas extra de PR03)                                       |
-| `despliegue-aws/`             | 009, fase 7: demo publicada en una EC2 (ADR-037). `docker-compose.aws.yml` (URL `https://`, Nginx solo en `127.0.0.1:8080`, `db` y `redis` sin puertos), `Caddyfile`, `nginx/web.ec2.conf.template` (IP real desde `X-Forwarded-For` solo si viene de Caddy), `desplegar.sh`, `reiniciar-publicacion.sh` (**borra la base de la demo**, pide `--confirmar-borrado-de-la-demo`), `actualizador/` (temporizador de systemd que publica la última corrida verde de `main`) y `test/`. Ver [despliegue §2.3](../../docs/02-arquitectura-software/despliegue-y-escalabilidad.md). Las contraseñas de las cuentas publicadas **no están en el repositorio**: las genera la semilla en un archivo fuera de `~/app` |
+| `despliegue-aws/`             | 009, fase 7: demo publicada en una EC2 (ADR-037). `docker-compose.aws.yml` (URL `https://`, Nginx solo en `127.0.0.1:8080`, `db` y `redis` sin puertos), `Caddyfile`, `nginx/web.ec2.conf.template` (IP real desde `X-Forwarded-For` solo si viene de Caddy), `desplegar.sh`, `reiniciar-publicacion.sh` (**borra la base de la demo**, pide `--confirmar-borrado-de-la-demo`), `actualizador/` (temporizador de systemd que publica la última corrida verde de `main` y, si se configura, avisa por Telegram; variables en `actualizador.env.example`), `aws.env.example` (solo nombres: `SMTP_AWS_USUARIO`, `SMTP_AWS_CLAVE`, `DOMINIO_PUBLICO`, `DOMINIO_PUBLICO_REGEX`, `IP_PROXY_CONFIABLE`), `docker-compose.semilla-mailpit.yml` (correo a Mailpit solo mientras se carga la semilla), `cuentas-publicadas.example.json` y `test/`. Caddy se instala en la EC2, fuera de Compose. Ver [despliegue §2.3](../../docs/02-arquitectura-software/despliegue-y-escalabilidad.md). Las contraseñas de las cuentas publicadas **no están en el repositorio**: las genera la semilla en un archivo fuera de `~/app` |
 | `.env.example`                | Variables de entorno de desarrollo (`scripts/preparar-entorno` crea el `.env` a partir de él)                                                                                                                                                                   |
-| `scripts/`                    | 009: `preparar-entorno` (genera el `.env` de desarrollo, en bash y PowerShell) y el guardián de `COMPOSE_PROJECT_NAME` (`lib/proyecto`)                                                                                                                         |
+| `scripts/`                    | 009: `preparar-entorno` (genera el `.env` de desarrollo, en bash y PowerShell), el guardián de `COMPOSE_PROJECT_NAME` (`lib/proyecto`) y `validar-compose.mjs` (claves duplicadas en `docker-compose.yml`, lo usa la CI)                                         |
+| `docker-compose.medicion.yml` | 009, fase 6 (T116): solo para capturar los planes de las consultas críticas con `auto_explain`; nunca para medir tiempos                                                                                                                                       |
+| `herramientas.eslint.config.mjs` | Configuración de ESLint 9.39.5 para `scripts`, `semilla`, `evidencia/scripts`, `carga`, `e2e` y `despliegue-aws` (trabajo `herramientas` de la CI)                                                                                                          |
 | `semilla/`                    | 009: semilla de demostración por la API pública (dos barberías inventadas), idempotente; ver su [README](semilla/README.md)                                                                                                                                     |
-| `carga/`                      | 009, fase 2: escenarios de k6 (`escenarios/`), su preparación, métricas y resumen (`lib/`) y `medir.sh` / `medir.ps1` (ADR-034); fase 4: `escalado/` (PR03, `agregar-instancia.sh` / `.ps1`)                                                                  |
+| `carga/`                      | 009, fase 2: escenarios de k6 (`escenarios/`), su preparación, métricas y resumen (`lib/`) y `medir.sh` / `medir.ps1` (ADR-034); fase 4: `escalado/` (PR03, `agregar-instancia.sh` / `.ps1`); `produccion/` (solo lectura del catálogo público contra la EC2) con sus resultados en [RESULTADOS-PRODUCCION.md](carga/RESULTADOS-PRODUCCION.md) |
 | `e2e/`                        | 009, fase 3: paquete propio de Playwright, axe y Lighthouse: 5 recorridos (`recorridos/`), calidad web (`calidad-web/`), informe filtrado, `estabilidad` y `calidad-web` en bash y PowerShell                                                                   |
-| `evidencia/`                  | Capturas de interfaz (`interfaz-cliente/`, `interfaz-carga-masiva/`), los scripts `revisar-secretos` y `registrar-entorno` de 009 los resultados de carga con k6 (`carga/`, fase 2) y, de la fase 3, los informes filtrados de E2E (`e2e/`), axe (`accesibilidad/`) y Lighthouse (`rendimiento-web/`) y, de la fase 4, las cabeceras del 8080 (`despliegue/`), PR03 (`carga/*-escalado-pr03/`) y Lighthouse contra el 8080 y, de la fase 5, la cobertura (`cobertura/`, con el script `guardar-cobertura`) y las repeticiones de las metas de tiempo (`pruebas-fragiles/`), de la fase 6, la base de datos (`base-de-datos/`) y, de la fase 7, el script `evidencia-despliegue` y la verificación local con Caddy (`despliegue/`); `no-versionado/` lo ignora git. De la fase 8, la verificación local del subdominio (`despliegue/*-subdominio-local/`; no publicado) |
+| `evidencia/`                  | Capturas de interfaz (`interfaz-cliente/`, `interfaz-carga-masiva/`), los scripts de 009 en `scripts/` (`revisar-secretos`, `revisar-superusuario`, `registrar-entorno`, `guardar-cobertura`, `extraer-planes`, `simulacro-respaldo` y `evidencia-despliegue`), los resultados de carga con k6 (`carga/`, fase 2) y, de la fase 3, los informes filtrados de E2E (`e2e/`), axe (`accesibilidad/`) y Lighthouse (`rendimiento-web/`) y, de la fase 4, las cabeceras del 8080 (`despliegue/`), PR03 (`carga/*-escalado-pr03/`) y Lighthouse contra el 8080 y, de la fase 5, la cobertura (`cobertura/`, con el script `guardar-cobertura`) y las repeticiones de las metas de tiempo (`pruebas-fragiles/`), de la fase 6, la base de datos (`base-de-datos/`) y, de la fase 7, el script `evidencia-despliegue` y la verificación local con Caddy (`despliegue/`); `no-versionado/` lo ignora git. De la fase 8, la verificación local del subdominio (`despliegue/*-subdominio-local/`; no publicado). De la publicación del 2026-12-11, la comprobación de la EC2 (`despliegue/2026-12-11-1200-ec2/`) y las corridas 133 a 135 del despliegue automático (`despliegue/2026-12-11-cd/`) |
 
 ## Ejecutar con Docker Compose
 
@@ -326,12 +362,21 @@ solicitudes en memoria, sin alertas.
 
 ## Comprobaciones
 
-| Dónde       | Comandos                                                                                                                             |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `backend/`  | `npx prettier --check .` · `npm run lint` · `npm run build` · `npm test` · `npm run test:int` (Testcontainers) · `npm run test:arch` |
-| `frontend/` | `npx prettier --check .` · `npm run lint` · `npm run build` (incluye `tsc --noEmit`) · `npm test`                                    |
+| Dónde                    | Comandos                                                                                                                                                                                                     |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `backend/`               | `npm audit --omit=dev --audit-level=high` · `npx prettier --check .` · `npm run lint` · `npm run build` · `npm test` · `npm run test:int` (Testcontainers) · `npm run test:arch`                             |
+| `frontend/`              | `npx audit-ci --config audit-ci.jsonc` · `npx prettier --check .` · `npm run lint` · `npm run build` (incluye `tsc --noEmit`) · `npm test`                                                                    |
+| `plataforma-barberias/`  | `node --test` de `scripts`, `semilla`, `evidencia/scripts`, `carga`, `e2e` y `despliegue-aws` · `npx --yes prettier@3.9.10 --check scripts semilla evidencia/scripts carga e2e despliegue-aws herramientas.eslint.config.mjs` · lo mismo con `npx --yes eslint@9.39.5 -c herramientas.eslint.config.mjs` · `node evidencia/scripts/revisar-secretos.mjs` · `node scripts/validar-compose.mjs docker-compose.yml` |
 
-Son los mismos pasos que ejecuta el CI ([`.github/workflows/plataforma-barberias.yml`](../../.github/workflows/plataforma-barberias.yml)).
+El CI ([`.github/workflows/plataforma-barberias.yml`](../../.github/workflows/plataforma-barberias.yml), Node 22)
+tiene los trabajos `backend`, `frontend` y `herramientas` en cada push a `main` y en cada pull request que toque la
+plataforma, `specs/` o el propio flujo, `artefacto-frontend` (el build con
+`version.json`, solo en `main`) y `e2e` (los 5 recorridos contra Compose, **solo a mano**, con `workflow_dispatch`).
+En la CI, el backend corre `npm test -- --coverage` y `npm run test:medicion` (no bloqueante), y el frontend
+`npm run test:cobertura`. El trabajo `herramientas` además revisa `desplegar.sh` y `reiniciar-publicacion.sh` con
+`bash -n` y `shellcheck`, valida el `Caddyfile`, ejecuta `revisar-superusuario` y `docker compose config -q` con los
+perfiles y con los archivos de AWS. Otro flujo, [`avisos-telegram.yml`](../../.github/workflows/avisos-telegram.yml),
+avisa por Telegram los eventos del repositorio (no es el aviso del actualizador).
 
 **Cobertura (009, fase 5), sin umbral:** `npm run test:cobertura` en `backend/` (unidad e integración en una sola
 corrida, con `COBERTURA=1`: los tiempos de las metas se registran sin exigirse) y en `frontend/` (Vitest con
@@ -530,12 +575,13 @@ pruebas de metas guardan sus repeticiones en `evidencia/pruebas-fragiles/`.
   fuera de Compose, `docker-compose.yml` no completa las que falten. Usa solo datos de prueba, nunca datos reales de clientes (ADR-027). La suite del puerto contra OpenRouter real
   (`ai-provider-openrouter`) se omite si `IA_OPENROUTER_LLAVE` no está en la consola.
 
-- **Limitaciones:** el proveedor de IA de producción está **por decidir**; las cuotas no dependen del plan
+- **Limitaciones:** el proveedor de IA de producción está **por decidir**: la demo publicada en la EC2 usa el
+  proveedor simulado (`IA_PROVEEDOR=falso`, comprobación manual del 2026-12-11, sin archivo de evidencia); las cuotas no dependen del plan
   (evolución futura); no hay métricas por proveedor.
 - **Pendientes del responsable:** las revisiones manuales de interfaz, la prueba con OpenRouter real, SC-003 y SC-005
   medidos en Docker Compose y el recorrido de la [guía rápida de 005](../../specs/005-asistente-ia-reportes/quickstart.md).
 
-## Funcionalidad 007: indicadores y datos personales (construida, 2026-11-16 a 2026-11-18)
+## Funcionalidad 007: indicadores y datos personales (construida en parte, 2026-11-16 a 2026-11-18; RF32 parcial)
 
 - **Especificación:** [spec de 007](../../specs/007-indicadores-datos-personales/spec.md) · [plan](../../specs/007-indicadores-datos-personales/plan.md) ·
   [tareas](../../specs/007-indicadores-datos-personales/tasks.md). Contratos:
@@ -585,7 +631,7 @@ pruebas de metas guardan sus repeticiones en `evidencia/pruebas-fragiles/`.
   README" y, como con cualquier migración fallida, `preparar-backend` termina con error y las réplicas no quedan
   listas. Basta con crear el rol y volver a levantar `preparar-backend`.
 
-- **No construido (decidido en la aclaración):** las solicitudes del propietario sobre su propia cuenta (las
+- **No construido (decidido en la aclaración), por lo que RF32 queda parcial:** las solicitudes del propietario sobre su propia cuenta (las
   atendería el administrador, que no puede ver datos de una barbería), la oposición, la anonimización del perfil, los
   avisos al solicitante y la vista de la auditoría para el administrador.
 - **Sin variables nuevas** en las fases 1, 2b y 2c.
@@ -606,7 +652,8 @@ pruebas de metas guardan sus repeticiones en `evidencia/pruebas-fragiles/`.
     (`docker compose up -d --force-recreate preparar-backend backend-1 backend-2`): una réplica vieja que siguiera
     escribiendo la columna `ip` fallaría cerrada (el ingreso responde error) en lugar de guardar la IP. Es un
     procedimiento, sin prueba automática.
-- **Totales de la última corrida completa** (2026-11-18, fase 3; la fase 4 solo cambió documentos): backend,
+- **Totales al cerrar 007** (2026-11-18, fase 3; la fase 4 solo cambió documentos; los totales actuales están al
+  inicio de este archivo): backend,
   unitarias 1 148, integración 2 190 de 2 202 (3 omitidas sin credenciales ni llave y 9 fallas de tiempo y carga en 5
   archivos que la fase 3 no toca, todas en verde al repetirlas solas) y arquitectura 50; frontend 263. Detalle en
   [pruebas §2.4](../../docs/05-gestion/04-pruebas.md).
@@ -682,13 +729,21 @@ Y al revés, `DB_PUERTO`, `VITE_SONDEO`, `REDIS_PUERTO`, `RED_SUBRED` y las `IP_
   [plan de 002](../../specs/002-catalogo-citas-cliente/plan.md),
   [plan de 003](../../specs/003-suscripciones-pagos/plan.md),
   [plan de 004](../../specs/004-notificaciones-reprogramacion/plan.md),
-  [plan de 008](../../specs/008-adelanto-reserva-qr/plan.md) y
-  [plan de 005](../../specs/005-asistente-ia-reportes/plan.md) · contratos:
+  [plan de 005](../../specs/005-asistente-ia-reportes/plan.md),
+  [plan de 006](../../specs/006-escalado-cache-balanceo/plan.md),
+  [plan de 007](../../specs/007-indicadores-datos-personales/plan.md),
+  [plan de 008](../../specs/008-adelanto-reserva-qr/plan.md),
+  [plan de 009](../../specs/009-evidencia-calidad/plan.md),
+  [plan de 010](../../specs/010-acceso-verificado/plan.md) y
+  [plan de 011](../../specs/011-carga-masiva-catalogo/plan.md) · contratos:
   [openapi de 001](../../specs/001-registro-acceso-barberia/contracts/openapi.yaml),
   [openapi de 002](../../specs/002-catalogo-citas-cliente/contracts/openapi.yaml),
   [openapi de 003](../../specs/003-suscripciones-pagos/contracts/openapi.yaml),
-  [openapi de 004](../../specs/004-notificaciones-reprogramacion/contracts/openapi.yaml) y
-  [openapi de 008](../../specs/008-adelanto-reserva-qr/contracts/openapi.yaml) · permisos:
+  [openapi de 004](../../specs/004-notificaciones-reprogramacion/contracts/openapi.yaml),
+  [openapi de 008](../../specs/008-adelanto-reserva-qr/contracts/openapi.yaml),
+  [openapi de 010](../../specs/010-acceso-verificado/contracts/openapi.yaml) y
+  [openapi de 011](../../specs/011-carga-masiva-catalogo/contracts/openapi.yaml) (los de 005, 006 y 007, en sus
+  secciones) · permisos:
   [rbac de 001](../../specs/001-registro-acceso-barberia/contracts/rbac.md),
   [rbac de 002](../../specs/002-catalogo-citas-cliente/contracts/rbac.md),
   [rbac de 003](../../specs/003-suscripciones-pagos/contracts/rbac.md),
@@ -701,6 +756,8 @@ Y al revés, `DB_PUERTO`, `VITE_SONDEO`, `REDIS_PUERTO`, `RED_SUBRED` y las `IP_
   (pagos, comprobantes, tareas programadas y administrador de la plataforma, funcionalidad 003), y ADR-013,
   ADR-025, ADR-026 y ADR-032 (notificaciones, eventos, canales y enlaces de acción, funcionalidad 004), ADR-033
   (adelanto de reserva por QR de la barbería, funcionalidad 008), y ADR-027 y ADR-028 (proveedor de IA y contrato
-  del asistente, funcionalidad 005).
+  del asistente, funcionalidad 005), ADR-034 (carga con k6 en contenedor, 009), ADR-035 (dominio propio y CDN,
+  revisado por ADR-037), ADR-036 (enlaces de la cuenta por correo, 010) y ADR-037 (demo en una EC2 con Caddy y CD por
+  extracción, 009).
 - Librerías, versiones, licencias y mediciones: [tecnologias.md](../../docs/02-arquitectura-software/tecnologias.md).
 - Imágenes de marca (formato, peso máximo, licencia y autoría): [frontend/public/img/README.md](frontend/public/img/README.md).

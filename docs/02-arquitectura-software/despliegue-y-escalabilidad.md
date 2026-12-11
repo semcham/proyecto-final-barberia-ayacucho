@@ -300,6 +300,13 @@ GitHub Actions (CI: prueba y construye; NO despliega) ◀──consulta (token d
     `--delete`.
 - **Diferencias con la sección 1:** sin ALB (Nginx dentro de la EC2 hace el reparto entre dos réplicas, ADR-030), sin
   CDN (FR-041: CDN **no cumplida**), sin RDS ni ElastiCache, sin servidores separados y sin respaldos.
+- **Limitaciones conocidas de los servicios externos en la EC2:**
+  - pagos y WhatsApp **simulados** (`pasarela-simulada` y `whatsapp-simulado`, solo en `127.0.0.1`);
+  - el asistente de IA usa el **proveedor simulado**, no un proveedor real: `IA_PROVEEDOR=falso` en producción
+    (comprobación manual del 2026-12-11, sin archivo de evidencia); con `NODE_ENV=production`, el backend no arranca
+    con OpenRouter (ADR-027);
+  - el correo sale por SMTP (Gmail), pero su entrega real **no está validada** (R25 en
+    [riesgos](../05-gestion/05-riesgos.md)).
 
 #### 2.3.1 Subdominio por barbería (009, fase 8, US8): preparado, NO publicado
 

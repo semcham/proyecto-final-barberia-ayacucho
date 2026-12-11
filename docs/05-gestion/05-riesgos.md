@@ -31,6 +31,20 @@ Escala: probabilidad (Baja, Media, Alta) × impacto (Bajo, Medio, Alto) = priori
 | R25 | Correos de la demo publicada que no llegan: el SMTP real (Gmail) está configurado en la EC2, pero la entrega real no se ha validado; sin correo, la verificación de la cuenta y la recuperación de la contraseña no se completan (009, cierre) | Media | Medio | Media | Al sembrar, el correo va a Mailpit (`docker-compose.semilla-mailpit.yml`), no al SMTP real, así que la semilla no depende de la entrega real | Revisar el registro del backend; verificar a mano una cuenta de prueba | **Sin validar** (2026-12-11) |
 | R26 | Filtración del token del bot de Telegram del aviso del CD (T145d): `TELEGRAM_BOT_TOKEN` vive en el archivo del actualizador de la EC2; con él, cualquiera puede escribir como el bot | Baja | Bajo | Baja | Bot **dedicado** solo a este aviso, que escribe solo al chat privado del responsable, sin grupos ni rol de administrador; token solo en la EC2 (archivo 600, fuera de `~/app`), nunca en el repositorio, la CI ni la evidencia; `desplegar.sh` no lo recibe; el mensaje y el registro nunca muestran el token (pruebas de `actualizador.test.mjs`) | **Revocar el token en BotFather** y poner uno nuevo en la EC2; mientras tanto, dejar las variables vacías (el aviso se apaga sin afectar el despliegue) | Reducido por diseño; **sin activar** en la EC2 (2026-12-11) |
 
+## Limitaciones conocidas de la demo publicada (EC2, 2026-12-11)
+
+No son riesgos materializados, sino partes de la demo que no usan un proveedor real o que no se han validado:
+
+- **Pagos simulados:** la pasarela es `pasarela-simulada`; no hay cobros reales (R15).
+- **WhatsApp simulado:** los avisos van a `whatsapp-simulado`; no hay proveedor contratado (R17).
+- **Asistente de IA simulado:** en producción `IA_PROVEEDOR=falso`. El asistente usa el proveedor simulado, no un
+  proveedor real (comprobación manual del 2026-12-11, sin archivo de evidencia). Por eso la demo no mide R10
+  (respuestas de un modelo real) ni R11 (costos de IA).
+- **SMTP sin validar:** el correo real (Gmail) está configurado, pero su entrega no se ha comprobado (R25).
+
+Detalle en [despliegue §2.3](../02-arquitectura-software/despliegue-y-escalabilidad.md) y en las
+[limitaciones de 009](../../specs/009-evidencia-calidad/contracts/evidencia.md#3-limitaciones-conocidas-al-cierre-2026-12-11).
+
 ## Riesgos reducidos por diseño frente a riesgos que requieren pruebas o monitoreo
 
 | Reducidos por diseño (pero a demostrar) | Requieren pruebas, monitoreo u operación |

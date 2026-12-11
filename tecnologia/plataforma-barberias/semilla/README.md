@@ -76,6 +76,26 @@ Los clientes entran desde el enlace de su barbería (`/b/<slug>/ingresar`).
 | 0      | Todo existía o se creó                                                                                        |
 | 1      | Error (la API respondió algo inesperado, o una cuenta existe con otra contraseña)                             |
 | 3      | Se pasó `--reiniciar-contrasenas` en el modo local: se rechaza, porque el modo local nunca cambia contraseñas |
+| 4      | En el modo publicación, una cuenta ya existe y la contraseña guardada no le sirve                             |
 
-El modo `--modo publicacion` (contraseñas al azar fuera del repositorio) y su reinicio se construyen en la fase 7
-de 009.
+## Modo publicación (009, fase 7; T143)
+
+`--modo publicacion --salida-cuentas <archivo>` reemplaza las contraseñas de `datos.json` por contraseñas al azar
+(`lib/contrasenas.mjs`) y las guarda **solo** en `<archivo>` (permisos 600), antes de llamar a la API; nunca las
+imprime. Si el archivo ya existe, reutiliza sus contraseñas; con `--reiniciar-contrasenas` genera otras (lo usa
+`despliegue-aws/reiniciar-publicacion.sh`, que antes borra la base de la demo). El archivo no se versiona
+(`.gitignore`: `**/cuentas-publicadas.json`); el formato, sin contraseñas reales, está en
+[`despliegue-aws/cuentas-publicadas.example.json`](../despliegue-aws/cuentas-publicadas.example.json).
+
+## Volumen de citas para medir la base (009, US5; T118)
+
+`semilla/volumen.mjs` (o `volumen.sh` / `volumen.ps1`) crea por la API las barberías `volumen-*` e inserta las citas
+dentro de la base con `volumen.sql`, para medir las consultas críticas. Solo en una **copia de verificación**: exige
+`COMPOSE_PROJECT_NAME` con un proyecto propio (código 6 con el proyecto por defecto).
+
+```bash
+COMPOSE_PROJECT_NAME=barberias-verificacion ./semilla/volumen.sh --citas 52000
+```
+
+Deja `evidencia/base-de-datos/<AAAA-MM-DD-HHMM>-volumen-<N>k/`. Códigos: 0 cargado; 1 error; 6 guardián; 7 la
+proyección de la muestra supera los 45 min (propone un tamaño menor).

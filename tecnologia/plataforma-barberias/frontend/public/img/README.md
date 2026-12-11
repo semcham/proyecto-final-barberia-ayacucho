@@ -1,6 +1,7 @@
 # Imágenes públicas
 
-Fotos que la aplicación sirve tal cual (por ejemplo, la del panel de marca de Registro, Ingresar y Activar).
+Fotos que la aplicación sirve tal cual (por ejemplo, la del panel de marca de `MarcoAcceso`, que usan las pantallas de
+acceso: Registro, Ingresar, Activar, el ingreso y el registro del cliente en su barbería, Recuperar y Restablecer).
 Mientras no haya foto, el panel usa la ilustración propia `IlustracionBarberia` (SVG en el código).
 
 ## Cómo usar una foto real en el panel de marca
