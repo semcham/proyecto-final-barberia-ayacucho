@@ -2,7 +2,13 @@ import { Controller, Get, Req } from '@nestjs/common';
 import type { Request } from 'express';
 import { Publica } from '../../../src/host/solicitud';
 import { type AppDePrueba, crearApp } from '../../helpers/app';
-import { sembrarBarberia } from '../../helpers/fixtures';
+import {
+  sembrarBarberia,
+  sembrarBarbero,
+  sembrarCita,
+  sembrarCliente,
+  sembrarServicio,
+} from '../../helpers/fixtures';
 import {
   ARCHIVO_CON_HASH_PUBLICACION,
   DOMINIO_DE_PRUEBA,
@@ -151,12 +157,8 @@ describe('Publicación en la EC2: IP real detrás de Caddy y Host reservados (US
       expect(r.cabeceras.location).toBe(`https://${DOMINIO_DE_PRUEBA}/b/barberia-demo-centro?x=1`);
     });
 
-    it.each([
-      DOMINIO_DE_PRUEBA,
-      '127.0.0.1',
-      'otro.ejemplo.test',
-      `barberia-demo-centro.${DOMINIO_DE_PRUEBA}`,
-    ])(
+    // El subdominio de una barbería ya no está en esta lista: desde la fase 8 lo atiende su propio server (abajo).
+    it.each([DOMINIO_DE_PRUEBA, '127.0.0.1', 'otro.ejemplo.test'])(
       'el Host %s no redirige: lo atiende el server de web.conf (sigue siendo el predeterminado del 8080)',
       async (host) => {
         const r = await pedirConHost(confiable, '/', { host });
@@ -181,6 +183,167 @@ describe('Publicación en la EC2: IP real detrás de Caddy y Host reservados (US
       expect(registros).toMatch(
         new RegExp(`^${VISITANTE_B.replace(/\./g, '\\.')} .*GET /api/v1/prueba-ip`, 'm'),
       );
+    });
+  });
+
+  // T156 de 009 (US8, fase 8; FR-043 a FR-046; SC-011): el subdominio por barbería, PREPARADO en Nginx y NO publicado
+  // (Caddy no acepta aún el comodín). Se ejercita con el Host, sin DNS ni certificado.
+  describe('subdominio por barbería (fase 8): el host solo elige la página pública', () => {
+    const FECHA = '2030-01-09';
+    let a: Awaited<ReturnType<typeof sembrarBarberia>>;
+    let b: Awaited<ReturnType<typeof sembrarBarberia>>;
+    let datosDeA: string[];
+    let datosDeB: string[];
+    let tokenDeA: string;
+
+    /** Servicio, barbero, cliente y una cita el día FECHA. Devuelve sus ids y nombres, para buscarlos en la respuesta. */
+    const sembrarDatos = async (tenantId: string, marca: string) => {
+      const servicio = await sembrarServicio({ tenantId, nombre: `Corte ${marca}` });
+      const barbero = await sembrarBarbero({
+        tenantId,
+        nombre: `Barbero ${marca}`,
+        servicios: [servicio.servicioId],
+      });
+      const cliente = await sembrarCliente({ tenantId, nombre: `Cliente sembrado ${marca}` });
+      const citaId = await sembrarCita({
+        tenantId,
+        barberoId: barbero.barberoId,
+        servicioId: servicio.servicioId,
+        clienteId: cliente.clienteId,
+        inicio: new Date(`${FECHA}T15:00:00Z`),
+      });
+      return [
+        servicio.servicioId,
+        barbero.barberoId,
+        cliente.clienteId,
+        citaId,
+        `Barbero ${marca}`,
+        `Cliente sembrado ${marca}`,
+      ];
+    };
+
+    const pedirConToken = (ruta: string, host: string, token?: string) =>
+      pedirConHost(confiable, ruta, {
+        host,
+        cabeceras: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+
+    beforeAll(async () => {
+      a = await sembrarBarberia();
+      b = await sembrarBarberia();
+      datosDeA = await sembrarDatos(a.tenantId, `A-${a.slug}`);
+      datosDeB = await sembrarDatos(b.tenantId, `B-${b.slug}`);
+      const ingreso = await pedirConHost(confiable, '/api/v1/auth/login', {
+        host: `${b.slug}.${DOMINIO_DE_PRUEBA}`,
+        metodo: 'POST',
+        cabeceras: { 'Content-Type': 'application/json', 'X-Forwarded-For': '203.0.113.60' },
+        cuerpo: JSON.stringify({ correo: a.correo, contrasena: a.contrasena }),
+      });
+      expect(ingreso.estado).toBe(200);
+      tokenDeA = (JSON.parse(ingreso.cuerpo) as { tokenAcceso: string }).tokenAcceso;
+      expect(tokenDeA).toEqual(expect.any(String));
+    });
+
+    it.each([
+      ['la agenda', `/api/v1/agenda?fecha=${FECHA}`],
+      ['los clientes', '/api/v1/clientes?buscar=sembrado'],
+      ['los reportes', `/api/v1/reportes?desde=${FECHA}&hasta=${FECHA}`],
+    ])(
+      'con el token de A desde el subdominio de B, %s devuelven lo mismo que desde la raíz: solo datos de A',
+      async (_que, ruta) => {
+        const desdeB = await pedirConToken(ruta, `${b.slug}.${DOMINIO_DE_PRUEBA}`, tokenDeA);
+        const desdeRaiz = await pedirConToken(ruta, DOMINIO_DE_PRUEBA, tokenDeA);
+        expect(desdeB.estado).toBe(200);
+        expect(desdeRaiz.estado).toBe(200);
+        expect(JSON.parse(desdeB.cuerpo)).toEqual(JSON.parse(desdeRaiz.cuerpo));
+        for (const dato of datosDeB) expect(desdeB.cuerpo).not.toContain(dato);
+      },
+    );
+
+    it('la agenda y los clientes de A sí traen los datos de A (la comparación no es trivial)', async () => {
+      const host = `${b.slug}.${DOMINIO_DE_PRUEBA}`;
+      const [, , clienteDeA, citaDeA] = datosDeA;
+      const agenda = await pedirConToken(`/api/v1/agenda?fecha=${FECHA}`, host, tokenDeA);
+      expect(agenda.cuerpo).toContain(citaDeA);
+      const clientes = await pedirConToken('/api/v1/clientes?buscar=sembrado', host, tokenDeA);
+      expect((JSON.parse(clientes.cuerpo) as { id: string }[]).map((c) => c.id)).toEqual([clienteDeA]);
+    });
+
+    it('desde el subdominio de B y sin token, la ruta privada responde 401', async () => {
+      const r = await pedirConToken(`/api/v1/agenda?fecha=${FECHA}`, `${b.slug}.${DOMINIO_DE_PRUEBA}`);
+      expect(r.estado).toBe(401);
+    });
+
+    it('GET / en el subdominio responde 302 relativo a /b/<slug>, sin caché', async () => {
+      const r = await pedirConHost(confiable, '/', { host: `${a.slug}.${DOMINIO_DE_PRUEBA}` });
+      expect(r.estado).toBe(302);
+      expect(r.cabeceras.location).toBe(`/b/${a.slug}`);
+      expect(r.cabeceras['cache-control']).toBe('no-cache');
+    });
+
+    it('un slug sin barbería también redirige a /b/<slug> (responde igual que un /b/ desconocido)', async () => {
+      const r = await pedirConHost(confiable, '/', { host: `no-existe-ninguna.${DOMINIO_DE_PRUEBA}` });
+      expect(r.estado).toBe(302);
+      expect(r.cabeceras.location).toBe('/b/no-existe-ninguna');
+    });
+
+    it('en el subdominio, el resto se sirve igual que en la raíz: /b/<slug>, /assets/* y /api/', async () => {
+      const host = `${a.slug}.${DOMINIO_DE_PRUEBA}`;
+      const pagina = await pedirConHost(confiable, `/b/${a.slug}`, { host });
+      expect(pagina.estado).toBe(200);
+      expect(pagina.cuerpo).toContain(MARCA_INDEX_PUBLICACION);
+      expect(pagina.cabeceras['cache-control']).toBe('no-cache');
+      const archivo = await pedirConHost(confiable, ARCHIVO_CON_HASH_PUBLICACION, { host });
+      expect(archivo.cabeceras['cache-control']).toBe(INMUTABLE);
+      const salud = await pedirConHost(confiable, '/api/v1/salud/listo', { host });
+      expect(JSON.parse(salud.cuerpo)).toEqual({ estado: 'listo' });
+    });
+
+    it.each(['www', 'api', 'admin', 'app', 'plataforma', 'demo'])(
+      'el reservado %s no redirige a /b/: va a la raíz',
+      async (sub) => {
+        const r = await pedirConHost(confiable, '/', { host: `${sub}.${DOMINIO_DE_PRUEBA}` });
+        expect(r.estado).toBe(301);
+        expect(r.cabeceras.location).toBe(`https://${DOMINIO_DE_PRUEBA}/`);
+      },
+    );
+
+    it('un Host con mayúsculas o con puerto no rompe nada', async () => {
+      const mayusculas = await pedirConHost(confiable, '/', {
+        host: `${a.slug.toUpperCase()}.AYACUCHOBARBER.SHOP`,
+      });
+      expect(mayusculas.estado).toBe(302);
+      expect(mayusculas.cabeceras.location).toBe(`/b/${a.slug}`);
+      const conPuerto = await pedirConHost(confiable, '/', { host: `${a.slug}.${DOMINIO_DE_PRUEBA}:8443` });
+      expect(conPuerto.estado).toBe(302);
+      expect(conPuerto.cabeceras.location).toBe(`/b/${a.slug}`);
+    });
+
+    it('una etiqueta de 63 caracteres coincide y una de 64 no (no cabe en el DNS)', async () => {
+      const de63 = `a${'b'.repeat(62)}`;
+      const r63 = await pedirConHost(confiable, '/', { host: `${de63}.${DOMINIO_DE_PRUEBA}` });
+      expect(r63.estado).toBe(302);
+      const r64 = await pedirConHost(confiable, '/', { host: `${de63}c.${DOMINIO_DE_PRUEBA}` });
+      expect(r64.estado).toBe(200);
+      expect(r64.cuerpo).toContain(MARCA_INDEX_PUBLICACION);
+    });
+
+    it.each([
+      ['un punto del dominio reemplazado', 'barberia-demo-centro.ayacuchobarberXshop'],
+      ['un guion al inicio del slug', `-barberia.${DOMINIO_DE_PRUEBA}`],
+      ['dos guiones seguidos', `barberia--centro.${DOMINIO_DE_PRUEBA}`],
+      ['un nivel de más', `a.b.${DOMINIO_DE_PRUEBA}`],
+    ])('%s no coincide: lo atiende el server predeterminado', async (_caso, host) => {
+      const r = await pedirConHost(confiable, '/', { host });
+      expect(r.estado).toBe(200);
+      expect(r.cuerpo).toContain(MARCA_INDEX_PUBLICACION);
+    });
+
+    it('/b/<slug> en la raíz responde igual que antes (FR-044)', async () => {
+      const r = await pedirConHost(confiable, `/b/${a.slug}`);
+      expect(r.estado).toBe(200);
+      expect(r.cuerpo).toContain(MARCA_INDEX_PUBLICACION);
+      expect(r.cabeceras['cache-control']).toBe('no-cache');
     });
   });
 });

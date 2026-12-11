@@ -237,8 +237,35 @@ Evidencia: `backend/src/modules/acceso-barberias/identidad/presentation/platafor
   la EC2; ninguno en la CI. Quien entra a la EC2 puede leerlos: el acceso SSH es el control.
 - **Datos fuera del país:** la EC2 está en una región de AWS fuera del Perú; la demo solo lleva datos inventados de la
   semilla, salvo lo que un visitante escriba al registrarse.
-- **Host reservados:** `www`, `api`, `admin` y otros nombres del dominio redirigen a la raíz y nunca eligen una
-  barbería; el subdominio por barbería (fase 8) no está construido.
+- **Host reservados:** `www`, `api`, `app`, `admin`, `plataforma`, `panel`, `mail`, `correo`, `estado`, `cdn`,
+  `static`, `assets` y `demo` redirigen a la raíz en Nginx y nunca eligen una barbería.
+
+### 4.7 Subdominio por barbería y el Host (009, fase 8, US8): preparado, NO publicado
+
+**Estado:** preparado y probado en local el 2026-12-11, **no publicado** en `ayacuchobarber.shop`. Faltan el registro
+DNS comodín y el certificado comodín por el reto DNS-01, ambos externos al repositorio
+([despliegue §2.3.1](despliegue-y-escalabilidad.md)). Hoy Caddy acepta solo la raíz y `www`, así que **`/b/slug` sigue
+siendo la única dirección de una barbería en producción**.
+
+- **El backend no confía en el Host para decidir la barbería (FR-045).** El Host de la solicitud es un dato que el
+  cliente controla: se puede falsificar con una cabecera. Por eso:
+  - solo Nginx lo mira, y únicamente para elegir qué **página pública** mostrar: `GET /` en `<slug>.<dominio>`
+    responde 302 a `/b/<slug>`. Ninguna regla de negocio depende de esa redirección;
+  - la barbería de toda operación autenticada sale del **token firmado** (`tid`), y la base de datos la vuelve a
+    exigir con RLS (principio III; [multi-tenancy §2](multi-tenancy-y-datos.md));
+  - **T155** (`backend/test/architecture/sin-host.spec.ts`, en `test:arch` de la CI) falla si `backend/src` llega a
+    leer el host de la solicitud (`req.hostname`, `req.host`, `headers.host`, `X-Forwarded-Host`, `.get('host')`). Hoy
+    no hay ninguna lectura. Casos de control: el host del SMTP no da falso positivo y `req.hostname` sí falla;
+  - **T156** (prueba de sesión cruzada en `nginx-publicacion.spec.ts`): con el token del propietario de la barbería
+    A y `Host: <slug-de-B>.<dominio>`, la agenda, los clientes y los reportes responden exactamente lo mismo que desde
+    la raíz, sin ningún identificador ni nombre de B; sin token, la ruta privada responde 401.
+- **Host falsificado o raro:** un reservado nunca se resuelve como barbería; un slug sin barbería termina en
+  `/b/<slug>`, que responde igual que cualquier `/b/` desconocido (no revela si existe en otro estado); mayúsculas y
+  puerto no cambian nada; una etiqueta de más de 63 caracteres, un dominio con un punto reemplazado
+  (`ayacuchobarberXshop`) o un nivel de más no coinciden.
+- **Al publicarlo, un secreto nuevo:** el certificado comodín exige un token de API de Cloudflare con permiso de
+  editar la zona DNS. Debe limitarse a esa sola zona y guardarse solo en la EC2, nunca en el repositorio ni en la CI
+  ([riesgo R24](../05-gestion/05-riesgos.md)).
 
 ## 5. Privacidad y protección de datos personales (Ley N.° 29733)
 

@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -88,6 +88,77 @@ test('docker-compose.aws.yml y el override de Nginx solo usan variables, sin val
     /CF-Connecting-IP/,
     'Cloudflare no hace de proxy: no se confía en su cabecera',
   );
+});
+
+/** Líneas de configuración sin comentarios ni líneas vacías, sin sangría. */
+function lineasDeConfiguracion(texto) {
+  return texto
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => l !== '' && !l.startsWith('#'));
+}
+
+test('fase 8 (T158): el server del subdominio por barbería está acotado y preparado sin publicarse', () => {
+  const override = readFileSync(join(DESPLIEGUE, 'nginx', 'web.ec2.conf.template'), 'utf8');
+  // La expresión va entre comillas (lleva llaves), limita la etiqueta a 63 y usa el dominio ya escapado.
+  assert.ok(
+    override.includes(
+      'server_name "~^(?![a-z0-9-]{64})(?<slug>[a-z0-9]+(-[a-z0-9]+)*)\\.${DOMINIO_PUBLICO_REGEX}$";',
+    ),
+    'server_name con la expresión del slug',
+  );
+  assert.match(override, /^\s*absolute_redirect off;\r?$/m, 'la redirección es relativa (detrás de Caddy)');
+  assert.match(
+    override,
+    /location = \/ \{\s*add_header Cache-Control "no-cache";\s*return 302 \/b\/\$slug;\s*\}/,
+  );
+  for (const reservado of ['www', 'api', 'app', 'admin', 'plataforma', 'mail', 'correo', 'estado', 'cdn']) {
+    assert.match(
+      override,
+      new RegExp(`\\b${reservado}\\.\\$\\{DOMINIO_PUBLICO\\}`),
+      `reservado ${reservado}`,
+    );
+  }
+  for (const reservado of ['static', 'assets', 'demo', 'panel']) {
+    assert.match(
+      override,
+      new RegExp(`\\b${reservado}\\.\\$\\{DOMINIO_PUBLICO\\}`),
+      `reservado ${reservado}`,
+    );
+  }
+});
+
+test('fase 8 (T158): la copia de web.conf.template en el server del subdominio no se desvía', () => {
+  const web = readFileSync(join(PLATAFORMA, 'nginx', 'templates', 'web.conf.template'), 'utf8');
+  const override = readFileSync(join(DESPLIEGUE, 'nginx', 'web.ec2.conf.template'), 'utf8');
+  // El cuerpo del server de web.conf (sin `listen` ni la llave de cierre).
+  const lineasWeb = lineasDeConfiguracion(web);
+  const original = lineasWeb.slice(lineasWeb.indexOf('listen 8080;') + 1, lineasWeb.lastIndexOf('}'));
+  const inicio = override.indexOf('# --- copia de web.conf.template: inicio ---');
+  const fin = override.indexOf('# --- copia de web.conf.template: fin ---');
+  assert.ok(inicio > 0 && fin > inicio, 'marcas de la copia');
+  const copia = lineasDeConfiguracion(override.slice(inicio, fin));
+  assert.ok(original.length > 30, 'se compara el server completo');
+  assert.deepEqual(copia, original, 'actualizar la copia del subdominio en web.ec2.conf.template');
+});
+
+test('fase 8: Caddyfile.comodin.example es solo un ejemplo, sin token y con DNS-01 por variable', () => {
+  const ejemplo = readFileSync(join(DESPLIEGUE, 'Caddyfile.comodin.example'), 'utf8');
+  assert.match(ejemplo, /^# EJEMPLO, NO ACTIVO/);
+  assert.match(ejemplo, /^\*\.ayacuchobarber\.shop \{\r?$/m);
+  assert.match(
+    ejemplo,
+    /^\t\tdns cloudflare \{env\.CLOUDFLARE_API_TOKEN\}\r?$/m,
+    'el token sale del entorno de la EC2',
+  );
+  // El Caddyfile activo sigue sin comodín ni DNS-01 (hoy, un solo dominio con HTTP-01).
+  const activo = readFileSync(join(DESPLIEGUE, 'Caddyfile'), 'utf8');
+  assert.doesNotMatch(activo, /\*\./);
+  assert.doesNotMatch(activo, /dns cloudflare/);
+  // Ningún script usa el ejemplo.
+  for (const script of ['desplegar.sh', 'reiniciar-publicacion.sh']) {
+    assert.doesNotMatch(readFileSync(join(DESPLIEGUE, script), 'utf8'), /comodin/);
+  }
 });
 
 test('desplegar.sh y reiniciar-publicacion.sh nunca usan down ni borran otro volumen', () => {
@@ -182,6 +253,10 @@ test('docker compose config (con .env.example): solo Nginx atiende, todo en 127.
     }
     assert.ok(destinos.includes('/usr/share/nginx/html') && destinos.includes('/etc/nginx/nginx.conf'));
     assert.equal(servicios.nginx.environment.IP_PROXY_CONFIABLE, '172.28.0.1');
+    // Fase 8: el dominio escapado corresponde al dominio publicado.
+    const { DOMINIO_PUBLICO, DOMINIO_PUBLICO_REGEX } = servicios.nginx.environment;
+    assert.equal(DOMINIO_PUBLICO, 'ayacuchobarber.shop');
+    assert.equal(DOMINIO_PUBLICO_REGEX, DOMINIO_PUBLICO.replace(/\./g, '\\.'));
     for (const replica of ['backend-1', 'backend-2']) {
       const e = servicios[replica].environment;
       for (const v of ['CORS_ORIGIN', 'FRONTEND_BASE_URL', 'URL_PUBLICA']) {
@@ -219,4 +294,39 @@ test(`caddy validate del Caddyfile con ${IMAGEN_CADDY}`, (t) => {
   );
   assert.equal(r.status, 0, `${r.stdout}\n${r.stderr}`);
   assert.match(`${r.stdout}${r.stderr}`, /Valid configuration/);
+});
+
+test(`fase 8: la estructura de Caddyfile.comodin.example es válida con ${IMAGEN_CADDY} (tls internal en lugar de DNS-01)`, (t) => {
+  if (!hayDocker()) return t.skip('sin Docker en este equipo');
+  // El Caddy oficial no trae el plugin de Cloudflare: se valida el resto con el bloque tls cambiado por tls internal.
+  const ejemplo = readFileSync(join(DESPLIEGUE, 'Caddyfile.comodin.example'), 'utf8');
+  const sinPlugin = ejemplo.replace(/\ttls \{\r?\n\t\tdns cloudflare [^\r\n]*\r?\n\t\}/, '\ttls internal');
+  assert.notEqual(sinPlugin, ejemplo, 'se reemplazó el bloque tls');
+  const carpeta = mkdtempSync(join(tmpdir(), 'caddy-comodin-'));
+  try {
+    writeFileSync(join(carpeta, 'Caddyfile'), sinPlugin);
+    const r = spawnSync(
+      'docker',
+      [
+        'run',
+        '--rm',
+        '--network',
+        'none',
+        '-v',
+        `${carpeta}:/etc/comodin:ro`,
+        IMAGEN_CADDY,
+        'caddy',
+        'validate',
+        '--config',
+        '/etc/comodin/Caddyfile',
+        '--adapter',
+        'caddyfile',
+      ],
+      { encoding: 'utf8' },
+    );
+    assert.equal(r.status, 0, `${r.stdout}\n${r.stderr}`);
+    assert.match(`${r.stdout}${r.stderr}`, /Valid configuration/);
+  } finally {
+    rmSync(carpeta, { recursive: true, force: true });
+  }
 });

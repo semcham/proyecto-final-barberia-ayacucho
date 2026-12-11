@@ -44,5 +44,18 @@ export default defineConfig({
       testDir: './calidad-web',
       use: { trace: 'off', screenshot: 'off', video: 'off' },
     },
+    {
+      // 009, fase 8 (T157): subdominio por barbería contra el Nginx local con el override de la EC2. Chromium resuelve
+      // el dominio publicado hacia el puente local del 8080; nada sale a internet.
+      name: 'subdominio',
+      testDir: './subdominio',
+      use: {
+        launchOptions: {
+          args: [
+            '--host-resolver-rules=MAP ayacuchobarber.shop 127.0.0.1, MAP *.ayacuchobarber.shop 127.0.0.1',
+          ],
+        },
+      },
+    },
   ],
 });

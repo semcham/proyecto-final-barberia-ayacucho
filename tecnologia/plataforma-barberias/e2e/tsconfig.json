@@ -14,5 +14,11 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["playwright.config.ts", "recorridos/**/*.ts", "calidad-web/**/*.ts", "apoyo/**/*.ts"]
+  "include": [
+    "playwright.config.ts",
+    "recorridos/**/*.ts",
+    "calidad-web/**/*.ts",
+    "apoyo/**/*.ts",
+    "subdominio/**/*.ts"
+  ]
 }

@@ -14,6 +14,9 @@ import { IMAGEN_NGINX } from './nginx';
  * Nginx ve llegar al cliente de la prueba (la puerta del puente de Docker, como 172.28.0.1 en la EC2); la prueba la
  * averigua antes con la configuración sin override. Con otra dirección, X-Forwarded-For se ignora.
  * `BACKEND_1` y `BACKEND_2` apuntan a las instancias que corren en este proceso (túnel de Testcontainers).
+ *
+ * Fase 8 (T156): el mismo override trae el server del subdominio por barbería; `pedirConHost` con
+ * `Host: <slug>.ayacuchobarber.shop` lo ejercita sin DNS ni certificado.
  */
 
 const RAIZ = join(__dirname, '..', '..', '..');
@@ -81,6 +84,8 @@ export async function iniciarNginxPublicacion(opciones: {
         BACKEND_2: `host.testcontainers.internal:${puerto2}`,
         IP_PROXY_CONFIABLE: opciones.ipProxyConfiable,
         DOMINIO_PUBLICO: DOMINIO_DE_PRUEBA,
+        // Fase 8 (T158): el mismo dominio con los puntos escapados, como en docker-compose.aws.yml.
+        DOMINIO_PUBLICO_REGEX: DOMINIO_DE_PRUEBA.replace(/\./g, '\\.'),
       })
       .withExposedPorts(80, 8080)
       .withWaitStrategy(Wait.forHttp('/nginx-salud', 80).forStatusCode(200))

@@ -205,6 +205,33 @@ GitHub Actions (CI: prueba y construye; NO despliega) ◀──consulta (token d
 - **Diferencias con la sección 1:** sin ALB (Nginx dentro de la EC2 hace el reparto entre dos réplicas, ADR-030), sin
   CDN (FR-041: CDN **no cumplida**), sin RDS ni ElastiCache, sin servidores separados y sin respaldos.
 
+#### 2.3.1 Subdominio por barbería (009, fase 8, US8): preparado, NO publicado
+
+**Hoy `https://ayacuchobarber.shop` usa un solo dominio (más `www`) con el HTTPS automático de Caddy, sin comodín.
+Ningún `<slug>.ayacuchobarber.shop` funciona en internet.**
+
+- **Preparado en el repositorio y probado en local:**
+  - `nginx/web.ec2.conf.template` tiene un `server` con la expresión del slug (la del `CHECK` de `tenant.slug`, con
+    la etiqueta limitada a 63 caracteres y el dominio escapado en `DOMINIO_PUBLICO_REGEX`). `GET /` responde 302
+    relativo a `/b/<slug>`; el resto es una copia del server de la raíz (interfaz y `/api/`), que una prueba vigila.
+  - La lista de reservados (`www`, `api`, `app`, `admin`, `plataforma`, `panel`, `mail`, `correo`, `estado`, `cdn`,
+    `static`, `assets`, `demo`) redirige a la raíz y nunca a `/b/`.
+  - El host **solo** elige la página pública: el backend no lo lee (`test/architecture/sin-host.spec.ts`) y la
+    barbería de toda operación autenticada sale del token (FR-045). La prueba de sesión cruzada
+    (`nginx-publicacion.spec.ts`) lo demuestra con dos barberías.
+  - Recorrido de Playwright (`e2e/subdominio/`, proyecto aparte) contra el Nginx local con el override de la EC2.
+    [Evidencia local](../../tecnologia/plataforma-barberias/evidencia/despliegue/2026-12-11-1126-subdominio-local/resumen.md).
+  - `despliegue-aws/Caddyfile.comodin.example`: el `Caddyfile` que haría falta, **inactivo** (ningún script lo usa).
+- **Inerte en la EC2:** el server del subdominio se despliega con el override, pero Caddy no acepta esos nombres, así
+  que ninguna solicitud llega a él.
+- **Lo que falta, todo del responsable y externo al repositorio:**
+  1. registro DNS comodín `*` en Cloudflare, solo DNS, hacia la EC2 (T154);
+  2. Caddy compilado con el plugin de Cloudflare (`dns.providers.cloudflare`) y un token de API limitado a editar la
+     zona, guardado solo en la EC2, para obtener el certificado comodín por el reto DNS-01 (Let's Encrypt no emite
+     comodines por HTTP-01);
+  3. cambiar el `Caddyfile` por el del ejemplo y comprobar con `curl -sI` contra el dominio real (T161).
+  Sin eso, US8 queda recortada en producción según FR-047, y SC-011 sin medir.
+
 ## 3. Balanceo de carga
 
 | Aspecto                      | Diseño                                                                                                                                                                                |

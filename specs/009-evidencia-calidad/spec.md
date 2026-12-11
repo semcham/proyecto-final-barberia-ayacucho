@@ -575,7 +575,9 @@ Aquí se registra cada recorte aplicado, con la fecha y el motivo. Cada desviaci
   respaldos. El flujo de despliegue continuo con un runner self-hosted está escrito, pero el runner no está instalado.
 - **Efecto:** las tareas de las fases 7 y 8 que suponen el túnel (T127 a T130, T138, T140, T145, T149, T154 y T159)
   no aplican tal como están y deben replantearse antes de ejecutarse; FR-041 se cumple en el dominio y el HTTPS, no en
-  la CDN. El subdominio por barbería (fase 8) sigue sin construir.
+  la CDN. El subdominio por barbería (fase 8) quedó **preparado y probado en local** el 2026-12-11 (Nginx, pruebas de
+  integración y de arquitectura, recorrido de Playwright), pero **no está publicado**: sin registro DNS comodín ni
+  certificado comodín por DNS-01, Caddy acepta solo la raíz y `www` (FR-047 aplica en producción; SC-011 sin medir).
 - Evidencia y limitaciones: [`docs/05-gestion/04-pruebas.md` §5](../../docs/05-gestion/04-pruebas.md#5-despliegue-y-pruebas-en-producción-2026-12-08).
 
 **Ampliación (2026-12-10), tras el análisis de la fase 7. Decisiones del responsable:** (1) CD por extracción en la

@@ -22,6 +22,14 @@ Contrato entre la aplicación web y el backend (cuarto punto del enfoque SDD). E
 | Enlaces de recordatorio (004, ADR-032) | Sin sesión: el **token firmado de un solo uso** viaja en el encabezado `X-Enlace-Accion` (nunca en la URL ni en el registro); vence a la hora de inicio de la cita; inválido, vencido o usado → `410` `ENLACE_NO_VALIDO`; con demasiados rechazos por IP → `429`                   |
 | Enlaces de la cuenta (010, ADR-036)    | Sin sesión: el token del correo de verificación o de recuperación viaja **solo en el cuerpo** (`token`); la interfaz lo lee del fragmento (`/verificar#…`, `/restablecer#…`)                                                                                                       |
 
+**Subdominio por barbería (009, fase 8, US8): sin rutas nuevas.** `<slug>.ayacuchobarber.shop` no agrega ninguna
+ruta a la API ni cambia ninguna: Nginx solo redirige `GET /` de ese nombre a la ruta pública `/b/<slug>` de la
+interfaz, y en ese subdominio `/api/v1/*` responde exactamente igual que en la raíz. La API **no lee** el `Host` ni
+`X-Forwarded-Host`: el tenant sigue saliendo del token (fila "Tenant" de §1). **Estado:** preparado y probado en
+local, **no publicado** en `ayacuchobarber.shop` (falta el DNS comodín y el certificado DNS-01); en producción,
+`/b/slug` sigue siendo la única dirección de una barbería. Ver
+[despliegue §2.3.1](despliegue-y-escalabilidad.md) y [seguridad §4.7](seguridad-y-privacidad.md).
+
 ## 2. Endpoints por módulo
 
 Roles: **ADM** administrador de la plataforma · **PRO** propietario · **BAR** barbero · **CLI** cliente · **PUB** sin sesión. "(la suya)" o "(las suyas)" indica que el caso de uso limita el alcance a sus propios recursos; un recurso ajeno responde `404` (o `403` en la disponibilidad y los bloqueos de otro barbero).

@@ -1,0 +1,35 @@
+# EJEMPLO, NO ACTIVO (009, fase 8, US8; research R11). La EC2 usa despliegue-aws/Caddyfile, con un certificado de
+# un solo nombre por HTTP-01. Este archivo documenta lo que haría falta para publicar el subdominio por barbería
+# (<slug>.ayacuchobarber.shop); no lo usa ningún script ni la CI lo instala.
+#
+# Requisitos externos, todos del responsable (T154 y el punto 6 de T127b):
+# 1. Un registro DNS comodín "*" en Cloudflare, SOLO DNS (sin proxy), hacia la EC2.
+# 2. Un Caddy compilado con el plugin de Cloudflare (módulo dns.providers.cloudflare, con xcaddy o una imagen que lo
+#    incluya): el Caddy oficial no lo trae y no acepta la directiva "dns cloudflare".
+# 3. Un token de API de Cloudflare limitado a editar la zona DNS de este dominio, guardado SOLO en la EC2 (por ejemplo,
+#    en el entorno del servicio de Caddy, con permisos 600). Nunca en este archivo ni en el repositorio.
+#
+# Con eso, Caddy obtiene el certificado comodín por el reto DNS-01 (Let's Encrypt no emite comodines por HTTP-01).
+# www y la raíz conservan su bloque exacto (Caddy prefiere el nombre exacto al comodín). Los demás reservados (api,
+# admin…) entran por el comodín y Nginx los redirige a la raíz (web.ec2.conf.template). Caddy reenvía el Host tal
+# cual y agrega X-Forwarded-For: Nginx resuelve el slug y la IP real.
+#
+# configuracion.test.mjs valida este archivo con el Caddy oficial cambiando el bloque tls por "tls internal" (la
+# directiva dns solo existe con el plugin).
+
+ayacuchobarber.shop {
+	encode gzip
+	reverse_proxy 127.0.0.1:8080
+}
+
+www.ayacuchobarber.shop {
+	redir https://ayacuchobarber.shop{uri} permanent
+}
+
+*.ayacuchobarber.shop {
+	tls {
+		dns cloudflare {env.CLOUDFLARE_API_TOKEN}
+	}
+	encode gzip
+	reverse_proxy 127.0.0.1:8080
+}

@@ -28,7 +28,10 @@ funcionalidades:
   frente a 1,6×) y tiene 0 solicitudes perdidas. Fase 5 (cobertura y pruebas frágiles) y fase 6 (base de datos con
   volumen, planes, pool y simulacro de respaldo), medidas en local. Fase 7 (publicación en una EC2 con Caddy en
   `https://ayacuchobarber.shop`, IP real del visitante y actualización por extracción), **construida y verificada en
-  local el 2026-12-11; su despliegue en la EC2 queda a cargo del responsable**. Fase 8, no construida
+  local el 2026-12-11; su despliegue en la EC2 queda a cargo del responsable**. Fase 8 (subdominio
+  `<slug>.ayacuchobarber.shop`), **preparada y probada en local el 2026-12-11, NO publicada**: falta el DNS comodín y
+  el certificado DNS-01 (`despliegue-aws/Caddyfile.comodin.example` queda inactivo). En producción, `/b/slug` sigue
+  siendo la única dirección de una barbería; el backend no lee el host
   ([desviaciones](../../specs/009-evidencia-calidad/spec.md#desviaciones)).
 
 Las guías completas (requisitos, escenarios manuales, criterios de cierre y registro de ejecuciones) están en
@@ -58,7 +61,7 @@ Las guías completas (requisitos, escenarios manuales, criterios de cierre y reg
 | `semilla/`                    | 009: semilla de demostración por la API pública (dos barberías inventadas), idempotente; ver su [README](semilla/README.md)                                                                                                                                     |
 | `carga/`                      | 009, fase 2: escenarios de k6 (`escenarios/`), su preparación, métricas y resumen (`lib/`) y `medir.sh` / `medir.ps1` (ADR-034); fase 4: `escalado/` (PR03, `agregar-instancia.sh` / `.ps1`)                                                                  |
 | `e2e/`                        | 009, fase 3: paquete propio de Playwright, axe y Lighthouse: 5 recorridos (`recorridos/`), calidad web (`calidad-web/`), informe filtrado, `estabilidad` y `calidad-web` en bash y PowerShell                                                                   |
-| `evidencia/`                  | Capturas de interfaz (`interfaz-cliente/`, `interfaz-carga-masiva/`), los scripts `revisar-secretos` y `registrar-entorno` de 009 los resultados de carga con k6 (`carga/`, fase 2) y, de la fase 3, los informes filtrados de E2E (`e2e/`), axe (`accesibilidad/`) y Lighthouse (`rendimiento-web/`) y, de la fase 4, las cabeceras del 8080 (`despliegue/`), PR03 (`carga/*-escalado-pr03/`) y Lighthouse contra el 8080 y, de la fase 5, la cobertura (`cobertura/`, con el script `guardar-cobertura`) y las repeticiones de las metas de tiempo (`pruebas-fragiles/`), de la fase 6, la base de datos (`base-de-datos/`) y, de la fase 7, el script `evidencia-despliegue` y la verificación local con Caddy (`despliegue/`); `no-versionado/` lo ignora git. Las evidencias de la fase 8 llegarán con ella, no construida |
+| `evidencia/`                  | Capturas de interfaz (`interfaz-cliente/`, `interfaz-carga-masiva/`), los scripts `revisar-secretos` y `registrar-entorno` de 009 los resultados de carga con k6 (`carga/`, fase 2) y, de la fase 3, los informes filtrados de E2E (`e2e/`), axe (`accesibilidad/`) y Lighthouse (`rendimiento-web/`) y, de la fase 4, las cabeceras del 8080 (`despliegue/`), PR03 (`carga/*-escalado-pr03/`) y Lighthouse contra el 8080 y, de la fase 5, la cobertura (`cobertura/`, con el script `guardar-cobertura`) y las repeticiones de las metas de tiempo (`pruebas-fragiles/`), de la fase 6, la base de datos (`base-de-datos/`) y, de la fase 7, el script `evidencia-despliegue` y la verificación local con Caddy (`despliegue/`); `no-versionado/` lo ignora git. De la fase 8, la verificación local del subdominio (`despliegue/*-subdominio-local/`; no publicado) |
 
 ## Ejecutar con Docker Compose
 

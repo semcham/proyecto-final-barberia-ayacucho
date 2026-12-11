@@ -1448,16 +1448,24 @@ publicado muestra la barbería.
 - [ ] T154 [US8] **Del responsable:** en Cloudflare, crear el registro DNS **proxied comodín `*`** hacia el túnel.
       Comprobar con T127 que el certificado lo cubre.
 
+  > **Sin ejecutar (2026-12-11), externa:** hoy el sitio usa un solo dominio (más `www`) con el HTTPS automático de
+  > Caddy, sin comodín. Falta el registro `*` solo DNS hacia la EC2 y el certificado comodín por DNS-01 (Caddy con el
+  > plugin de Cloudflare y un token de API de la zona en la EC2). Procedimiento en
+  > `despliegue-aws/Caddyfile.comodin.example` y en despliegue §2.3.1.
+
 ### Pruebas (primero)
 
-- [ ] T155 [P] [US8] Crear `backend/test/architecture/sin-host.spec.ts` (FR-045; análisis M3): recorre
+- [x] T155 [P] [US8] Crear `backend/test/architecture/sin-host.spec.ts` (FR-045; análisis M3): recorre
       `backend/src/**/*.ts` y falla si encuentra lecturas del host **de la solicitud**, con los patrones acotados de
       research R11: `(req|request|solicitud)\.(hostname|host)\b`, `headers\.host\b`, `headers\[['"]host['"]\]`,
       `['"]x-forwarded-host['"]` y `\.get\(['"]host['"]\)`.
   - **No** busca `.host` a secas.
   - Incluye casos de control con dos textos de ejemplo en la propia prueba: el `host` de SMTP (como en
     `canal-correo-smtp.ts` y `configuracion.ts`) **no** da falso positivo, y `req.hostname` **sí** falla.
-- [ ] T156 [US8] Ampliar `backend/test/integration/escalado/nginx-publicacion.spec.ts` con la sesión cruzada
+
+  > **Hecho (2026-12-11):** 4 casos de control que no deben fallar y 7 que sí, más el recorrido de `backend/src`
+  > (0 hallazgos). `test:arch`: 4 suites, 64 de 64 en verde.
+- [x] T156 [US8] Ampliar `backend/test/integration/escalado/nginx-publicacion.spec.ts` con la sesión cruzada
       (FR-045, FR-046; SC-011):
   1. se crean las barberías A y B y se inicia sesión como propietario de A;
   2. con `Host: <slug-b>.ayacuchobarber.shop` y el token de A, la agenda, los clientes y los reportes devuelven solo
@@ -1469,13 +1477,25 @@ publicado muestra la barbería.
   7. un slug de 64 caracteres o más no coincide;
   8. `ayacuchobarberXshop` (un punto reemplazado) no coincide (análisis B1);
   9. `/b/<slug>` en el raíz responde igual que antes.
-- [ ] T157 [P] [US8] Crear `e2e/recorridos/subdominio.spec.ts`: Chromium con
+
+  > **Hecho (2026-12-11):** `nginx-publicacion.spec.ts`, 36 de 36 en verde (16 de la fase 7 y 20 nuevas). Con el
+  > token de A desde el subdominio de B, la agenda, los clientes y los reportes son idénticos a los de la raíz y no
+  > contienen ningún id ni nombre de B; sin token, 401; 302 relativo; reservados → 301 a la raíz; mayúsculas y puerto;
+  > 63 sí y 64 no; `ayacuchobarberXshop`, guion inicial, guiones dobles y un nivel de más no coinciden. El caso del
+  > subdominio que antes esperaba 200 (fase 7) ahora espera el 302.
+- [x] T157 [P] [US8] Crear `e2e/recorridos/subdominio.spec.ts`: Chromium con
       `--host-resolver-rules="MAP *.ayacuchobarber.shop nginx"` hacia el 8081; el subdominio de
       `barberia-demo-centro` muestra su página pública.
 
+  > **Hecho en local (2026-12-11), con un ajuste:** vive en `e2e/subdominio/subdominio.spec.ts`, como proyecto
+  > `subdominio` de Playwright y no en `recorridos/`, para no cambiar los 5 recorridos de US2 ni su evaluación "5 de
+  > 5"; necesita el Nginx con el override de la EC2. Va al puente del 8080 (no hay 8081). Ninguna solicitud sale al
+  > dominio real. 2 de 2 en verde en la copia aislada `barberias-ec2-local`
+  > ([evidencia](../../tecnologia/plataforma-barberias/evidencia/despliegue/2026-12-11-1126-subdominio-local/resumen.md)).
+
 ### Implementación
 
-- [ ] T158 [US8] En `nginx/templates/publicacion.conf.template`:
+- [x] T158 [US8] En `nginx/templates/publicacion.conf.template`:
   - un `server` con
     `server_name ~^(?![a-z0-9-]{64})(?<slug>[a-z0-9]+(-[a-z0-9]+)*)\.${DOMINIO_PUBLICO_REGEX}$;`, con los puntos
     del dominio ya escapados en la variable (análisis B1) y la etiqueta limitada a 63 caracteres;
@@ -1485,25 +1505,56 @@ publicado muestra la barbería.
 
   Debe hacer pasar T156.
 
+  > **Hecho (2026-12-11), adaptado a la EC2:** en `despliegue-aws/nginx/web.ec2.conf.template` (no hay
+  > `publicacion.conf.template`), con `absolute_redirect off` (detrás de Caddy, una redirección absoluta llevaría el
+  > 8080), `DOMINIO_PUBLICO_REGEX` en `docker-compose.aws.yml` y `aws.env.example`, y los reservados ampliados a la
+  > lista de research R11. El resto del server es una copia del de `web.conf.template` que `configuracion.test.mjs`
+  > compara línea a línea. **Inerte en producción:** Caddy no acepta todavía esos nombres.
+
 - [ ] T159 [US8] En `publicacion/cloudflared/config.yml`, agregar la regla `*.ayacuchobarber.shop` hacia
       `http://nginx:8081` antes del `http_status:404`. T136 sigue en verde: sin UUID.
-- [ ] T160 [US8] Confirmar que la CI incluye lo nuevo: `sin-host` en `test:arch`, el recorrido del subdominio en el
+
+  > **No aplica (2026-12-11):** no hay túnel. Su lugar lo ocupa el bloque `*.ayacuchobarber.shop` de
+  > `despliegue-aws/Caddyfile.comodin.example`, preparado e **inactivo** (el `Caddyfile` real no cambia). Su
+  > estructura se valida con `caddy:2.10.2-alpine` cambiando el bloque DNS-01 por `tls internal`, porque el Caddy
+  > oficial no trae el plugin de Cloudflare. Activarlo depende de T154 y del token de la zona.
+- [x] T160 [US8] Confirmar que la CI incluye lo nuevo: `sin-host` en `test:arch`, el recorrido del subdominio en el
       paquete `e2e` (Prettier, ESLint y `tsc` del trabajo `herramientas`) y `nginx-publicacion` en `test:int`.
+
+  > **Hecho (2026-12-11):** `sin-host.spec.ts` entra solo en `test:arch` (`testMatch` de `test/architecture/`);
+  > `nginx-publicacion` ya estaba en `test:int`; `e2e/subdominio/` entra en Prettier y ESLint de `herramientas` y,
+  > tras agregarlo a `e2e/tsconfig.json`, en el `tsc` del paquete. El recorrido no corre en la CI (necesita el override
+  > de la EC2), igual que los recorridos de US2, que solo corren con `workflow_dispatch`. Sin cambios al flujo.
 - [ ] T161 [US8] Hacer pasar T155 a T157. Tras el push y con el túnel del responsable activo, comprobar con `curl -sI`
       que `https://barberia-demo-centro.ayacuchobarber.shop/` responde 302 a `/b/barberia-demo-centro` y que
       `https://api.ayacuchobarber.shop/` redirige al raíz. Guardar en `evidencia/despliegue/<fecha>-subdominios/`.
-- [ ] T162 [US8] Actualizar **en este commit**:
+
+  > **Parte local hecha, sin marcar (2026-12-11):** T155 a T157 en verde. La comprobación con `curl -sI` contra
+  > `https://barberia-demo-centro.ayacuchobarber.shop/` **no se ejecutó**: ese nombre no tiene DNS ni certificado
+  > (hoy, un solo dominio con el HTTPS automático de Caddy, sin comodín). Depende de T154 y del certificado DNS-01.
+- [x] T162 [US8] Actualizar **en este commit**:
   - `docs/02-arquitectura-software/multi-tenancy-y-datos.md`: el host no es el tenant; la prueba de arquitectura;
   - `docs/02-arquitectura-software/seguridad-y-privacidad.md`: host falsificado y reservados;
   - `docs/02-arquitectura-software/despliegue-y-escalabilidad.md` §2.3;
   - `docs/02-arquitectura-software/api-rest.md`: nota de los subdominios;
   - `docs/trazabilidad.md`;
   - README.
+
+  > **Hecho (2026-12-11):** `despliegue-y-escalabilidad.md` §2.3.1, `05-riesgos.md` R24, `trazabilidad.md` §4.9,
+  > las desviaciones de `spec.md`, `multi-tenancy-y-datos.md` §2 (el host no es el tenant), `seguridad-y-privacidad.md`
+  > §4.7 (el backend no confía en el Host; T155 y T156; Host falsificado y reservados), `api-rest.md` (sin rutas
+  > nuevas) y los dos README. Todos dicen que el subdominio está preparado y probado en local, **no publicado** (falta el
+  > DNS comodín y el certificado DNS-01), y que `/b/slug` sigue siendo la única dirección en producción.
 - [ ] T163 [US8] Verificación de la fase 8:
   - `test:arch` (incluida `sin-host`) y `npm run test:int -- escalado` en verde;
   - el recorrido del subdominio en verde;
   - `revisar-secretos`, Prettier y ESLint en verde;
   - CI en verde tras el push. Si US6 se recortó, se aplica la regla de R13.
+
+  > **Parte local hecha, sin marcar hasta la CI (2026-12-11):** `test:arch` 64 de 64; `test:int -- nginx-publicacion`
+  > 36 de 36; recorrido `subdominio` 2 de 2; `node --test` 184 de 184; Prettier 3.9.10, ESLint 9.39.5,
+  > `revisar-secretos` y `revisar-superusuario` en verde; `lint` y `tsc` del backend y `typecheck` de `e2e` en verde.
+  > Falta la CI tras el push del responsable.
 - [ ] T164 [US8] **Del responsable:** commit y push de la fase 8: `feat(009): subdominio por barbería resuelto en
 Nginx sin depender del host para el aislamiento (fase 8, US8)`.
 

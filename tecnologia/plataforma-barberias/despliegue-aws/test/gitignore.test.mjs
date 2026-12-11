@@ -30,6 +30,7 @@ const VERSIONADAS = [
   'despliegue-aws/actualizador/actualizador.env.example',
   'despliegue-aws/cuentas-publicadas.example.json',
   'despliegue-aws/Caddyfile',
+  'despliegue-aws/Caddyfile.comodin.example',
   'despliegue-aws/docker-compose.aws.yml',
   'despliegue-aws/desplegar.sh',
   'despliegue-aws/nginx/web.ec2.conf.template',

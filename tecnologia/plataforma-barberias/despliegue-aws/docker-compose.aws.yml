@@ -20,6 +20,10 @@ services:
     environment:
       IP_PROXY_CONFIABLE: ${IP_PROXY_CONFIABLE:-172.28.0.1}
       DOMINIO_PUBLICO: ${DOMINIO_PUBLICO:-ayacuchobarber.shop}
+      # 009, fase 8 (T158): el mismo dominio con los puntos escapados, para la expresión regular del subdominio por
+      # barbería. Si cambia DOMINIO_PUBLICO, cambia también esta (configuracion.test.mjs comprueba los valores por
+      # defecto). El subdominio está preparado, no publicado: Caddy no acepta aún el comodín.
+      DOMINIO_PUBLICO_REGEX: ${DOMINIO_PUBLICO_REGEX:-ayacuchobarber\.shop}
     # Las plantillas se montan una por una: un archivo montado DENTRO de la carpeta ./nginx/templates (de solo lectura)
     # impide arrancar el contenedor ("read-only file system"; hallado en la verificación local T148). Si se agrega
     # una plantilla nueva en nginx/templates/, hay que agregarla también aquí.
