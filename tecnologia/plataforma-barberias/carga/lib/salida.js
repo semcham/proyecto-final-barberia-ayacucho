@@ -12,7 +12,7 @@ function carpetaPorDefecto(escenario) {
   return `${d.slice(0, 10)}-${d.slice(11, 13)}${d.slice(14, 16)}-${escenario}`;
 }
 
-/** @param {'catalogo' | 'horarios' | 'reserva'} escenario */
+/** @param {'catalogo' | 'horarios' | 'reserva' | 'volumen'} escenario */
 export function crearHandleSummary(escenario) {
   return function handleSummary(data) {
     const carpeta = CONFIG.carpeta || carpetaPorDefecto(escenario);

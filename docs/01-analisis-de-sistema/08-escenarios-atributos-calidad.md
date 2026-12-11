@@ -596,7 +596,7 @@ Un escenario de atributo de calidad es una descripción **concreta y medible** d
 | **Respuesta esperada**  | Se restaura desde el último respaldo verificado                                                                                              |
 | **Medida**              | RPO ≤ 24 h y RTO ≤ 4 h; respaldos al menos semanales exigidos por la normativa (según fuente secundaria), diarios propuestos _(por validar)_ |
 | **Verificación**        | PR22: simulacro de restauración en entorno de pruebas                                                                                        |
-| **Estado**              | Por medir                                                                                                                                    |
+| **Estado**              | **Medida en local, cumple** (009, fase 6, 2026-12-10): restauración en 77,4 s y 0 diferencias. En la nube, por medir                         |
 
 **Ficha de medición**
 
@@ -607,9 +607,10 @@ Un escenario de atributo de calidad es una descripción **concreta y medible** d
 | **Preparación**           | Base con datos de prueba sembrados; un respaldo tomado con `pg_dump` y su hora anotada                                                                                                                       |
 | **Configuración**         | Simulacro de PR22: borrar o dañar la base y restaurarla en una base vacía; contar las filas de las tablas principales antes y después                                                                        |
 | **Métrica y umbral**      | RPO ≤ 24 h y RTO ≤ 4 h; respaldos al menos semanales exigidos, diarios propuestos                                                                                                                            |
-| **Comando**               | Propuesto: `docker compose exec -T db pg_dump -U postgres -Fc barberias > respaldo.dump` y, sobre una base vacía, `docker compose exec -T db pg_restore -U postgres -d <base vacía> < respaldo.dump`         |
-| **Evidencia**             | Acta del simulacro con fecha, horas de inicio y fin y conteos (ubicación por definir)                                                                                                                        |
-| **Estado**                | **Planificada.** Por medir, sobre el despliegue en la nube (009, fase 6, aplazada hasta después del despliegue; no hay acta ni respaldo tomado). **Opción de menor costo:** el simulacro en local con Docker |
+| **Comando**               | `COMPOSE_PROJECT_NAME=barberias-verificacion ./evidencia/scripts/simulacro-respaldo.sh` (o `.ps1`), en `tecnologia/plataforma-barberias/`: `pg_dump -Fc` y `pg_restore` con el superusuario **solo dentro del contenedor `db`** (excepción acotada de FR-027), en la base vacía `barberias_restaurada`, que se borra al terminar |
+| **Evidencia**             | [Acta del 2026-12-10](../../tecnologia/plataforma-barberias/evidencia/base-de-datos/2026-12-10-2235-simulacro-pr22/acta.md): fecha, tiempos, conteos de 51 tablas, RLS y consulta sin tenant                 |
+| **Resultado**             | Con 261 797 citas: respaldo en 10,5 s (26,6 MB), restauración en 77,4 s (RTO ≤ 4 h), 0 diferencias en los conteos, RLS activa y forzada en las 36 tablas de negocio (`provider_event` no lleva RLS por diseño), 0 filas visibles sin tenant. **Cumple** |
+| **Estado**                | **Medida en local (Docker, 2026-12-10).** El RTO no incluye crear el servidor ni los roles. **No hay respaldos programados** (el RPO ≤ 24 h supone un respaldo diario) ni simulacro en la nube |
 
 ## EQ-23. Seguridad: Comprobantes privados del adelanto de reserva
 

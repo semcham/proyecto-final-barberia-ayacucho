@@ -66,10 +66,40 @@ function summary({ p95 = 420, rateError = 0, fallaLatencia = false, fallaError =
 }
 
 test('cada escenario tiene sus metas de EQ-01 o EQ-02', () => {
-  assert.deepEqual(Object.keys(ESCENARIOS).sort(), ['catalogo', 'horarios', 'reserva']);
+  assert.deepEqual(Object.keys(ESCENARIOS).sort(), ['catalogo', 'horarios', 'reserva', 'volumen']);
   assert.match(JSON.stringify(ESCENARIOS.catalogo), /800/);
   assert.match(JSON.stringify(ESCENARIOS.horarios), /800/);
   assert.match(JSON.stringify(ESCENARIOS.reserva), /1500/);
+});
+
+test('el escenario volumen (EQ-22) mide horarios <800 y reportes <2000, y agenda y reserva solo como cifra', () => {
+  const v = JSON.stringify(ESCENARIOS.volumen);
+  assert.match(v, /800/);
+  assert.match(v, /2000/);
+  assert.deepEqual(
+    ESCENARIOS.volumen.informativas.map((i) => i.clave),
+    ESCENARIOS.volumen.informativas.map((i) => i.clave).filter((c) => /agenda|reserva/.test(c)),
+  );
+});
+
+test('volumen: una consulta informativa sin solicitudes dice "sin dato", no 0 ms', () => {
+  const s = summary();
+  s.metrics['http_reqs{consulta:agenda}'] = { type: 'counter', values: { count: 160, rate: 1.3 } };
+  s.metrics['http_req_duration{consulta:agenda}'] = {
+    type: 'trend',
+    values: { med: 190.6, 'p(95)': 716.4, max: 1231.8 },
+  };
+  s.metrics['http_reqs{consulta:reserva}'] = { type: 'counter', values: { count: 0, rate: 0 } };
+  s.metrics['http_req_duration{consulta:reserva}'] = {
+    type: 'trend',
+    values: { med: 0, 'p(95)': 0, max: 0 },
+  };
+  const md = generarResumen('volumen', s);
+  assert.match(md, /\| Agenda del día \| 160 \| 190\.6 ms \| 716\.4 ms \| 1231\.8 ms \|/);
+  assert.match(
+    md,
+    /\| Reserva del propietario \(solo con K6_RESERVAR=1\) \| 0 \| sin dato \| sin dato \| sin dato \|/,
+  );
 });
 
 test('un 409 se cuenta en ocupado y no es error técnico', () => {

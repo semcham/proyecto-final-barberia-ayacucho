@@ -1,0 +1,917 @@
+{
+  "pools": {
+    "app": 10,
+    "publico": 10,
+    "plataforma": 4
+  },
+  "origen": {
+    "app": "`DB_POOL_APP_MAX` en backend-1",
+    "publico": "`DB_POOL_PUBLICO_MAX` en backend-1",
+    "plataforma": "valor por defecto de `configuracion.ts`"
+  },
+  "maxConexiones": 100,
+  "reservadasSu": 3,
+  "reservadas": 0,
+  "reserva": 3,
+  "calculos": [
+    {
+      "instancias": 2,
+      "porInstancia": 24,
+      "total": 52,
+      "maxConexiones": 100,
+      "holgura": 48,
+      "cabe": true
+    },
+    {
+      "instancias": 3,
+      "porInstancia": 24,
+      "total": 76,
+      "maxConexiones": 100,
+      "holgura": 24,
+      "cabe": true
+    }
+  ],
+  "maximo": 4,
+  "muestras": [
+    {
+      "instante": "2026-12-11T03:25:01.434Z",
+      "filas": [
+        {
+          "rol": "barberias_app",
+          "estado": "idle",
+          "n": 5
+        },
+        {
+          "rol": "barberias_app",
+          "estado": "idle in transaction",
+          "n": 1
+        },
+        {
+          "rol": "barberias_plataforma",
+          "estado": "(no visible)",
+          "n": 2
+        },
+        {
+          "rol": "barberias_publico",
+          "estado": "(no visible)",
+          "n": 2
+        }
+      ]
+    },
+    {
+      "instante": "2026-12-11T03:25:03.884Z",
+      "filas": [
+        {
+          "rol": "barberias_app",
+          "estado": "active",
+          "n": 1
+        },
+        {
+          "rol": "barberias_app",
+          "estado": "idle",
+          "n": 5
+        },
+        {
+          "rol": "barberias_plataforma",
+          "estado": "(no visible)",
+          "n": 2
+        },
+        {
+          "rol": "barberias_publico",
+          "estado": "(no visible)",
+          "n": 2
+        }
+      ]
+    },
+    {
+      "instante": "2026-12-11T03:25:06.050Z",
+      "filas": [
+        {
+          "rol": "barberias_app",
+          "estado": "idle",
+          "n": 4
+        },
+        {
+          "rol": "barberias_publico",
+          "estado": "(no visible)",
+          "n": 2
+        }
+      ]
+    },
+    {
+      "instante": "2026-12-11T03:25:08.345Z",
+      "filas": [
+        {
+          "rol": "barberias_app",
+          "estado": "idle",
+          "n": 4
+        },
+        {
+          "rol": "barberias_publico",
+          "estado": "(no visible)",
+          "n": 2
+        }
+      ]
+    },
+    {
+      "instante": "2026-12-11T03:25:11.024Z",
+      "filas": [
+        {
+          "rol": "barberias_app",
+          "estado": "idle",
+          "n": 4
+        },
+        {
+          "rol": "barberias_publico",
+          "estado": "(no visible)",
+          "n": 2
+        }
+      ]
+    },
+    {
+      "instante": "2026-12-11T03:25:13.302Z",
+      "filas": [
+        {
+          "rol": "barberias_app",
+          "estado": "active",
+          "n": 1
+        },
+        {
+          "rol": "barberias_app",
+          "estado": "idle",
+          "n": 3
+        },
+        {
+          "rol": "barberias_plataforma",
+          "estado": "(no visible)",
+          "n": 1
+        },
+        {
+          "rol": "barberias_publico",
+          "estado": "(no visible)",
+          "n": 2
+        }
+      ]
+    },
+    {
+      "instante": "2026-12-11T03:25:15.929Z",
+      "filas": [
+        {
+          "rol": "barberias_app",
+          "estado": "idle",
+          "n": 4
+        },
+        {
+          "rol": "barberias_plataforma",
+          "estado": "(no visible)",
+          "n": 1
+        },
+        {
+          "rol": "barberias_publico",
+          "estado": "(no visible)",
+          "n": 2
+        }
+      ]
+    },
+    {
+      "instante": "2026-12-11T03:25:17.865Z",
+      "filas": [
+        {
+          "rol": "barberias_app",
+          "estado": "idle",
+          "n": 3
+        },
+        {
+          "rol": "barberias_app",
+          "estado": "idle in transaction",
+          "n": 1
+        },
+        {
+          "rol": "barberias_plataforma",
+          "estado": "(no visible)",
+          "n": 1
+        },
+        {
+          "rol": "barberias_publico",
+          "estado": "(no visible)",
+          "n": 2
+        }
+      ]
+    },
+    {
+      "instante": "2026-12-11T03:25:21.924Z",
+      "filas": [
+        {
+          "rol": "barberias_app",
+          "estado": "idle",
+          "n": 4
+        },
+        {
+          "rol": "barberias_plataforma",
+          "estado": "(no visible)",
+          "n": 1
+        },
+        {
+          "rol": "barberias_publico",
+          "estado": "(no visible)",
+          "n": 2
+        }
+      ]
+    },
+    {
+      "instante": "2026-12-11T03:25:23.786Z",
+      "filas": [
+        {
+          "rol": "barberias_app",
+          "estado": "idle",
+          "n": 4
+        },
+        {
+          "rol": "barberias_plataforma",
+          "estado": "(no visible)",
+          "n": 1
+        },
+        {
+          "rol": "barberias_publico",
+          "estado": "(no visible)",
+          "n": 2
+        }
+      ]
+    },
+    {
+      "instante": "2026-12-11T03:25:26.447Z",
+      "filas": [
+        {
+          "rol": "barberias_app",
+          "estado": "idle",
+          "n": 4
+        },
+        {
+          "rol": "barberias_plataforma",
+          "estado": "(no visible)",
+          "n": 1
+        },
+        {
+          "rol": "barberias_publico",
+          "estado": "(no visible)",
+          "n": 2
+        }
+      ]
+    },
+    {
+      "instante": "2026-12-11T03:25:28.540Z",
+      "filas": [
+        {
+          "rol": "barberias_app",
+          "estado": "idle",
+          "n": 4
+        },
+        {
+          "rol": "barberias_plataforma",
+          "estado": "(no visible)",
+          "n": 2
+        },
+        {
+          "rol": "barberias_publico",
+          "estado": "(no visible)",
+          "n": 2
+        }
+      ]
+    },
+    {
+      "instante": "2026-12-11T03:25:31.367Z",
+      "filas": [
+        {
+          "rol": "barberias_app",
+          "estado": "active",
+          "n": 1
+        },
+        {
+          "rol": "barberias_app",
+          "estado": "idle",
+          "n": 3
+        },
+        {
+          "rol": "barberias_plataforma",
+          "estado": "(no visible)",
+          "n": 2
+        },
+        {
+          "rol": "barberias_publico",
+          "estado": "(no visible)",
+          "n": 2
+        }
+      ]
+    },
+    {
+      "instante": "2026-12-11T03:25:34.325Z",
+      "filas": [
+        {
+          "rol": "barberias_app",
+          "estado": "idle",
+          "n": 4
+        },
+        {
+          "rol": "barberias_plataforma",
+          "estado": "(no visible)",
+          "n": 2
+        },
+        {
+          "rol": "barberias_publico",
+          "estado": "(no visible)",
+          "n": 2
+        }
+      ]
+    },
+    {
+      "instante": "2026-12-11T03:25:37.316Z",
+      "filas": [
+        {
+          "rol": "barberias_app",
+          "estado": "active",
+          "n": 1
+        },
+        {
+          "rol": "barberias_app",
+          "estado": "idle",
+          "n": 3
+        },
+        {
+          "rol": "barberias_plataforma",
+          "estado": "(no visible)",
+          "n": 2
+        },
+        {
+          "rol": "barberias_publico",
+          "estado": "(no visible)",
+          "n": 2
+        }
+      ]
+    },
+    {
+      "instante": "2026-12-11T03:25:39.813Z",
+      "filas": [
+        {
+          "rol": "barberias_app",
+          "estado": "idle",
+          "n": 4
+        },
+        {
+          "rol": "barberias_plataforma",
+          "estado": "(no visible)",
+          "n": 1
+        },
+        {
+          "rol": "barberias_publico",
+          "estado": "(no visible)",
+          "n": 2
+        }
+      ]
+    },
+    {
+      "instante": "2026-12-11T03:25:42.243Z",
+      "filas": [
+        {
+          "rol": "barberias_app",
+          "estado": "idle",
+          "n": 4
+        },
+        {
+          "rol": "barberias_plataforma",
+          "estado": "(no visible)",
+          "n": 1
+        },
+        {
+          "rol": "barberias_publico",
+          "estado": "(no visible)",
+          "n": 2
+        }
+      ]
+    },
+    {
+      "instante": "2026-12-11T03:25:45.142Z",
+      "filas": [
+        {
+          "rol": "barberias_app",
+          "estado": "idle",
+          "n": 2
+        },
+        {
+          "rol": "barberias_app",
+          "estado": "idle in transaction",
+          "n": 1
+        },
+        {
+          "rol": "barberias_plataforma",
+          "estado": "(no visible)",
+          "n": 1
+        },
+        {
+          "rol": "barberias_publico",
+          "estado": "(no visible)",
+          "n": 2
+        }
+      ]
+    },
+    {
+      "instante": "2026-12-11T03:25:47.657Z",
+      "filas": [
+        {
+          "rol": "barberias_app",
+          "estado": "idle",
+          "n": 4
+        },
+        {
+          "rol": "barberias_app",
+          "estado": "idle in transaction",
+          "n": 1
+        },
+        {
+          "rol": "barberias_plataforma",
+          "estado": "(no visible)",
+          "n": 2
+        },
+        {
+          "rol": "barberias_publico",
+          "estado": "(no visible)",
+          "n": 2
+        }
+      ]
+    },
+    {
+      "instante": "2026-12-11T03:25:52.672Z",
+      "filas": [
+        {
+          "rol": "barberias_app",
+          "estado": "active",
+          "n": 1
+        },
+        {
+          "rol": "barberias_app",
+          "estado": "idle",
+          "n": 3
+        },
+        {
+          "rol": "barberias_app",
+          "estado": "idle in transaction",
+          "n": 3
+        },
+        {
+          "rol": "barberias_plataforma",
+          "estado": "(no visible)",
+          "n": 1
+        },
+        {
+          "rol": "barberias_publico",
+          "estado": "(no visible)",
+          "n": 2
+        }
+      ]
+    },
+    {
+      "instante": "2026-12-11T03:25:55.449Z",
+      "filas": [
+        {
+          "rol": "barberias_app",
+          "estado": "idle",
+          "n": 7
+        },
+        {
+          "rol": "barberias_plataforma",
+          "estado": "(no visible)",
+          "n": 2
+        },
+        {
+          "rol": "barberias_publico",
+          "estado": "(no visible)",
+          "n": 2
+        }
+      ]
+    },
+    {
+      "instante": "2026-12-11T03:25:58.021Z",
+      "filas": [
+        {
+          "rol": "barberias_app",
+          "estado": "idle",
+          "n": 7
+        },
+        {
+          "rol": "barberias_plataforma",
+          "estado": "(no visible)",
+          "n": 2
+        },
+        {
+          "rol": "barberias_publico",
+          "estado": "(no visible)",
+          "n": 2
+        }
+      ]
+    },
+    {
+      "instante": "2026-12-11T03:26:00.518Z",
+      "filas": [
+        {
+          "rol": "barberias_app",
+          "estado": "idle",
+          "n": 7
+        },
+        {
+          "rol": "barberias_plataforma",
+          "estado": "(no visible)",
+          "n": 2
+        },
+        {
+          "rol": "barberias_publico",
+          "estado": "(no visible)",
+          "n": 2
+        }
+      ]
+    },
+    {
+      "instante": "2026-12-11T03:26:03.652Z",
+      "filas": [
+        {
+          "rol": "barberias_app",
+          "estado": "idle",
+          "n": 4
+        },
+        {
+          "rol": "barberias_plataforma",
+          "estado": "(no visible)",
+          "n": 1
+        },
+        {
+          "rol": "barberias_publico",
+          "estado": "(no visible)",
+          "n": 2
+        }
+      ]
+    },
+    {
+      "instante": "2026-12-11T03:26:06.469Z",
+      "filas": [
+        {
+          "rol": "barberias_app",
+          "estado": "idle",
+          "n": 5
+        },
+        {
+          "rol": "barberias_plataforma",
+          "estado": "(no visible)",
+          "n": 1
+        },
+        {
+          "rol": "barberias_publico",
+          "estado": "(no visible)",
+          "n": 2
+        }
+      ]
+    },
+    {
+      "instante": "2026-12-11T03:26:09.077Z",
+      "filas": [
+        {
+          "rol": "barberias_app",
+          "estado": "active",
+          "n": 1
+        },
+        {
+          "rol": "barberias_app",
+          "estado": "idle",
+          "n": 4
+        },
+        {
+          "rol": "barberias_plataforma",
+          "estado": "(no visible)",
+          "n": 1
+        },
+        {
+          "rol": "barberias_publico",
+          "estado": "(no visible)",
+          "n": 2
+        }
+      ]
+    },
+    {
+      "instante": "2026-12-11T03:26:11.775Z",
+      "filas": [
+        {
+          "rol": "barberias_app",
+          "estado": "active",
+          "n": 1
+        },
+        {
+          "rol": "barberias_app",
+          "estado": "idle",
+          "n": 4
+        },
+        {
+          "rol": "barberias_publico",
+          "estado": "(no visible)",
+          "n": 2
+        }
+      ]
+    },
+    {
+      "instante": "2026-12-11T03:26:14.575Z",
+      "filas": [
+        {
+          "rol": "barberias_app",
+          "estado": "idle",
+          "n": 7
+        },
+        {
+          "rol": "barberias_plataforma",
+          "estado": "(no visible)",
+          "n": 2
+        },
+        {
+          "rol": "barberias_publico",
+          "estado": "(no visible)",
+          "n": 2
+        }
+      ]
+    },
+    {
+      "instante": "2026-12-11T03:26:16.948Z",
+      "filas": [
+        {
+          "rol": "barberias_app",
+          "estado": "idle",
+          "n": 7
+        },
+        {
+          "rol": "barberias_plataforma",
+          "estado": "(no visible)",
+          "n": 2
+        },
+        {
+          "rol": "barberias_publico",
+          "estado": "(no visible)",
+          "n": 2
+        }
+      ]
+    },
+    {
+      "instante": "2026-12-11T03:26:19.283Z",
+      "filas": [
+        {
+          "rol": "barberias_app",
+          "estado": "idle",
+          "n": 7
+        },
+        {
+          "rol": "barberias_plataforma",
+          "estado": "(no visible)",
+          "n": 2
+        },
+        {
+          "rol": "barberias_publico",
+          "estado": "(no visible)",
+          "n": 2
+        }
+      ]
+    },
+    {
+      "instante": "2026-12-11T03:26:21.183Z",
+      "filas": [
+        {
+          "rol": "barberias_app",
+          "estado": "idle",
+          "n": 7
+        },
+        {
+          "rol": "barberias_plataforma",
+          "estado": "(no visible)",
+          "n": 2
+        },
+        {
+          "rol": "barberias_publico",
+          "estado": "(no visible)",
+          "n": 2
+        }
+      ]
+    },
+    {
+      "instante": "2026-12-11T03:26:23.880Z",
+      "filas": [
+        {
+          "rol": "barberias_app",
+          "estado": "idle",
+          "n": 3
+        },
+        {
+          "rol": "barberias_publico",
+          "estado": "(no visible)",
+          "n": 2
+        }
+      ]
+    },
+    {
+      "instante": "2026-12-11T03:26:26.639Z",
+      "filas": [
+        {
+          "rol": "barberias_app",
+          "estado": "idle",
+          "n": 3
+        },
+        {
+          "rol": "barberias_publico",
+          "estado": "(no visible)",
+          "n": 2
+        }
+      ]
+    },
+    {
+      "instante": "2026-12-11T03:26:29.626Z",
+      "filas": [
+        {
+          "rol": "barberias_app",
+          "estado": "idle",
+          "n": 3
+        },
+        {
+          "rol": "barberias_app",
+          "estado": "idle in transaction",
+          "n": 1
+        },
+        {
+          "rol": "barberias_plataforma",
+          "estado": "(no visible)",
+          "n": 1
+        },
+        {
+          "rol": "barberias_publico",
+          "estado": "(no visible)",
+          "n": 2
+        }
+      ]
+    },
+    {
+      "instante": "2026-12-11T03:26:32.300Z",
+      "filas": [
+        {
+          "rol": "barberias_app",
+          "estado": "idle",
+          "n": 5
+        },
+        {
+          "rol": "barberias_plataforma",
+          "estado": "(no visible)",
+          "n": 2
+        },
+        {
+          "rol": "barberias_publico",
+          "estado": "(no visible)",
+          "n": 2
+        }
+      ]
+    },
+    {
+      "instante": "2026-12-11T03:26:35.874Z",
+      "filas": [
+        {
+          "rol": "barberias_app",
+          "estado": "idle",
+          "n": 5
+        },
+        {
+          "rol": "barberias_plataforma",
+          "estado": "(no visible)",
+          "n": 2
+        },
+        {
+          "rol": "barberias_publico",
+          "estado": "(no visible)",
+          "n": 2
+        }
+      ]
+    },
+    {
+      "instante": "2026-12-11T03:26:38.343Z",
+      "filas": [
+        {
+          "rol": "barberias_app",
+          "estado": "idle",
+          "n": 4
+        },
+        {
+          "rol": "barberias_app",
+          "estado": "idle in transaction",
+          "n": 1
+        },
+        {
+          "rol": "barberias_plataforma",
+          "estado": "(no visible)",
+          "n": 1
+        },
+        {
+          "rol": "barberias_publico",
+          "estado": "(no visible)",
+          "n": 2
+        }
+      ]
+    },
+    {
+      "instante": "2026-12-11T03:26:41.092Z",
+      "filas": [
+        {
+          "rol": "barberias_app",
+          "estado": "idle",
+          "n": 5
+        },
+        {
+          "rol": "barberias_plataforma",
+          "estado": "(no visible)",
+          "n": 1
+        },
+        {
+          "rol": "barberias_publico",
+          "estado": "(no visible)",
+          "n": 2
+        }
+      ]
+    },
+    {
+      "instante": "2026-12-11T03:26:43.898Z",
+      "filas": [
+        {
+          "rol": "barberias_app",
+          "estado": "idle",
+          "n": 6
+        },
+        {
+          "rol": "barberias_plataforma",
+          "estado": "(no visible)",
+          "n": 1
+        },
+        {
+          "rol": "barberias_publico",
+          "estado": "(no visible)",
+          "n": 2
+        }
+      ]
+    },
+    {
+      "instante": "2026-12-11T03:26:46.552Z",
+      "filas": [
+        {
+          "rol": "barberias_app",
+          "estado": "idle",
+          "n": 6
+        },
+        {
+          "rol": "barberias_plataforma",
+          "estado": "(no visible)",
+          "n": 1
+        },
+        {
+          "rol": "barberias_publico",
+          "estado": "(no visible)",
+          "n": 2
+        }
+      ]
+    },
+    {
+      "instante": "2026-12-11T03:26:49.976Z",
+      "filas": [
+        {
+          "rol": "barberias_app",
+          "estado": "idle",
+          "n": 6
+        },
+        {
+          "rol": "barberias_app",
+          "estado": "idle in transaction",
+          "n": 1
+        },
+        {
+          "rol": "barberias_plataforma",
+          "estado": "(no visible)",
+          "n": 2
+        },
+        {
+          "rol": "barberias_publico",
+          "estado": "(no visible)",
+          "n": 2
+        }
+      ]
+    }
+  ],
+  "maximosPorRol": {
+    "barberias_app": {
+      "total": 7,
+      "activas": 1
+    },
+    "barberias_plataforma": {
+      "total": 2,
+      "activas": 0
+    },
+    "barberias_publico": {
+      "total": 2,
+      "activas": 0
+    }
+  },
+  "maximoTotal": 11
+}

@@ -719,7 +719,7 @@ Detalle completo, con tipos y permisos, en el [modelo de datos de 004](../../spe
 - Toda operación que cambia estado (reservar, cancelar, confirmar pago) se ejecuta en **una transacción** dentro de un caso de uso.
 - Nivel de aislamiento por defecto (`READ COMMITTED`) más restricciones de exclusión: la garantía la da la restricción, no el orden de ejecución.
 - Operaciones sobre la suscripción tras un pago: actualización condicionada por estado, la exclusión de períodos y `UNIQUE (payment_id)` en `subscription_period`, más la clave primaria `event_id` de `provider_event` (una notificación repetida no tiene efecto).
-- Pool de conexiones dimensionado para `instancias × tamaño del pool` menor que el máximo de conexiones de PostgreSQL.
+- Pool de conexiones dimensionado para `instancias × tamaño del pool` menor que el máximo de conexiones de PostgreSQL. Cálculo y medición en la [§9.1](#91-pool-de-conexiones-fr-025): 24 conexiones por instancia, caben hasta 4 instancias con `max_connections=100`.
 
 ## 6. Prevención de reservas duplicadas
 
@@ -751,12 +751,12 @@ Con 200 solicitudes simultáneas por el mismo horario, **exactamente una** inser
 | Tema                         | Decisión                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Migraciones                  | Versionadas en `backend/migrations/` (0001 a 0035; la última es `0035_intentos_con_hash`, de 007); se aplican una sola vez antes de arrancar las réplicas (`preparar-backend` en local; tarea previa en la nube), con el rol `barberias_owner`                                                                                                                                                                                                          |
-| Respaldo                     | Completo diario (propuesta); la normativa menciona respaldos al menos semanales según fuente secundaria (L-02)                                                                                                                                                                                                                                                                                                                                          |
-| Recuperación                 | RPO ≤ 24 h, RTO ≤ 4 h (propuesta por validar, EQ-22); simulacro mensual                                                                                                                                                                                                                                                                                                                                                                                 |
+| Respaldo                     | Completo diario (propuesta); la normativa menciona respaldos al menos semanales según fuente secundaria (L-02). **No hay respaldos programados** (ni en local ni en la EC2 de producción); el procedimiento probado es `pg_dump -Fc` con el superusuario dentro del contenedor `db` (excepción acotada, [§9.4](#94-simulacro-de-respaldo-y-restauración-pr22-fr-027))                                                                                     |
+| Recuperación                 | RPO ≤ 24 h, RTO ≤ 4 h (propuesta por validar, EQ-22); simulacro mensual. **Simulacro hecho en local (009, fase 6, 2026-12-10): cumple**, respaldo en 10,5 s y restauración en 77,4 s con 261 797 citas ([§9.4](#94-simulacro-de-respaldo-y-restauración-pr22-fr-027))                                                                                                                                                                                     |
 | Respaldos y datos personales | Cifrados y con acceso restringido; retención definida                                                                                                                                                                                                                                                                                                                                                                                                   |
 | Datos mínimos                | Solo nombre, correo, número de WhatsApp (si el cliente lo da y acepta) y datos de la cita                                                                                                                                                                                                                                                                                                                                                               |
 | Eliminación                  | **A mano** (007, US1): el cliente o el barbero registra una solicitud de eliminación (`data_subject_request`) y el propietario la atiende con las pantallas que ya existen; el sistema solo registra su respuesta (qué se borró y qué se conserva por obligación, como el consentimiento o la auditoría) y **no borra ni anonimiza nada por su cuenta** (FR-008 de 007). La **anonimización del perfil** queda como evolución futura, **no construida** |
-| Crecimiento                  | Índices por `(tenant_id, ...)`; particionar `appointment` por fecha cuando supere un volumen a definir con pruebas                                                                                                                                                                                                                                                                                                                                      |
+| Crecimiento                  | Índices por `(tenant_id, ...)`; particionar `appointment` por fecha cuando supere un volumen a definir con pruebas. Medido hasta 260 000 citas y extrapolado a 1 000 000 en la [§9.2](#92-volumen-y-planes-de-ejecución-fr-024-y-fr-026); la condición para particionar, en la [§9.5](#95-lo-no-construido-fr-028)                                                                                                                                       |
 
 ## 8. Ruta de evolución para tenants grandes
 
@@ -764,3 +764,114 @@ Con 200 solicitudes simultáneas por el mismo horario, **exactamente una** inser
 2. Particionar tablas grandes (`appointment`, `audit_log`) por tiempo.
 3. Mover un tenant grande a un **esquema** o a una **base dedicada** (hoy fuera del alcance); los repositorios ya filtran por tenant, por lo que los casos de uso no cambian.
 4. Réplica de lectura para los reportes de M04 (los reportes están implementados en 005; la réplica, planificada).
+
+Los pasos 2 y 4 y el agrupador de conexiones **no están construidos**; su motivo y la condición medida para
+construirlos están en la [§9.5](#95-lo-no-construido-fr-028).
+
+## 9. Evidencia de la base de datos (009, fase 6, US5)
+
+Medido el 2026-12-10 en la copia aislada `barberias-verificacion` (Docker local, un solo equipo de 8 GB con 8 CPU
+para Docker, proveedor de IA falso, sin ninguna suite en marcha). Las cifras son **de un equipo local**, no de la
+nube. Carpetas en `tecnologia/plataforma-barberias/evidencia/` (base `../../tecnologia/plataforma-barberias/evidencia/`).
+
+### 9.1 Pool de conexiones (FR-025)
+
+| Pool por instancia                         | Rol                    | Tamaño | Origen                                 |
+| ------------------------------------------ | ---------------------- | ------ | -------------------------------------- |
+| Aplicación                                 | `barberias_app`        | 10     | `DB_POOL_APP_MAX`                      |
+| Lecturas públicas                          | `barberias_publico`    | 10     | `DB_POOL_PUBLICO_MAX`                  |
+| Plataforma (solo lectura)                  | `barberias_plataforma` | 4      | valor por defecto de `configuracion.ts` |
+| Migraciones (una vez, `preparar-backend`)  | `barberias_owner`      | 1      | `migrate.ts`                           |
+
+Fórmula: N × 24 + 1 (migraciones) + 3 (`superuser_reserved_connections`) ≤ `max_connections` (100). Con 2 instancias,
+52; con 3, 76 (holgura 24); **caben hasta 4**. Durante una medición de k6 sobre la base de 260 000 citas,
+`pg_stat_activity` mostró como mucho **11 conexiones** de 100 (41 muestras, una cada 2,7 s)
+([resumen](../../tecnologia/plataforma-barberias/evidencia/base-de-datos/2026-12-10-2226-pool/resumen.md)). El rol de la
+aplicación no ve el estado de las conexiones de otros roles; se anota así en el resumen.
+
+### 9.2 Volumen y planes de ejecución (FR-024 y FR-026)
+
+`semilla/volumen.mjs` crea 50 barberías `volumen-*` por la API y llena `appointment` con `semilla/volumen.sql` (rol
+`barberias_app`, con el tenant de cada barbería, nunca el superusuario). k6 (`carga/escenarios/volumen.js`, 4 llegadas
+por segundo durante 2 min) consulta una de esas barberías. Los planes salen de `auto_explain` con
+`docker-compose.medicion.yml`, sin valores de parámetros.
+
+| Citas   | Horarios libres p95 (meta < 800 ms) | Reportes de 30 días p95 (meta < 2 000 ms) | Agenda p95 (sin meta) | Evidencia                                                                                                                                                                                                 |
+| ------- | ----------------------------------- | ----------------------------------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 52 000  | 408,5 ms, cumple                    | 456,9 ms, cumple                          | 608,7 ms              | [k6](../../tecnologia/plataforma-barberias/evidencia/carga/2026-12-10-2136-volumen-52k/resumen.md), [planes](../../tecnologia/plataforma-barberias/evidencia/base-de-datos/2026-12-10-2141-planes-52k/resumen.md)   |
+| 130 000 | 431,7 ms, cumple                    | 467,9 ms, cumple                          | 573,5 ms              | [k6](../../tecnologia/plataforma-barberias/evidencia/carga/2026-12-10-2155-volumen-130k/resumen.md), [planes](../../tecnologia/plataforma-barberias/evidencia/base-de-datos/2026-12-10-2159-planes-130k/resumen.md) |
+| 260 000 | 714,4 ms, cumple                    | 883,6 ms, cumple                          | 1 015 ms              | [k6](../../tecnologia/plataforma-barberias/evidencia/carga/2026-12-10-2216-volumen-260k/resumen.md), [planes](../../tecnologia/plataforma-barberias/evidencia/base-de-datos/2026-12-10-2220-planes-260k/resumen.md) |
+
+**Corridas que no cumplieron (registradas tal como salieron).** La tabla usa la **segunda** corrida de cada volumen,
+todas con el servidor de Vite de la copia detenido. Las primeras, también guardadas, dieron horarios p95 1 027,7 ms
+(52 000, con Vite encendido, ≈60 % de CPU, y 1,7 GB libres en el equipo), **1 347,8 ms** (130 000) y **841,7 ms**
+(260 000): **no cumplen**. La causa en las dos últimas es la caché fría tras reiniciar la base o tras la carga masiva
+(las estadísticas ya estaban al día: `autoanalyze` corrió antes); la segunda corrida, con los mismos datos, cumple. En
+un equipo compartido la variación entre corridas es del mismo orden que el efecto del volumen.
+
+**Planes.** Agenda, horarios y reportes usan índice en los tres volúmenes (`appointment_agenda` y
+`appointment_no_overlap_barber`); la reserva es un `INSERT` (las restricciones de exclusión se comprueban fuera del
+plan). Ninguna recorre `appointment` entero, **salvo los indicadores de la plataforma**: la vista
+`platform_appointment_counts` hace un `Seq Scan` de `appointment` (costo estimado 13 801,8 y mediana de 808,7 ms con
+`log_analyze` a 260 000 citas). Es la única consulta crítica cuyo costo crece con el volumen **total** y no con el de
+una barbería. Su plan se capturó con un administrador de la plataforma creado para la corrida
+(`plataforma:crear-admin`; sus credenciales no se guardan).
+
+**Extrapolación a 1 000 000 (estimación, no medición)**
+([resumen](../../tecnologia/plataforma-barberias/evidencia/base-de-datos/2026-12-10-2223-volumen-extrapolacion/resumen.md)):
+la recta por mínimos cuadrados de los tres puntos da horarios p95 ≈ 1 833 ms (R² 0,91) y reportes p95 ≈ 2 452 ms
+(R² 0,88): **con esta recta no se cumplirían las metas**. La recta de horarios cruza 800 ms cerca de 330 000 citas y la
+de reportes cruza 2 000 ms cerca de 790 000. El costo del plan crece casi en línea recta (R² 0,99 a 1). Dos
+advertencias: con tres puntos y la variación de arriba la recta es poco firme, y un cambio de plan del optimizador
+la invalidaría. Además, el volumen se reparte entre 50 barberías: a 1 000 000 cada una tendría 20 000 citas, más de
+lo que una barbería de cinco barberos acumula en varios años.
+
+### 9.3 Superusuario solo donde se permite (FR-027)
+
+`evidencia/scripts/revisar-superusuario.mjs` (en la CI) busca `-U postgres`, `--username`, `postgres://postgres:` y
+`PGUSER=` en los archivos versionados. Solo se permiten en `simulacro-respaldo.(sh|ps1)`, `docker-compose.yml` y
+`db/init/`. Hay **cinco archivos anteriores a 009** que ya lo usaban, en una lista cerrada con su motivo: `README.md`
+(instrucciones manuales para crear roles en un volumen existente) y cuatro scripts de demostración y medición contra
+la base de desarrollo, en `backend/scripts/` (`demo-avisos.ts`, `demo-caida.ts`, `demo-vencimiento.ts` y
+`medir-horarios.ts`); ninguno es de la aplicación. Cualquier uso nuevo fuera de esas listas hace fallar la CI.
+
+### 9.4 Simulacro de respaldo y restauración (PR22, FR-027)
+
+`evidencia/scripts/simulacro-respaldo.(sh|ps1)`: detiene las dos réplicas, hace `pg_dump -Fc` de `barberias` y
+cuenta sus tablas, las vuelve a iniciar, restaura en `barberias_restaurada` (mismo servidor), cuenta y comprueba RLS
+y una consulta como `barberias_app` sin tenant, y **siempre** borra `barberias_restaurada` y el archivo del respaldo.
+
+| Comprobación                                                  | Resultado                                                 | Meta                            |
+| ------------------------------------------------------------- | --------------------------------------------------------- | ------------------------------- |
+| Conteos por tabla                                             | 51 tablas, 0 diferencias (261 797 citas)                  | 0 diferencias                   |
+| RLS activa y forzada                                          | 36 de 36 tablas con `tenant_id`, más `provider_event` sin RLS por diseño | todas, salvo la lista cerrada |
+| Filas visibles para `barberias_app` sin tenant                | 0                                                         | 0                               |
+| Respaldo (`pg_dump`)                                          | 10,5 s, 26,6 MB                                           | cabe en el RPO ≤ 24 h           |
+| Restauración (`createdb` + `pg_restore`)                      | 77,4 s                                                    | RTO ≤ 4 h                       |
+
+**Cumple** ([acta](../../tecnologia/plataforma-barberias/evidencia/base-de-datos/2026-12-10-2235-simulacro-pr22/acta.md)).
+Un primer simulacro, también guardado
+([acta](../../tecnologia/plataforma-barberias/evidencia/base-de-datos/2026-12-10-2228-simulacro-pr22/acta.md)), dijo
+"no cumple" por un error de la comprobación: contaba `provider_event` como tabla de negocio, aunque es de la
+plataforma y no lleva RLS por diseño (migración `0015_pagos`, [§3.2](#32-tablas-de-la-funcionalidad-003-m03-y-la-plataforma)).
+Se corrigió con una lista cerrada de una tabla y su motivo, y se repitió el simulacro completo. La variante de bash
+también cumple (restauración en 78,7 s;
+[acta](../../tecnologia/plataforma-barberias/evidencia/base-de-datos/2026-12-10-2254-simulacro-pr22/acta.md)).
+
+**Excepción acotada (aprobada por el responsable el 2026-11-19, FR-027).** El respaldo y la restauración usan el
+superusuario `postgres`, **solo dentro del contenedor `db` y solo en este simulacro**: con FORCE ROW LEVEL SECURITY,
+un rol sin `BYPASSRLS` (incluido `barberias_owner`) solo ve las filas del tenant de su sesión, y su `pg_dump` saldría
+vacío o parcial. No se crean roles ni se da `BYPASSRLS` a nadie.
+
+**Lo que no mide:** el RTO es el de restaurar esta base en el mismo servidor; no incluye crear el servidor, la red ni
+los roles (en un servidor nuevo, `db/init/01-roles.sql` va antes del `pg_restore`). Tampoco hay respaldos
+programados: el RPO de 24 h supone un respaldo diario que hoy nadie ejecuta.
+
+### 9.5 Lo no construido (FR-028)
+
+| Qué                                        | Por qué no se construyó                                                                                                                               | Condición para construirlo                                                                                                                                                                                          |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Réplica de lectura (reportes de M04)       | A 260 000 citas, reportes p95 = 883,6 ms (meta 2 000 ms) y su plan usa `appointment_agenda`. Una réplica es otro servidor que hoy no tenemos           | Reportes p95 > 2 000 ms medido con datos reales, o CPU de la base sostenida por lecturas de reportes. Por la recta (estimación), no antes de ≈ 790 000 citas                                                          |
+| Particionado de `appointment` por fecha    | Todas las consultas de una barbería usan índice hasta 260 000 citas; particionar cambia claves y restricciones de exclusión (deben incluir la fecha)   | Horarios p95 > 800 ms medido con datos reales, o un plan de horarios, agenda o reportes que deje el índice por un `Seq Scan`. Por la recta (estimación), cerca de 330 000 citas; se vuelve a medir antes de decidir |
+| Agrupador de conexiones externo (PgBouncer) | Con 24 conexiones por instancia caben 4 instancias en `max_connections=100`; se vieron como mucho 11 conexiones                                      | Una quinta instancia (5 × 24 + 4 = 124 > 100), o subir los pools; antes, se puede subir `max_connections`                                                                                                         |
+| Índice o vista materializada para indicadores | Es una página del administrador de la plataforma, con poco uso; no tiene meta propia                                                                | Que la página de indicadores supere 2 s en producción; el `Seq Scan` de `platform_appointment_counts` crece con el volumen total                                                                                     |

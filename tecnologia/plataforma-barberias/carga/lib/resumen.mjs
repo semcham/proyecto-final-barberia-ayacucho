@@ -79,6 +79,51 @@ export const ESCENARIOS = {
       },
     ],
   },
+  // 009, fase 6 (US5, FR-026): consultas críticas contra una barbería `volumen-*`, con poca carga y la misma en cada
+  // punto de volumen. La agenda y la reserva no tienen meta propia: van en `informativas`, sin veredicto.
+  volumen: {
+    titulo: 'Consultas críticas con volumen (horarios libres, agenda y reportes)',
+    carga: '4 llegadas por segundo (constant-arrival-rate) durante 2 minutos, rotando entre las consultas',
+    atributo: 'FR-026 (US5); metas de EQ-01 para horarios y de 005 SC-005 para reportes',
+    umbrales: [
+      {
+        metrica: 'p95 de horarios libres',
+        meta: '< 800 ms',
+        clave: 'http_req_duration{consulta:horarios}',
+        umbral: 'p(95)<800',
+        valor: 'p(95)',
+        unidad: 'ms',
+      },
+      {
+        metrica: 'p95 de reportes (30 días)',
+        meta: '< 2000 ms',
+        clave: 'http_req_duration{consulta:reportes}',
+        umbral: 'p(95)<2000',
+        valor: 'p(95)',
+        unidad: 'ms',
+      },
+      {
+        metrica: 'Respuestas 5xx',
+        meta: '0',
+        clave: 'errores_5xx',
+        umbral: 'count<1',
+        valor: 'count',
+        unidad: '',
+      },
+    ],
+    informativas: [
+      {
+        metrica: 'Agenda del día',
+        clave: 'http_req_duration{consulta:agenda}',
+        solicitudes: 'http_reqs{consulta:agenda}',
+      },
+      {
+        metrica: 'Reserva del propietario (solo con K6_RESERVAR=1)',
+        clave: 'http_req_duration{consulta:reserva}',
+        solicitudes: 'http_reqs{consulta:reserva}',
+      },
+    ],
+  },
 };
 
 /**
@@ -168,7 +213,7 @@ function contador(summary, nombre) {
 
 /**
  * Resumen en Markdown de una medición (resumen.md de contracts/evidencia.md).
- * @param {'catalogo' | 'horarios' | 'reserva'} escenario
+ * @param {'catalogo' | 'horarios' | 'reserva' | 'volumen'} escenario
  * @param {object} summary  el `data` de handleSummary
  * @param {{ carpeta?: string, humo?: boolean }} [extra]
  */
@@ -220,6 +265,25 @@ export function generarResumen(escenario, summary, extra = {}) {
     '| --- | --- | --- | --- | --- |',
   );
   l.push(`| ${ms('avg')} | ${ms('med')} | ${ms('p(90)')} | ${ms('p(95)')} | ${ms('max')} |`, '');
+
+  if (def.informativas) {
+    l.push(
+      '## Otras consultas (sin meta propia: solo la cifra)',
+      '',
+      '| Consulta | Solicitudes | Mediana | p95 | Máxima |',
+      '| --- | --- | --- | --- | --- |',
+    );
+    for (const x of def.informativas) {
+      const n = medido ? summary?.metrics?.[x.solicitudes]?.values?.count : undefined;
+      // Sin solicitudes de esa consulta, k6 da 0 ms en la submétrica vacía: eso es "sin dato", no una cifra.
+      const v = medido && n ? (summary?.metrics?.[x.clave]?.values ?? {}) : {};
+      const c = (k) => (typeof v[k] === 'number' ? `${numero(v[k])} ms` : 'sin dato');
+      l.push(
+        `| ${x.metrica} | ${typeof n === 'number' ? n : 'sin dato'} | ${c('med')} | ${c('p(95)')} | ${c('max')} |`,
+      );
+    }
+    l.push('');
+  }
 
   l.push('## Errores por causa', '', '| Causa | Solicitudes |', '| --- | --- |');
   l.push(`| 5xx | ${contador(summary, 'errores_5xx')} |`);

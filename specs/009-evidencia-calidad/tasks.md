@@ -114,7 +114,7 @@ la fase 7 (T151).
     `specs/009-evidencia-calidad/plan.md` y `tasks.md`. Los tres últimos son documentos afectados (la versión, y el
     estado de la fase). No se tocó código ni `07-decisiones-arquitectonicas.md`.
 
-- [ ] T007 **Del responsable:** commit y push de la fase 0: `docs(009): aclaración PATCH 1.7.2 del principio XII y
+- [x] T007 (commit `966a9a6`) **Del responsable:** commit y push de la fase 0: `docs(009): aclaración PATCH 1.7.2 del principio XII y
 borradores de ADR-034 y ADR-035 aprobados (fase 0)`.
 
 ---
@@ -301,7 +301,7 @@ semilla idempotente por la API. Además, dejar listas las herramientas comunes d
 - [ ] T027 [US3] Verificación de la CI: en la corrida del push de la fase, `herramientas`, `backend` y `frontend`
       están en verde. Anotar la duración del trabajo `backend` y de la corrida completa: se escribe en
       `docs/05-gestion/04-pruebas.md` en el commit de la fase 2 (research R14).
-- [ ] T028 [US3] **Del responsable:** commit y push de la fase 1: `feat(009): arranque reproducible, semilla
+- [x] T028 (commit `d808ea2`) [US3] **Del responsable:** commit y push de la fase 1: `feat(009): arranque reproducible, semilla
 idempotente por la API y herramientas comunes (fase 1, US3)`.
 
 ---
@@ -419,7 +419,7 @@ guardados. La medición `reserva` es también PR02.
   > `validar-compose` y `docker compose --profile carga config -q` (en la copia) con código 0. Falta la CI tras el
   > push del responsable: por eso queda sin marcar.
 
-- [ ] T048 [US1] **Del responsable:** commit y push de la fase 2: `feat(009): pruebas de carga con k6 en contenedor
+- [x] T048 (commit `e14e4b5`) [US1] **Del responsable:** commit y push de la fase 2: `feat(009): pruebas de carga con k6 en contenedor
 y resultados medidos (fase 2, US1)`.
 
 ---
@@ -565,7 +565,7 @@ la evaluación de estabilidad (5 corridas locales y 3 en el CI). De Playwright s
   > `e2e` en verde; `validar-compose` y `docker compose --profile e2e config -q` con código 0. Falta la CI tras el
   > push (del responsable).
 
-- [ ] T071 [US2] **Del responsable:** commit y push de la fase 3: `feat(009): recorridos E2E con Playwright,
+- [x] T071 (commit `f5f1985`) [US2] **Del responsable:** commit y push de la fase 3: `feat(009): recorridos E2E con Playwright,
 accesibilidad y rendimiento de la interfaz (fase 3, US2)`.
 
 ---
@@ -673,7 +673,7 @@ interfaz, así que se recorta con ella.
   > `tsc --noEmit` del backend); `validar-compose` y `docker compose config -q` con los perfiles `produccion` y
   > `escalado` con código 0. Falta la CI tras el push (del responsable).
 
-- [ ] T085 [US4] **Del responsable:** commit y push de la fase 4: `feat(009): interfaz de producción en Nginx y
+- [x] T085 (commit `0c7b51d`) [US4] **Del responsable:** commit y push de la fase 4: `feat(009): interfaz de producción en Nginx y
 escalado medido con una tercera instancia (fase 4, US4)`.
 
 ---
@@ -797,7 +797,7 @@ porcentajes y las exclusiones.
   de T107 las 11 no fallaron, pero no las 3 en verde del todo: 2, 0 y 1 fallas de tiempo en `carga-barberos`,
   `carga-servicios` y `registro-indicadores`, que pasan 3 de 3 solas (`04-pruebas.md` §2.9). Falta la CI tras el push
   (del responsable).
-- [ ] T111 [US6] **Del responsable:** commit y push de la fase 5: `test(009): cobertura, insignia de CI y pruebas de
+- [x] T111 (commit `0067de2`) [US6] **Del responsable:** commit y push de la fase 5: `test(009): cobertura, insignia de CI y pruebas de
 tiempo estabilizadas sin quitar aserciones (fase 5, US6)`.
 
 ---
@@ -815,41 +815,52 @@ fechas, comandos y tiempos.
 
 ### Pruebas (primero)
 
-- [ ] T112 [P] [US5] Crear `evidencia/scripts/test/planes.test.mjs`: `extraer-planes`, con un registro de ejemplo de
+- [x] T112 [P] [US5] Crear `evidencia/scripts/test/planes.test.mjs`: `extraer-planes`, con un registro de ejemplo de
       `auto_explain` en JSON:
   - separa las consultas críticas por patrón (horarios libres, agenda, reserva, reportes e indicadores);
   - indica el índice usado o "Seq Scan";
   - **nunca** descarta un plan sin índice;
   - **descarta** cualquier `Query Parameters` o valor literal que aparezca, y conserva solo el texto con `$1`, `$2`…
     (análisis A7).
-- [ ] T113 [P] [US5] Crear `evidencia/scripts/test/simulacro.test.mjs`: la comparación de conteos detecta una
+  - **Hecho (2026-12-10):** 6 casos en verde (5 de la tarea y 1 del `INSERT` y el redondeo, agregado al ejecutar).
+- [x] T113 [P] [US5] Crear `evidencia/scripts/test/simulacro.test.mjs`: la comparación de conteos detecta una
       diferencia de una fila, y el acta marca "no cumple" si RLS no está activa o si los conteos difieren.
-- [ ] T114 [P] [US5] Crear `semilla/test/volumen.test.mjs`:
+  - **Hecho (2026-12-10):** 9 casos en verde; uno comprueba la lista cerrada de tablas sin RLS por diseño
+    (`provider_event`) y que cualquier otra tabla sin RLS no cumple.
+- [x] T114 [P] [US5] Crear `semilla/test/volumen.test.mjs`:
   - el generador de franjas no solapa las citas de un mismo barbero ni de un mismo cliente dentro de un tenant
     (restricciones de exclusión de la migración 0011);
   - reparte el total pedido entre las barberías;
   - con una muestra cuyo ritmo proyecta más de 45 minutos, termina con el código 7 y propone el mayor múltiplo de
     52 000 que quepa (análisis M4).
-- [ ] T115 [P] [US5] Crear `evidencia/scripts/test/superusuario.test.mjs`: `revisar-superusuario` falla si `postgres`
+  - **Hecho (2026-12-10):** 7 casos en verde.
+- [x] T115 [P] [US5] Crear `evidencia/scripts/test/superusuario.test.mjs`: `revisar-superusuario` falla si `postgres`
       aparece como usuario de conexión (`-U postgres`, `postgres://postgres:`, `PGUSER=postgres`) en un archivo que no sea
       `evidencia/scripts/simulacro-respaldo.*`, `docker-compose.yml` (servicio `db`) o `db/init/`. Pasa con el simulacro
       (análisis C2).
+  - **Hecho (2026-12-10):** 6 casos en verde. **Desviación:** el repositorio ya tenía 5 archivos con el superusuario
+    antes de 009 (`README.md` y `backend/scripts/demo-avisos.ts`, `demo-caida.ts`, `demo-vencimiento.ts` y
+    `medir-horarios.ts`); quedan en una lista cerrada `EXCEPCIONES_PREVIAS`, cada uno con su motivo, y un test
+    comprueba que cualquier otro archivo falla.
 
 ### Implementación
 
-- [ ] T116 [US5] Crear `docker-compose.medicion.yml`, que sobrescribe el `command` de `db` con
+- [x] T116 [US5] Crear `docker-compose.medicion.yml`, que sobrescribe el `command` de `db` con
       `shared_preload_libraries=auto_explain`, `auto_explain.log_min_duration=0`, `auto_explain.log_analyze=on`,
       `auto_explain.log_buffers=on`, `auto_explain.log_format=json`, **`auto_explain.log_parameter_max_length=0`** y
       `max_connections=100`. Comentario: nunca para medir las cifras de US1, y por qué no se registran los parámetros.
-- [ ] T117 [US5] Crear `evidencia/scripts/extraer-planes.mjs` y `.sh`/`.ps1`:
+  - **Hecho (2026-12-10):** `docker compose -f docker-compose.yml -f docker-compose.medicion.yml config -q` con código
+    0; usado en las tres capturas de planes y retirado después de cada una (`shared_preload_libraries` vacío al final).
+- [x] T117 [US5] Crear `evidencia/scripts/extraer-planes.mjs` y `.sh`/`.ps1`:
   - primero, el guardián del proyecto;
   - leen `docker compose logs db`, extraen los planes y guardan cada uno en
     `evidencia/base-de-datos/<fecha>-planes/`, con el texto con marcadores;
   - escriben un `resumen.md` que dice qué índice usa cada consulta (FR-024).
 
   Debe hacer pasar T112.
+  - **Hecho (2026-12-10):** T112 en verde; las carpetas llevan el volumen en el nombre (`<fecha>-planes-52k`, etc.).
 
-- [ ] T118 [US5] Crear `semilla/volumen.mjs`, `semilla/volumen.sql` y `semilla/volumen.sh`/`.ps1` (research R07,
+- [x] T118 [US5] Crear `semilla/volumen.mjs`, `semilla/volumen.sql` y `semilla/volumen.sh`/`.ps1` (research R07,
       análisis M4):
   - el guardián del proyecto;
   - crea por la API las barberías `volumen-*`, con sus barberos, servicios y clientes;
@@ -863,15 +874,19 @@ fechas, comandos y tiempos.
   - `--citas` acumula: se llama con 52 000, luego hasta 130 000 y luego hasta 260 000.
 
   Debe hacer pasar T114.
+  - **Hecho (2026-12-10):** T114 en verde; en la copia, 52 000, 130 000 y 260 000 citas (proyecciones de 0,8, 1,6 y
+    2,1 min). Los clientes se crean con el alta presencial del propietario, para no chocar con el límite de registros.
 
-- [ ] T119 [US5] Crear `evidencia/scripts/pool.mjs`:
+- [x] T119 [US5] Crear `evidencia/scripts/pool.mjs`:
   - el guardián del proyecto;
   - lee de la lista blanca los tamaños de los pools (`DB_POOL_APP_MAX`, `DB_POOL_PUBLICO_MAX`, los de plataforma y
     dueño, desde la configuración del backend);
   - calcula `N × Σ pools + migraciones + reserva` frente a `max_connections`, para 2 y 3 instancias;
   - muestrea `pg_stat_activity` (como `barberias_app`, solo los conteos por estado) durante un escenario de k6;
   - guarda en `evidencia/base-de-datos/<fecha>-pool/` (FR-025).
-- [ ] T120 [US5] Crear `evidencia/scripts/simulacro-respaldo.sh` y `.ps1` (PR22, FR-027; research R07, excepción
+  - **Hecho (2026-12-10):** 4 casos en `evidencia/scripts/test/pool.test.mjs` (en verde) y
+    `evidencia/base-de-datos/2026-12-10-2226-pool/`.
+- [x] T120 [US5] Crear `evidencia/scripts/simulacro-respaldo.sh` y `.ps1` (PR22, FR-027; research R07, excepción
       acotada C2):
   1. el guardián del proyecto;
   2. `docker compose exec db pg_dump -U postgres -Fc barberias` (superusuario **solo dentro del contenedor `db`**);
@@ -886,12 +901,23 @@ fechas, comandos y tiempos.
       qué se usa el superusuario y dónde no se usa.
 
   Nunca toca el volumen ni la base `barberias`, salvo para leerla. No crea roles. Debe hacer pasar T113.
+  - **Hecho (2026-12-10):** además detiene las dos réplicas durante el respaldo y los conteos (para que los conteos
+    del origen correspondan al respaldo) y las vuelve a iniciar siempre. Ejecutado en la copia con las dos variantes,
+    las dos **cumplen**: `.ps1` (acta `2026-12-10-2235`) y `.sh` con Git Bash (acta `2026-12-10-2254`). Al ejecutarlos
+    aparecieron dos fallas, ya corregidas: el `.ps1` no se podía analizar en Windows PowerShell 5.1 (la "Ó" de UTF-8
+    sin BOM se lee como una comilla), y el `.sh` en Git Bash le pasaba a Node una ruta `/tmp/…` que este no encuentra
+    (ahora se convierte con `cygpath` si existe). En los dos casos la limpieza funcionó: no quedó `barberias_restaurada`
+    y las réplicas volvieron a iniciar.
 
-- [ ] T121 [US5] Crear `evidencia/scripts/revisar-superusuario.mjs`, que debe hacer pasar T115.
-- [ ] T122 [US5] Ampliar el trabajo `herramientas` de la CI: `semilla/test/volumen.test.mjs` (lo cubre
+- [x] T121 [US5] Crear `evidencia/scripts/revisar-superusuario.mjs`, que debe hacer pasar T115.
+  - **Hecho (2026-12-10):** T115 en verde; código 0 sobre el repositorio.
+- [x] T122 [US5] Ampliar el trabajo `herramientas` de la CI: `semilla/test/volumen.test.mjs` (lo cubre
       `semilla/test/`), los tests nuevos de `evidencia/scripts/test/`, `node evidencia/scripts/revisar-superusuario.mjs`, y
       `semilla/volumen.*` en Prettier y ESLint.
-- [ ] T123 [US5] En la copia de verificación, sin ninguna suite en marcha:
+  - **Hecho (2026-12-10):** los patrones existentes ya cubrían las pruebas y los archivos nuevos; se agregaron
+    `node evidencia/scripts/revisar-superusuario.mjs` y `docker compose -f docker-compose.yml -f
+    docker-compose.medicion.yml config -q`. La CI en verde se comprueba tras el push (T125).
+- [x] T123 [US5] En la copia de verificación, sin ninguna suite en marcha:
   1. planes con `docker-compose.medicion.yml` y un escenario de k6 con poca carga;
   2. volumen de 52 000 citas y medición de horarios y reportes (k6 apuntando a una barbería `volumen-*`), luego hasta
      130 000 y luego hasta 260 000, midiendo en cada punto;
@@ -902,7 +928,20 @@ fechas, comandos y tiempos.
 
   Guardar todo **tal como salga**. Volver a levantar `db` sin el archivo de medición.
 
-- [ ] T124 [US5] Actualizar **en este commit**:
+  - **Hecho (2026-12-10)** en `barberias-verificacion` (SHA `4d8162f`), con el frontend de la copia detenido desde la
+    tercera corrida. Resultados en `evidencia/base-de-datos/` y `evidencia/carga/` (carpetas `2026-12-10-2126` a
+    `2026-12-10-2235`) y en `docs/02-arquitectura-software/multi-tenancy-y-datos.md` §9:
+    - volumen: horarios p95 408,5 / 431,7 / 714,4 ms y reportes p95 456,9 / 467,9 / 883,6 ms, **cumplen** en la
+      segunda corrida de cada punto; **las primeras no cumplen** (1 027,7 ms con Vite encendido; 1 347,8 y 841,7 ms
+      con la caché fría) y quedan guardadas;
+    - extrapolación a 1 000 000, **estimación**: 1 833 ms y 2 452 ms, no cumpliría;
+    - planes de las 5 consultas; los indicadores hacen `Seq Scan` de `appointment`;
+    - pool: caben 4 instancias, 11 conexiones vistas como mucho;
+    - simulacro: **cumple** (2235). El de las 2228 dijo "no cumple" por un error de la comprobación
+      (`provider_event`), corregido;
+    - `db` sin `auto_explain` al terminar; `evidencia/` traída tras `revisar-secretos` en verde.
+
+- [x] T124 [US5] Actualizar **en este commit**:
   - `docs/02-arquitectura-software/multi-tenancy-y-datos.md`: pool, respaldo y restauración (con la excepción acotada
     y su motivo), el volumen con su extrapolación, y lo no construido (réplicas de lectura, particionado, PgBouncer)
     con su motivo y la condición para construirlos, FR-028;
@@ -911,6 +950,8 @@ fechas, comandos y tiempos.
   - `docs/01-analisis-de-sistema/08-escenarios-atributos-calidad.md`: EQ-22;
   - `docs/05-gestion/04-pruebas.md`: PR22;
   - `docs/trazabilidad.md`.
+  - **Hecho (2026-12-10):** los cinco documentos; en `multi-tenancy-y-datos.md`, la §9 nueva (pool, volumen,
+    planes, superusuario, simulacro y lo no construido con su condición).
 - [ ] T125 [US5] Verificación de la fase 6:
   - `node --test` de las carpetas de herramientas en verde;
   - `revisar-superusuario` y `revisar-secretos` en verde;
@@ -918,6 +959,10 @@ fechas, comandos y tiempos.
   - la base `barberias_restaurada` ya no existe;
   - Prettier y ESLint en verde;
   - CI en verde tras el push. Si US6 se recortó, se aplica la regla de R13.
+  - **Comprobado en local (2026-12-10):** `node --test` de las 5 carpetas, 130 de 130; `revisar-superusuario` y
+    `revisar-secretos` con código 0; planes sin valores de parámetros (sin UUID, correos, teléfonos, fechas ni
+    `Query Parameters` en los 35 archivos); `barberias_restaurada` y el archivo del respaldo ya no existen; Prettier y
+    ESLint en verde. **Queda sin marcar** hasta la CI en verde tras el push del responsable.
 - [ ] T126 [US5] **Del responsable:** commit y push de la fase 6: `feat(009): evidencia de escalabilidad de la base
 de datos y simulacro de respaldo (fase 6, US5)`.
 

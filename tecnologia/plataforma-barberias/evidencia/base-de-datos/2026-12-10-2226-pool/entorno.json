@@ -1,0 +1,36 @@
+{
+  "fecha": "2026-12-11T03:27:02.441Z",
+  "comando": "evidencia/scripts/pool.mjs --segundos 110",
+  "git": {
+    "sha": "4d8162fe98aa7c509dbb31c613996d5190278265",
+    "sucio": null
+  },
+  "proyecto": "barberias-verificacion",
+  "equipo": {
+    "cpu": "Intel(R) Core(TM) i7-1065G7 CPU @ 1.30GHz",
+    "nucleos": 8,
+    "memoriaGB": 3.71,
+    "cargaPromedio": [
+      0,
+      0,
+      0
+    ],
+    "so": "win32 10.0.26200; Docker 29.8.2 (Docker Desktop)"
+  },
+  "herramienta": {
+    "nombre": "psql",
+    "version": "postgres:16",
+    "imagen": "postgres:16"
+  },
+  "configuracion": {
+    "PUBLICO_LIMITE_POR_MINUTO": null,
+    "CACHE_CATALOGO_ACTIVA": null,
+    "CACHE_HORARIOS_ACTIVA": null,
+    "DB_POOL_APP_MAX": null,
+    "DB_POOL_PUBLICO_MAX": null,
+    "IA_PROVEEDOR": null,
+    "IA_FALSO_MODO": "normal",
+    "INSTANCIA_ID": "backend-1"
+  },
+  "objetivo": "db"
+}

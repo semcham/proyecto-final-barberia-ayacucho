@@ -1,0 +1,144 @@
+[
+  {
+    "tipo": "agenda",
+    "consulta": "select \"id\", \"barber_id\", \"customer_id\", \"service_id\", \"service_name\", \"price\", \"duration_min\", \"starts_at\", \"ends_at\", \"status\", \"origin\", \"late_cancellation\", \"created_by\", \"version\", \"client_confirmed_at\" from \"appointment\" where \"tenant_id\" = $1 and \"starts_at\" >= $2 and \"starts_at\" < $3 order by \"starts_at\", \"id\"",
+    "veces": 6,
+    "indices": [
+      "appointment_agenda"
+    ],
+    "costoTotal": 178.34,
+    "tiempoMaxMs": 10.719,
+    "tiempos": [
+      10.719,
+      1.587,
+      2.32,
+      2.892,
+      0.074,
+      5.996
+    ]
+  },
+  {
+    "tipo": "horarios",
+    "consulta": "select \"barber_id\", \"starts_at\", \"ends_at\", \"status\" from \"appointment\" where \"tenant_id\" = $1 and \"barber_id\" in ($2, $3, $4, $5, $6) and \"status\" in ($7, $8) and \"starts_at\" < $9 and \"ends_at\" > $10",
+    "veces": 6,
+    "indices": [
+      "appointment_no_overlap_barber"
+    ],
+    "costoTotal": 55.74,
+    "tiempoMaxMs": 9.386,
+    "tiempos": [
+      9.386,
+      7.241,
+      1.429,
+      4.096,
+      5.453,
+      1.535
+    ]
+  },
+  {
+    "tipo": "reportes",
+    "consulta": "select count(*) as \"total\", count(*) FILTER (WHERE status = '?') as \"pendientes\", count(*) FILTER (WHERE status = '?') as \"confirmadas\", count(*) FILTER (WHERE status = '?') as \"completadas\", count(*) FILTER (WHERE status = '?') as \"no_asistio\", count(*) FILTER (WHERE status = '?') as \"canceladas\", count(*) FILTER (WHERE status = '?' AND late_cancellation) as \"tardias\" from \"appointment\" where \"appointment\".\"tenant_id\" = $1 and \"appointment\".\"starts_at\" >= $2 and \"appointment\".\"starts_at\" < $3",
+    "veces": 6,
+    "indices": [
+      "appointment_agenda"
+    ],
+    "costoTotal": 829.65,
+    "tiempoMaxMs": 35.359,
+    "tiempos": [
+      9.521,
+      10.089,
+      1.015,
+      4.399,
+      35.359,
+      1.135
+    ]
+  },
+  {
+    "tipo": "reportes",
+    "consulta": "select \"appointment\".\"service_name\", count(*) as \"citas\" from \"appointment\" where \"appointment\".\"tenant_id\" = $1 and \"appointment\".\"starts_at\" >= $2 and \"appointment\".\"starts_at\" < $3 and \"appointment\".\"status\" <> $4 group by \"appointment\".\"service_name\" order by count(*) desc, \"appointment\".\"service_name\" limit $5",
+    "veces": 6,
+    "indices": [
+      "appointment_agenda"
+    ],
+    "costoTotal": 816.87,
+    "tiempoMaxMs": 17.818,
+    "tiempos": [
+      1.131,
+      17.818,
+      1.188,
+      0.787,
+      11.948,
+      0.957
+    ]
+  },
+  {
+    "tipo": "reportes",
+    "consulta": "select \"barber\".\"id\", \"barber\".\"display_name\", count(*) as \"citas\" from \"appointment\" inner join \"barber\" on \"barber\".\"tenant_id\" = \"appointment\".\"tenant_id\" and \"barber\".\"id\" = \"appointment\".\"barber_id\" where \"appointment\".\"tenant_id\" = $1 and \"appointment\".\"starts_at\" >= $2 and \"appointment\".\"starts_at\" < $3 group by \"barber\".\"id\", \"barber\".\"display_name\" order by count(*) desc, \"barber\".\"display_name\", \"barber\".\"id\"",
+    "veces": 6,
+    "indices": [
+      "appointment_agenda",
+      "Seq Scan (barber)"
+    ],
+    "costoTotal": 824.28,
+    "tiempoMaxMs": 39.477,
+    "tiempos": [
+      2.129,
+      1.654,
+      1.669,
+      1.435,
+      39.477,
+      1.549
+    ]
+  },
+  {
+    "tipo": "reportes",
+    "consulta": "select EXTRACT(ISODOW FROM appointment.starts_at AT TIME ZONE $1)::int as \"dia\", count(*) as \"citas\" from \"appointment\" where \"appointment\".\"tenant_id\" = $2 and \"appointment\".\"starts_at\" >= $3 and \"appointment\".\"starts_at\" < $4 group by 1",
+    "veces": 6,
+    "indices": [
+      "appointment_agenda"
+    ],
+    "costoTotal": 189.81,
+    "tiempoMaxMs": 20.298,
+    "tiempos": [
+      10.078,
+      11.955,
+      1.898,
+      7.38,
+      20.298,
+      1.609
+    ]
+  },
+  {
+    "tipo": "reportes",
+    "consulta": "select count(*) FILTER (WHERE status = '?' AND late_cancellation) as \"tardias\", count(*) FILTER (WHERE status = '?') as \"no_asistio\" from \"appointment\" where \"appointment\".\"tenant_id\" = $1 and \"appointment\".\"starts_at\" >= $2 and \"appointment\".\"starts_at\" < $3",
+    "veces": 6,
+    "indices": [
+      "appointment_agenda"
+    ],
+    "costoTotal": 818.04,
+    "tiempoMaxMs": 6.053,
+    "tiempos": [
+      6.053,
+      0.99,
+      0.867,
+      0.72,
+      0.658,
+      0.691
+    ]
+  },
+  {
+    "tipo": "reserva",
+    "consulta": "insert into \"appointment\" (\"id\", \"tenant_id\", \"barber_id\", \"service_id\", \"customer_id\", \"service_name\", \"price\", \"duration_min\", \"starts_at\", \"ends_at\", \"status\", \"origin\", \"created_by\", \"idempotency_key\", \"request_hash\", \"created_at\", \"updated_at\") values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)",
+    "veces": 5,
+    "indices": [],
+    "costoTotal": 0.01,
+    "tiempoMaxMs": 24.273,
+    "tiempos": [
+      16.528,
+      12.932,
+      24.273,
+      3.17,
+      7.607
+    ]
+  }
+]

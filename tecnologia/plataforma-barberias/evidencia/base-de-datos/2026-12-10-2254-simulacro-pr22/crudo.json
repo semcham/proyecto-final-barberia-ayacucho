@@ -1,0 +1,304 @@
+{
+  "conteosOrigen": {
+    "account_activation": 9,
+    "account_link": 48,
+    "account_link_attempt": 0,
+    "action_link_attempt": 0,
+    "appointment": 261797,
+    "appointment_link_use": 0,
+    "appointment_reschedule": 0,
+    "appointment_status_history": 391800,
+    "assistant_question": 8,
+    "assistant_quota": 9,
+    "audit_log": 3634,
+    "auth_session": 219,
+    "barber": 310,
+    "barber_service": 374,
+    "booking_deposit": 0,
+    "booking_deposit_file": 0,
+    "booking_deposit_payment": 0,
+    "booking_deposit_settings": 0,
+    "business_hours": 439,
+    "catalog_batch": 0,
+    "consent_record": 298,
+    "customer_notification_preference": 0,
+    "customer_profile": 298,
+    "data_subject_request": 0,
+    "kysely_migration": 38,
+    "kysely_migration_lock": 1,
+    "login_attempt": 11,
+    "membership": 136,
+    "notification": 2759,
+    "outbox_event": 3670,
+    "payment": 8,
+    "payment_receipt": 0,
+    "payment_receipt_file": 0,
+    "plan": 3,
+    "platform_admin": 4,
+    "platform_audit_log": 10,
+    "platform_challenge": 5,
+    "platform_session": 5,
+    "provider_event": 8,
+    "receipt_upload_counter": 0,
+    "role": 4,
+    "scheduled_job_run": 1894,
+    "service": 79,
+    "subscription": 79,
+    "subscription_period": 8,
+    "tenant": 79,
+    "terms_acceptance": 158,
+    "time_off": 0,
+    "user_account": 136,
+    "whatsapp_consent": 0,
+    "working_hours": 2165
+  },
+  "conteosRestaurada": {
+    "account_activation": 9,
+    "account_link": 48,
+    "account_link_attempt": 0,
+    "action_link_attempt": 0,
+    "appointment": 261797,
+    "appointment_link_use": 0,
+    "appointment_reschedule": 0,
+    "appointment_status_history": 391800,
+    "assistant_question": 8,
+    "assistant_quota": 9,
+    "audit_log": 3634,
+    "auth_session": 219,
+    "barber": 310,
+    "barber_service": 374,
+    "booking_deposit": 0,
+    "booking_deposit_file": 0,
+    "booking_deposit_payment": 0,
+    "booking_deposit_settings": 0,
+    "business_hours": 439,
+    "catalog_batch": 0,
+    "consent_record": 298,
+    "customer_notification_preference": 0,
+    "customer_profile": 298,
+    "data_subject_request": 0,
+    "kysely_migration": 38,
+    "kysely_migration_lock": 1,
+    "login_attempt": 11,
+    "membership": 136,
+    "notification": 2759,
+    "outbox_event": 3670,
+    "payment": 8,
+    "payment_receipt": 0,
+    "payment_receipt_file": 0,
+    "plan": 3,
+    "platform_admin": 4,
+    "platform_audit_log": 10,
+    "platform_challenge": 5,
+    "platform_session": 5,
+    "provider_event": 8,
+    "receipt_upload_counter": 0,
+    "role": 4,
+    "scheduled_job_run": 1894,
+    "service": 79,
+    "subscription": 79,
+    "subscription_period": 8,
+    "tenant": 79,
+    "terms_acceptance": 158,
+    "time_off": 0,
+    "user_account": 136,
+    "whatsapp_consent": 0,
+    "working_hours": 2165
+  },
+  "rls": [
+    {
+      "tabla": "account_activation",
+      "rls": true,
+      "forzada": true
+    },
+    {
+      "tabla": "account_link",
+      "rls": true,
+      "forzada": true
+    },
+    {
+      "tabla": "appointment",
+      "rls": true,
+      "forzada": true
+    },
+    {
+      "tabla": "appointment_link_use",
+      "rls": true,
+      "forzada": true
+    },
+    {
+      "tabla": "appointment_reschedule",
+      "rls": true,
+      "forzada": true
+    },
+    {
+      "tabla": "appointment_status_history",
+      "rls": true,
+      "forzada": true
+    },
+    {
+      "tabla": "assistant_question",
+      "rls": true,
+      "forzada": true
+    },
+    {
+      "tabla": "assistant_quota",
+      "rls": true,
+      "forzada": true
+    },
+    {
+      "tabla": "audit_log",
+      "rls": true,
+      "forzada": true
+    },
+    {
+      "tabla": "auth_session",
+      "rls": true,
+      "forzada": true
+    },
+    {
+      "tabla": "barber",
+      "rls": true,
+      "forzada": true
+    },
+    {
+      "tabla": "barber_service",
+      "rls": true,
+      "forzada": true
+    },
+    {
+      "tabla": "booking_deposit",
+      "rls": true,
+      "forzada": true
+    },
+    {
+      "tabla": "booking_deposit_file",
+      "rls": true,
+      "forzada": true
+    },
+    {
+      "tabla": "booking_deposit_payment",
+      "rls": true,
+      "forzada": true
+    },
+    {
+      "tabla": "booking_deposit_settings",
+      "rls": true,
+      "forzada": true
+    },
+    {
+      "tabla": "business_hours",
+      "rls": true,
+      "forzada": true
+    },
+    {
+      "tabla": "catalog_batch",
+      "rls": true,
+      "forzada": true
+    },
+    {
+      "tabla": "consent_record",
+      "rls": true,
+      "forzada": true
+    },
+    {
+      "tabla": "customer_notification_preference",
+      "rls": true,
+      "forzada": true
+    },
+    {
+      "tabla": "customer_profile",
+      "rls": true,
+      "forzada": true
+    },
+    {
+      "tabla": "data_subject_request",
+      "rls": true,
+      "forzada": true
+    },
+    {
+      "tabla": "membership",
+      "rls": true,
+      "forzada": true
+    },
+    {
+      "tabla": "notification",
+      "rls": true,
+      "forzada": true
+    },
+    {
+      "tabla": "outbox_event",
+      "rls": true,
+      "forzada": true
+    },
+    {
+      "tabla": "payment",
+      "rls": true,
+      "forzada": true
+    },
+    {
+      "tabla": "payment_receipt",
+      "rls": true,
+      "forzada": true
+    },
+    {
+      "tabla": "payment_receipt_file",
+      "rls": true,
+      "forzada": true
+    },
+    {
+      "tabla": "provider_event",
+      "rls": false,
+      "forzada": false
+    },
+    {
+      "tabla": "receipt_upload_counter",
+      "rls": true,
+      "forzada": true
+    },
+    {
+      "tabla": "service",
+      "rls": true,
+      "forzada": true
+    },
+    {
+      "tabla": "subscription",
+      "rls": true,
+      "forzada": true
+    },
+    {
+      "tabla": "subscription_period",
+      "rls": true,
+      "forzada": true
+    },
+    {
+      "tabla": "terms_acceptance",
+      "rls": true,
+      "forzada": true
+    },
+    {
+      "tabla": "time_off",
+      "rls": true,
+      "forzada": true
+    },
+    {
+      "tabla": "whatsapp_consent",
+      "rls": true,
+      "forzada": true
+    },
+    {
+      "tabla": "working_hours",
+      "rls": true,
+      "forzada": true
+    }
+  ],
+  "filasSinTenant": 0,
+  "respaldoMs": 10463,
+  "restauracionMs": 78726,
+  "tamanoBytes": 27863297,
+  "fecha": "2026-12-11T04:00:46.230Z",
+  "comando": "evidencia/scripts/simulacro-respaldo.sh",
+  "aplicacionDetenida": true,
+  "veredicto": "cumple",
+  "diferencias": []
+}

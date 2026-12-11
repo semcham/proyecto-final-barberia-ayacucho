@@ -97,10 +97,12 @@ jobs:
       - run: npx --yes prettier@3.9.10 --check scripts semilla evidencia/scripts carga e2e herramientas.eslint.config.mjs
       - run: npx --yes eslint@9.39.5 -c herramientas.eslint.config.mjs scripts semilla evidencia/scripts carga e2e herramientas.eslint.config.mjs
       - run: node evidencia/scripts/revisar-secretos.mjs
+      # 009 (US5, T121 y T122; FR-027): nadie usa el superusuario postgres fuera de su lista permitida.
+      - run: node evidencia/scripts/revisar-superusuario.mjs
       # docker-compose.yml: sin claves duplicadas (p. ej., un servicio definido dos veces) y válido para Compose.
       # El .env del runner sale de .env.example (valores solo de desarrollo; ningún secreto) y se descarta con el runner.
       - run: node scripts/validar-compose.mjs docker-compose.yml
-      - run: cp .env.example .env && docker compose config -q && docker compose --profile herramientas config -q && docker compose --profile carga config -q && docker compose --profile e2e config -q
+      - run: cp .env.example .env && docker compose config -q && docker compose --profile herramientas config -q && docker compose --profile carga config -q && docker compose --profile e2e config -q && docker compose -f docker-compose.yml -f docker-compose.medicion.yml config -q
       # 009 (US2, T062): el paquete e2e/ (solo dependencias de prueba): instalación limpia, auditoría desde nivel alto y
       # tipos de TypeScript. No ejecuta navegadores: los recorridos van en el trabajo manual `e2e`.
       - name: Paquete e2e (npm ci, npm audit y tsc)

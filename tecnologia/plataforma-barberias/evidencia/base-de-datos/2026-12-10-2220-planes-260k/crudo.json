@@ -1,0 +1,204 @@
+[
+  {
+    "tipo": "agenda",
+    "consulta": "select \"id\", \"barber_id\", \"customer_id\", \"service_id\", \"service_name\", \"price\", \"duration_min\", \"starts_at\", \"ends_at\", \"status\", \"origin\", \"late_cancellation\", \"created_by\", \"version\", \"client_confirmed_at\" from \"appointment\" where \"tenant_id\" = $1 and \"starts_at\" >= $2 and \"starts_at\" < $3 order by \"starts_at\", \"id\"",
+    "veces": 11,
+    "indices": [
+      "appointment_agenda"
+    ],
+    "costoTotal": 476.46,
+    "tiempoMaxMs": 6.568,
+    "tiempos": [
+      6.568,
+      2.103,
+      2.937,
+      2.804,
+      0.702,
+      1.776,
+      2.253,
+      1.07,
+      0.947,
+      3.71,
+      1.572
+    ]
+  },
+  {
+    "tipo": "horarios",
+    "consulta": "select \"barber_id\", \"starts_at\", \"ends_at\", \"status\" from \"appointment\" where \"tenant_id\" = $1 and \"barber_id\" in ($2, $3, $4, $5, $6) and \"status\" in ($7, $8) and \"starts_at\" < $9 and \"ends_at\" > $10",
+    "veces": 10,
+    "indices": [
+      "appointment_no_overlap_barber"
+    ],
+    "costoTotal": 255.22,
+    "tiempoMaxMs": 56.712,
+    "tiempos": [
+      56.712,
+      6.3,
+      12.085,
+      4.23,
+      5.344,
+      15.61,
+      2.297,
+      7.477,
+      3.795,
+      28.358
+    ]
+  },
+  {
+    "tipo": "indicadores",
+    "consulta": "select \"kind\", \"users\" from \"platform_membership_counts\"",
+    "veces": 5,
+    "indices": [
+      "Seq Scan (membership)"
+    ],
+    "costoTotal": 5.16,
+    "tiempoMaxMs": 0.434,
+    "tiempos": [
+      0.319,
+      0.367,
+      0.251,
+      0.286,
+      0.434
+    ]
+  },
+  {
+    "tipo": "indicadores",
+    "consulta": "select to_char(month, '?') as \"mes\", \"status\", \"appointments\" from \"platform_appointment_counts\"",
+    "veces": 5,
+    "indices": [
+      "Seq Scan (appointment)"
+    ],
+    "costoTotal": 13801.81,
+    "tiempoMaxMs": 1283.54,
+    "tiempos": [
+      1283.54,
+      909.644,
+      514.827,
+      808.662,
+      572.123
+    ]
+  },
+  {
+    "tipo": "reportes",
+    "consulta": "select count(*) as \"total\", count(*) FILTER (WHERE status = '?') as \"pendientes\", count(*) FILTER (WHERE status = '?') as \"confirmadas\", count(*) FILTER (WHERE status = '?') as \"completadas\", count(*) FILTER (WHERE status = '?') as \"no_asistio\", count(*) FILTER (WHERE status = '?') as \"canceladas\", count(*) FILTER (WHERE status = '?' AND late_cancellation) as \"tardias\" from \"appointment\" where \"appointment\".\"tenant_id\" = $1 and \"appointment\".\"starts_at\" >= $2 and \"appointment\".\"starts_at\" < $3",
+    "veces": 10,
+    "indices": [
+      "appointment_agenda"
+    ],
+    "costoTotal": 5915.31,
+    "tiempoMaxMs": 22.89,
+    "tiempos": [
+      22.89,
+      4.536,
+      14.346,
+      3.853,
+      4.697,
+      14.176,
+      3.37,
+      3.515,
+      4.594,
+      12.333
+    ]
+  },
+  {
+    "tipo": "reportes",
+    "consulta": "select \"appointment\".\"service_name\", count(*) as \"citas\" from \"appointment\" where \"appointment\".\"tenant_id\" = $1 and \"appointment\".\"starts_at\" >= $2 and \"appointment\".\"starts_at\" < $3 and \"appointment\".\"status\" <> $4 group by \"appointment\".\"service_name\" order by count(*) desc, \"appointment\".\"service_name\" limit $5",
+    "veces": 10,
+    "indices": [
+      "appointment_agenda"
+    ],
+    "costoTotal": 5842.81,
+    "tiempoMaxMs": 10.729,
+    "tiempos": [
+      3.219,
+      4.12,
+      5.435,
+      5.915,
+      3.331,
+      3.546,
+      10.729,
+      3.197,
+      3.32,
+      4.189
+    ]
+  },
+  {
+    "tipo": "reportes",
+    "consulta": "select \"barber\".\"id\", \"barber\".\"display_name\", count(*) as \"citas\" from \"appointment\" inner join \"barber\" on \"barber\".\"tenant_id\" = \"appointment\".\"tenant_id\" and \"barber\".\"id\" = \"appointment\".\"barber_id\" where \"appointment\".\"tenant_id\" = $1 and \"appointment\".\"starts_at\" >= $2 and \"appointment\".\"starts_at\" < $3 group by \"barber\".\"id\", \"barber\".\"display_name\" order by count(*) desc, \"barber\".\"display_name\", \"barber\".\"id\"",
+    "veces": 10,
+    "indices": [
+      "appointment_agenda",
+      "Seq Scan (barber)"
+    ],
+    "costoTotal": 5851.42,
+    "tiempoMaxMs": 14.45,
+    "tiempos": [
+      4.558,
+      14.45,
+      10.088,
+      4.1,
+      4.284,
+      4.913,
+      14.444,
+      4.695,
+      3.136,
+      6.355
+    ]
+  },
+  {
+    "tipo": "reportes",
+    "consulta": "select EXTRACT(ISODOW FROM appointment.starts_at AT TIME ZONE $1)::int as \"dia\", count(*) as \"citas\" from \"appointment\" where \"appointment\".\"tenant_id\" = $2 and \"appointment\".\"starts_at\" >= $3 and \"appointment\".\"starts_at\" < $4 group by 1",
+    "veces": 10,
+    "indices": [
+      "appointment_agenda"
+    ],
+    "costoTotal": 908.89,
+    "tiempoMaxMs": 17.931,
+    "tiempos": [
+      15.208,
+      17.931,
+      6.511,
+      6.533,
+      14.097,
+      6.716,
+      5.804,
+      5.973,
+      6.974,
+      6.783
+    ]
+  },
+  {
+    "tipo": "reportes",
+    "consulta": "select count(*) FILTER (WHERE status = '?' AND late_cancellation) as \"tardias\", count(*) FILTER (WHERE status = '?') as \"no_asistio\" from \"appointment\" where \"appointment\".\"tenant_id\" = $1 and \"appointment\".\"starts_at\" >= $2 and \"appointment\".\"starts_at\" < $3",
+    "veces": 10,
+    "indices": [
+      "appointment_agenda"
+    ],
+    "costoTotal": 5850.69,
+    "tiempoMaxMs": 13.219,
+    "tiempos": [
+      3.056,
+      10.981,
+      3.015,
+      3.45,
+      7.001,
+      4.275,
+      13.219,
+      3.498,
+      3.503,
+      2.928
+    ]
+  },
+  {
+    "tipo": "reserva",
+    "consulta": "insert into \"appointment\" (\"id\", \"tenant_id\", \"barber_id\", \"service_id\", \"customer_id\", \"service_name\", \"price\", \"duration_min\", \"starts_at\", \"ends_at\", \"status\", \"origin\", \"created_by\", \"idempotency_key\", \"request_hash\", \"created_at\", \"updated_at\") values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)",
+    "veces": 2,
+    "indices": [],
+    "costoTotal": 0.01,
+    "tiempoMaxMs": 34.203,
+    "tiempos": [
+      34.203,
+      2.329
+    ]
+  }
+]

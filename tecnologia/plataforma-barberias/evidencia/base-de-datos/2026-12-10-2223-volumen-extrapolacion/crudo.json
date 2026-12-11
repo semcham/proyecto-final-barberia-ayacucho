@@ -1,0 +1,198 @@
+{
+  "advertencia": "Estimación, no medición: recta por mínimos cuadrados con tres puntos; un cambio de plan del optimizador (por ejemplo, de un índice a un recorrido completo) invalidaría la recta.",
+  "puntos": [
+    {
+      "citas": 52000,
+      "carga": "2026-12-10-2136-volumen-52k",
+      "planes": "2026-12-10-2141-planes-52k",
+      "p95": {
+        "horarios": 408.494829,
+        "agenda": 608.663532499999,
+        "reportes": 456.90188219999976
+      },
+      "costo": {
+        "agenda": 178.34,
+        "horarios": 55.74,
+        "reportes": 829.65,
+        "reserva": 0.01
+      }
+    },
+    {
+      "citas": 130000,
+      "carga": "2026-12-10-2155-volumen-130k",
+      "planes": "2026-12-10-2159-planes-130k",
+      "p95": {
+        "horarios": 431.73670495,
+        "agenda": 573.5278395999994,
+        "reportes": 467.9431220999997
+      },
+      "costo": {
+        "agenda": 309.93,
+        "horarios": 116.4,
+        "reportes": 2742.41,
+        "reserva": 0.01
+      }
+    },
+    {
+      "citas": 260000,
+      "carga": "2026-12-10-2216-volumen-260k",
+      "planes": "2026-12-10-2220-planes-260k",
+      "p95": {
+        "horarios": 714.379085,
+        "agenda": 1014.9702527499999,
+        "reportes": 883.6060116499999
+      },
+      "costo": {
+        "agenda": 476.46,
+        "horarios": 255.22,
+        "indicadores": 13801.81,
+        "reportes": 5915.31,
+        "reserva": 0.01
+      }
+    }
+  ],
+  "otras": [
+    {
+      "citas": 52000,
+      "carga": "2026-12-10-2126-volumen-52k",
+      "motivo": "primera corrida, con el frontend (Vite) de la copia encendido; su resumen no trae la latencia general (falla del escenario, corregida)",
+      "p95": {
+        "horarios": 590.733899,
+        "agenda": 716.4293961499999,
+        "reportes": 574.3316753999999
+      }
+    },
+    {
+      "citas": 52000,
+      "carga": "2026-12-10-2131-volumen-52k",
+      "motivo": "con el frontend (Vite) de la copia encendido (≈60 % de CPU) y 1,7 GB libres en el equipo",
+      "p95": {
+        "horarios": 1027.6965534000005,
+        "agenda": 1430.6785649000005,
+        "reportes": 914.6042607999997
+      }
+    },
+    {
+      "citas": 130000,
+      "carga": "2026-12-10-2149-volumen-130k",
+      "motivo": "primera corrida tras reiniciar db y la carga masiva (caché fría)",
+      "p95": {
+        "horarios": 1347.7899757499983,
+        "agenda": 1806.6190670499982,
+        "reportes": 1682.9894972999991
+      }
+    },
+    {
+      "citas": 260000,
+      "carga": "2026-12-10-2211-volumen-260k",
+      "motivo": "primera corrida tras la carga masiva (caché fría)",
+      "p95": {
+        "horarios": 841.7297266499988,
+        "agenda": 1180.8931857999994,
+        "reportes": 948.1598470999996
+      }
+    }
+  ],
+  "filas": [
+    {
+      "serie": "Horarios libres: p95 (ms)",
+      "valores": [
+        408.494829,
+        431.73670495,
+        714.379085
+      ],
+      "recta": {
+        "pendiente": 0.0015423907284536898,
+        "intercepto": 290.95797232448973,
+        "r2": 0.9057995673846924,
+        "puntos": 3
+      },
+      "estimacion": 1833.3487007781794
+    },
+    {
+      "serie": "Agenda: p95 (ms)",
+      "valores": [
+        608.663532499999,
+        573.5278395999994,
+        1014.9702527499999
+      ],
+      "recta": {
+        "pendiente": 0.002100572507476457,
+        "intercepto": 422.90285884846804,
+        "r2": 0.8093029418498644,
+        "puntos": 3
+      },
+      "estimacion": 2523.475366324925
+    },
+    {
+      "serie": "Reportes de 30 días: p95 (ms)",
+      "valores": [
+        456.90188219999976,
+        467.9431220999997,
+        883.6060116499999
+      ],
+      "recta": {
+        "pendiente": 0.0021683952916208803,
+        "intercepto": 283.3400990178568,
+        "r2": 0.8775122468969128,
+        "puntos": 3
+      },
+      "estimacion": 2451.735390638737
+    },
+    {
+      "serie": "Horarios libres: costo del plan",
+      "valores": [
+        55.74,
+        116.4,
+        255.22
+      ],
+      "recta": {
+        "pendiente": 0.0009701412872841444,
+        "intercepto": -0.4808163265306007,
+        "r2": 0.9937523530543335,
+        "puntos": 3
+      },
+      "estimacion": 969.6604709576138
+    },
+    {
+      "serie": "Agenda: costo del plan",
+      "valores": [
+        178.34,
+        309.93,
+        476.46
+      ],
+      "recta": {
+        "pendiente": 0.0014177315541601258,
+        "intercepto": 112.6975510204081,
+        "r2": 0.9942677025913309,
+        "puntos": 3
+      },
+      "estimacion": 1530.429105180534
+    },
+    {
+      "serie": "Reportes: costo del plan (consulta más cara)",
+      "valores": [
+        829.65,
+        2742.41,
+        5915.31
+      ],
+      "recta": {
+        "pendiente": 0.024445863422291998,
+        "intercepto": -439.2338775510211,
+        "r2": 0.9999984272342392,
+        "puntos": 3
+      },
+      "estimacion": 24006.629544740976
+    },
+    {
+      "serie": "Indicadores de la plataforma: costo del plan",
+      "valores": [
+        null,
+        null,
+        13801.81
+      ],
+      "recta": null,
+      "estimacion": null
+    }
+  ]
+}

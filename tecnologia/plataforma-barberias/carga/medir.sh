@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # T040 de 009 (US1; research R02, contracts/comandos.md): una medición de carga con k6, de principio a fin.
 #
-#   COMPOSE_PROJECT_NAME=barberias-verificacion ./carga/medir.sh <catalogo|horarios|reserva>
+#   COMPOSE_PROJECT_NAME=barberias-verificacion ./carga/medir.sh <catalogo|horarios|reserva|volumen>
 #   (K6_HUMO=1 para la prueba de humo: 1 usuario virtual durante 10 s)
 #
 # 1. El guardián del proyecto: sin COMPOSE_PROJECT_NAME o con el del responsable, código 6 y no toca nada.
@@ -18,14 +18,22 @@ export MSYS_NO_PATHCONV=1
 
 escenario="${1:-}"
 case "$escenario" in
-  catalogo | horarios | reserva) ;;
+  catalogo | horarios | reserva | volumen) ;;
   *)
-    echo "Uso: COMPOSE_PROJECT_NAME=<proyecto propio> ./carga/medir.sh <catalogo|horarios|reserva>" >&2
+    echo "Uso: COMPOSE_PROJECT_NAME=<proyecto propio> ./carga/medir.sh <catalogo|horarios|reserva|volumen>" >&2
     exit 2
     ;;
 esac
 
 ./scripts/lib/proyecto.sh || exit $?
+
+# 009, fase 6 (US5): `volumen` mide una barbería volumen-* con la cuenta de prueba de esta copia, que escribe
+# semilla/volumen.mjs (K6_SLUG, K6_CORREO y K6_CONTRASENA; no se imprimen). K6_ETIQUETA nombra la carpeta (52k…).
+extra_k6=()
+if [ "$escenario" = volumen ]; then
+  eval "$(node semilla/volumen.mjs --exportar-k6)" || exit 1
+  extra_k6=(-e K6_CORREO -e K6_CONTRASENA -e K6_RESERVAR)
+fi
 
 IMAGEN_K6="grafana/k6:2.4.0"
 LIMITE_MEDICION="${LIMITE_MEDICION:-100000}"
@@ -52,6 +60,7 @@ export PUBLICO_LIMITE_POR_MINUTO="$LIMITE_MEDICION"
 docker compose up -d --no-deps --force-recreate --wait backend-1 backend-2 >/dev/null || exit 1
 
 carpeta="$(date +%Y-%m-%d-%H%M)-${escenario}"
+if [ -n "${K6_ETIQUETA:-}" ]; then carpeta="${carpeta}-${K6_ETIQUETA}"; fi
 if [ "${K6_HUMO:-}" = "1" ]; then carpeta="${carpeta}-humo"; fi
 mkdir -p "evidencia/carga/${carpeta}"
 
@@ -60,7 +69,7 @@ node evidencia/scripts/registrar-entorno.mjs --carpeta "evidencia/carga/${carpet
   --comando "carga/medir.sh ${escenario}${K6_HUMO:+ (K6_HUMO=$K6_HUMO)}" || exit $?
 
 export K6_CARPETA="$carpeta"
-docker compose --profile carga run --rm k6 run --quiet "/carga/escenarios/${escenario}.js"
+docker compose --profile carga run --rm "${extra_k6[@]}" k6 run --quiet "/carga/escenarios/${escenario}.js"
 codigo=$?
 echo "Resultado en evidencia/carga/${carpeta}/ (código de k6: ${codigo})."
 exit "$codigo"

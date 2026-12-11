@@ -4,7 +4,7 @@ Decisión: [ADR-006](../01-analisis-de-sistema/07-decisiones-arquitectonicas.md#
 
 ## 1. Diagrama de despliegue (arquitectura objetivo, planificada)
 
-Todo lo de este diagrama está **planificado**: no hay nada desplegado en AWS. Lo que funciona hoy es el entorno local de la sección 2.1.
+Este diagrama sigue **planificado** (ALB, réplicas en servidores separados, CDN, respaldos y despliegue continuo). Lo desplegado hoy en AWS es más simple: una sola EC2 con Docker Compose, Caddy con HTTPS y el dominio `ayacuchobarber.shop` con DNS en Cloudflare, sin CDN, sin balanceador externo y sin respaldos ([pruebas §5](../05-gestion/04-pruebas.md#5-despliegue-y-pruebas-en-producción-2026-12-08)). El entorno local está en la sección 2.1.
 
 ![Despliegue objetivo en AWS (planificado)](../../img/despliegue-escalabilidad.png)
 
@@ -214,7 +214,7 @@ La interfaz se publica como archivos estáticos (`npm run build` en `frontend/` 
 | Balanceador redundante (no ser punto único de falla)               | El ALB reparte entre nodos de varias zonas; se debe **configurar y probar** con dos zonas                       |
 | PostgreSQL con Multi-AZ o réplica y conmutación automática probada | Futuro                                                                                                          |
 | Redis tolerante a fallos o degradación probada                     | Degradación probada en local (PR05, 006): sin errores con Redis caído o lento; Redis sigue siendo un nodo único |
-| Respaldos restaurados con éxito (simulacro)                        | Planificado (EQ-22)                                                                                             |
+| Respaldos restaurados con éxito (simulacro)                        | **Simulacro en local, cumple** (PR22, EQ-22; 009, fase 6, 2026-12-10): 51 tablas sin diferencias, RLS conservada, restauración en 77,4 s ([acta](../../tecnologia/plataforma-barberias/evidencia/base-de-datos/2026-12-10-2235-simulacro-pr22/acta.md)). Sin respaldos programados ni simulacro en la nube |
 | Pruebas de falla de instancia y de base de datos                   | Falla de una réplica probada en local (PR04, EQ-04, 006); falla de base de datos: planificado                   |
 | Monitoreo con alertas                                              | Planificado (EQ-21)                                                                                             |
 
@@ -234,7 +234,8 @@ Hasta cumplirlas, se habla de **tolerancia a la falla de una instancia del backe
 | Cuándo                                                               | Acción                                                               |
 | -------------------------------------------------------------------- | -------------------------------------------------------------------- |
 | Latencia p95 supera la meta de EQ-01/EQ-02 con CPU de instancia alta | Agregar instancias al grupo de destino del ALB (escalado automático) |
-| Lecturas pesadas (reportes)                                          | Réplica de lectura                                                   |
+| Lecturas pesadas (reportes)                                          | Réplica de lectura (no construida; condición en [multi-tenancy §9.5](multi-tenancy-y-datos.md#95-lo-no-construido-fr-028)) |
+| Más de 4 instancias del backend                                      | Subir `max_connections` o agregar un agrupador de conexiones (PgBouncer, no construido) |
 | Un tenant domina la carga                                            | Evaluar esquema o base dedicada (ADR-003)                            |
 | Un módulo (p. ej. IA) tiene carga muy distinta                       | Evaluar su extracción (opción futura condicionada)                   |
 
@@ -246,5 +247,11 @@ perdió **ninguna** solicitud durante el alta (0 errores de red y 0 respuestas 5
 cifra la limita la tasa de k6) y **1,35×** a 80 por segundo (47,12 → 63,51 respuestas por segundo). En un solo equipo
 las tres réplicas, PostgreSQL y k6 comparten la misma CPU: una réplica más no agrega CPU, y el resultado no representa
 instancias en máquinas separadas. Resúmenes: [40/s](../../tecnologia/plataforma-barberias/evidencia/carga/2026-12-07-1906-escalado-pr03/resumen.md)
-y [80/s](../../tecnologia/plataforma-barberias/evidencia/carga/2026-12-07-1912-escalado-pr03/resumen.md). El pool de
-conexiones con 3 instancias frente a `max_connections=100` queda para la fase 6 de 009 (US5), no construida.
+y [80/s](../../tecnologia/plataforma-barberias/evidencia/carga/2026-12-07-1912-escalado-pr03/resumen.md).
+
+**Pool de conexiones y volumen, medidos en local (009, fase 6, 2026-12-10).** Cada instancia abre hasta 24 conexiones
+(10 de la aplicación, 10 de lecturas públicas y 4 de la plataforma): con 3 instancias son 76 de `max_connections=100`
+y caben **hasta 4**; una quinta exige subir `max_connections` o un agrupador de conexiones (no construido). Con
+260 000 citas, los horarios libres (p95 714,4 ms) y los reportes (p95 883,6 ms) cumplen sus metas; la extrapolación
+a 1 000 000 (estimación, no medición) no las cumpliría. Detalle, corridas que no cumplieron y condiciones para la
+réplica de lectura y el particionado en [multi-tenancy y datos §9](multi-tenancy-y-datos.md#9-evidencia-de-la-base-de-datos-009-fase-6-us5).

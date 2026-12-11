@@ -1,0 +1,69 @@
+{
+  "Query Text": "select \"kind\", \"users\" from \"platform_membership_counts\"",
+  "indices": [
+    "Seq Scan (membership)"
+  ],
+  "veces": 5,
+  "Plan": {
+    "Node Type": "Aggregate",
+    "Strategy": "Hashed",
+    "Partial Mode": "Simple",
+    "Parallel Aware": false,
+    "Async Capable": false,
+    "Startup Cost": 5.12,
+    "Total Cost": 5.16,
+    "Plan Rows": 3,
+    "Plan Width": 36,
+    "Actual Startup Time": 0.302,
+    "Actual Total Time": 0.304,
+    "Actual Rows": 2,
+    "Actual Loops": 1,
+    "Group Key": [
+      "CASE WHEN ((membership.role_code)::text = '?'::text) THEN '?'::text ELSE '?'::text END"
+    ],
+    "Planned Partitions": 0,
+    "HashAgg Batches": 1,
+    "Peak Memory Usage": 24,
+    "Disk Usage": 0,
+    "Shared Hit Blocks": 3,
+    "Shared Read Blocks": 0,
+    "Shared Dirtied Blocks": 0,
+    "Shared Written Blocks": 0,
+    "Local Hit Blocks": 0,
+    "Local Read Blocks": 0,
+    "Local Dirtied Blocks": 0,
+    "Local Written Blocks": 0,
+    "Temp Read Blocks": 0,
+    "Temp Written Blocks": 0,
+    "Plans": [
+      {
+        "Node Type": "Seq Scan",
+        "Parent Relationship": "Outer",
+        "Parallel Aware": false,
+        "Async Capable": false,
+        "Relation Name": "membership",
+        "Alias": "membership",
+        "Startup Cost": 0,
+        "Total Cost": 4.59,
+        "Plan Rows": 106,
+        "Plan Width": 32,
+        "Actual Startup Time": 0.092,
+        "Actual Total Time": 0.259,
+        "Actual Rows": 136,
+        "Actual Loops": 1,
+        "Filter": "((status)::text = '?'::text)",
+        "Rows Removed by Filter": 0,
+        "Shared Hit Blocks": 3,
+        "Shared Read Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0,
+        "Local Hit Blocks": 0,
+        "Local Read Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Temp Written Blocks": 0
+      }
+    ]
+  }
+}

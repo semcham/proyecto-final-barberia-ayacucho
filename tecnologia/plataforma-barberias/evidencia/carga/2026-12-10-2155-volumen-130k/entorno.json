@@ -1,0 +1,36 @@
+{
+  "fecha": "2026-12-11T02:56:09.489Z",
+  "comando": "carga/medir.ps1 volumen",
+  "git": {
+    "sha": "4d8162fe98aa7c509dbb31c613996d5190278265",
+    "sucio": null
+  },
+  "proyecto": "barberias-verificacion",
+  "equipo": {
+    "cpu": "Intel(R) Core(TM) i7-1065G7 CPU @ 1.30GHz",
+    "nucleos": 8,
+    "memoriaGB": 3.71,
+    "cargaPromedio": [
+      0,
+      0,
+      0
+    ],
+    "so": "win32 10.0.26200; Docker 29.8.2 (Docker Desktop)"
+  },
+  "herramienta": {
+    "nombre": "k6",
+    "version": "2.4.0",
+    "imagen": "grafana/k6:2.4.0"
+  },
+  "configuracion": {
+    "PUBLICO_LIMITE_POR_MINUTO": "100000",
+    "CACHE_CATALOGO_ACTIVA": "true",
+    "CACHE_HORARIOS_ACTIVA": "false",
+    "DB_POOL_APP_MAX": "10",
+    "DB_POOL_PUBLICO_MAX": "10",
+    "IA_PROVEEDOR": "falso",
+    "IA_FALSO_MODO": "normal",
+    "INSTANCIA_ID": "backend-1"
+  },
+  "objetivo": "nginx:80"
+}

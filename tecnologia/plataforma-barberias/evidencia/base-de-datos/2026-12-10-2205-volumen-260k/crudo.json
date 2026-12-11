@@ -1,0 +1,370 @@
+{
+  "objetivo": 260000,
+  "barberias": 50,
+  "ancla": "2026-12-10",
+  "antes": 130003,
+  "despues": 260000,
+  "muestra": {
+    "citas": 10397,
+    "ms": 10914
+  },
+  "proyeccion": {
+    "codigo": 0,
+    "minutosProyectados": 2.1,
+    "propuesta": null,
+    "mensaje": "Proyección: 2.1 min para las 119600 citas que faltan (límite 45 min)."
+  },
+  "totalMs": 173175,
+  "detalle": [
+    {
+      "slug": "volumen-01",
+      "desde": 2603,
+      "hasta": 5200,
+      "citas": 2597,
+      "ms": 3562
+    },
+    {
+      "slug": "volumen-02",
+      "desde": 2600,
+      "hasta": 5200,
+      "citas": 2600,
+      "ms": 2726
+    },
+    {
+      "slug": "volumen-03",
+      "desde": 2600,
+      "hasta": 5200,
+      "citas": 2600,
+      "ms": 2302
+    },
+    {
+      "slug": "volumen-04",
+      "desde": 2600,
+      "hasta": 5200,
+      "citas": 2600,
+      "ms": 2321
+    },
+    {
+      "slug": "volumen-05",
+      "desde": 2600,
+      "hasta": 5200,
+      "citas": 2600,
+      "ms": 2360
+    },
+    {
+      "slug": "volumen-06",
+      "desde": 2600,
+      "hasta": 5200,
+      "citas": 2600,
+      "ms": 3238
+    },
+    {
+      "slug": "volumen-07",
+      "desde": 2600,
+      "hasta": 5200,
+      "citas": 2600,
+      "ms": 2420
+    },
+    {
+      "slug": "volumen-08",
+      "desde": 2600,
+      "hasta": 5200,
+      "citas": 2600,
+      "ms": 2295
+    },
+    {
+      "slug": "volumen-09",
+      "desde": 2600,
+      "hasta": 5200,
+      "citas": 2600,
+      "ms": 2495
+    },
+    {
+      "slug": "volumen-10",
+      "desde": 2600,
+      "hasta": 5200,
+      "citas": 2600,
+      "ms": 2628
+    },
+    {
+      "slug": "volumen-11",
+      "desde": 2600,
+      "hasta": 5200,
+      "citas": 2600,
+      "ms": 2752
+    },
+    {
+      "slug": "volumen-12",
+      "desde": 2600,
+      "hasta": 5200,
+      "citas": 2600,
+      "ms": 2998
+    },
+    {
+      "slug": "volumen-13",
+      "desde": 2600,
+      "hasta": 5200,
+      "citas": 2600,
+      "ms": 2447
+    },
+    {
+      "slug": "volumen-14",
+      "desde": 2600,
+      "hasta": 5200,
+      "citas": 2600,
+      "ms": 3087
+    },
+    {
+      "slug": "volumen-15",
+      "desde": 2600,
+      "hasta": 5200,
+      "citas": 2600,
+      "ms": 4190
+    },
+    {
+      "slug": "volumen-16",
+      "desde": 2600,
+      "hasta": 5200,
+      "citas": 2600,
+      "ms": 5140
+    },
+    {
+      "slug": "volumen-17",
+      "desde": 2600,
+      "hasta": 5200,
+      "citas": 2600,
+      "ms": 4813
+    },
+    {
+      "slug": "volumen-18",
+      "desde": 2600,
+      "hasta": 5200,
+      "citas": 2600,
+      "ms": 3113
+    },
+    {
+      "slug": "volumen-19",
+      "desde": 2600,
+      "hasta": 5200,
+      "citas": 2600,
+      "ms": 3327
+    },
+    {
+      "slug": "volumen-20",
+      "desde": 2600,
+      "hasta": 5200,
+      "citas": 2600,
+      "ms": 4329
+    },
+    {
+      "slug": "volumen-21",
+      "desde": 2600,
+      "hasta": 5200,
+      "citas": 2600,
+      "ms": 3665
+    },
+    {
+      "slug": "volumen-22",
+      "desde": 2600,
+      "hasta": 5200,
+      "citas": 2600,
+      "ms": 3053
+    },
+    {
+      "slug": "volumen-23",
+      "desde": 2600,
+      "hasta": 5200,
+      "citas": 2600,
+      "ms": 4281
+    },
+    {
+      "slug": "volumen-24",
+      "desde": 2600,
+      "hasta": 5200,
+      "citas": 2600,
+      "ms": 3632
+    },
+    {
+      "slug": "volumen-25",
+      "desde": 2600,
+      "hasta": 5200,
+      "citas": 2600,
+      "ms": 4394
+    },
+    {
+      "slug": "volumen-26",
+      "desde": 2600,
+      "hasta": 5200,
+      "citas": 2600,
+      "ms": 6851
+    },
+    {
+      "slug": "volumen-27",
+      "desde": 2600,
+      "hasta": 5200,
+      "citas": 2600,
+      "ms": 8001
+    },
+    {
+      "slug": "volumen-28",
+      "desde": 2600,
+      "hasta": 5200,
+      "citas": 2600,
+      "ms": 6376
+    },
+    {
+      "slug": "volumen-29",
+      "desde": 2600,
+      "hasta": 5200,
+      "citas": 2600,
+      "ms": 4738
+    },
+    {
+      "slug": "volumen-30",
+      "desde": 2600,
+      "hasta": 5200,
+      "citas": 2600,
+      "ms": 4230
+    },
+    {
+      "slug": "volumen-31",
+      "desde": 2600,
+      "hasta": 5200,
+      "citas": 2600,
+      "ms": 4038
+    },
+    {
+      "slug": "volumen-32",
+      "desde": 2600,
+      "hasta": 5200,
+      "citas": 2600,
+      "ms": 2063
+    },
+    {
+      "slug": "volumen-33",
+      "desde": 2600,
+      "hasta": 5200,
+      "citas": 2600,
+      "ms": 2701
+    },
+    {
+      "slug": "volumen-34",
+      "desde": 2600,
+      "hasta": 5200,
+      "citas": 2600,
+      "ms": 3232
+    },
+    {
+      "slug": "volumen-35",
+      "desde": 2600,
+      "hasta": 5200,
+      "citas": 2600,
+      "ms": 3154
+    },
+    {
+      "slug": "volumen-36",
+      "desde": 2600,
+      "hasta": 5200,
+      "citas": 2600,
+      "ms": 2578
+    },
+    {
+      "slug": "volumen-37",
+      "desde": 2600,
+      "hasta": 5200,
+      "citas": 2600,
+      "ms": 3831
+    },
+    {
+      "slug": "volumen-38",
+      "desde": 2600,
+      "hasta": 5200,
+      "citas": 2600,
+      "ms": 1979
+    },
+    {
+      "slug": "volumen-39",
+      "desde": 2600,
+      "hasta": 5200,
+      "citas": 2600,
+      "ms": 2617
+    },
+    {
+      "slug": "volumen-40",
+      "desde": 2600,
+      "hasta": 5200,
+      "citas": 2600,
+      "ms": 3168
+    },
+    {
+      "slug": "volumen-41",
+      "desde": 2600,
+      "hasta": 5200,
+      "citas": 2600,
+      "ms": 3364
+    },
+    {
+      "slug": "volumen-42",
+      "desde": 2600,
+      "hasta": 5200,
+      "citas": 2600,
+      "ms": 3127
+    },
+    {
+      "slug": "volumen-43",
+      "desde": 2600,
+      "hasta": 5200,
+      "citas": 2600,
+      "ms": 3589
+    },
+    {
+      "slug": "volumen-44",
+      "desde": 2600,
+      "hasta": 5200,
+      "citas": 2600,
+      "ms": 3031
+    },
+    {
+      "slug": "volumen-45",
+      "desde": 2600,
+      "hasta": 5200,
+      "citas": 2600,
+      "ms": 3264
+    },
+    {
+      "slug": "volumen-46",
+      "desde": 2600,
+      "hasta": 5200,
+      "citas": 2600,
+      "ms": 2859
+    },
+    {
+      "slug": "volumen-47",
+      "desde": 2600,
+      "hasta": 5200,
+      "citas": 2600,
+      "ms": 2938
+    },
+    {
+      "slug": "volumen-48",
+      "desde": 2600,
+      "hasta": 5200,
+      "citas": 2600,
+      "ms": 3219
+    },
+    {
+      "slug": "volumen-49",
+      "desde": 2600,
+      "hasta": 5200,
+      "citas": 2600,
+      "ms": 2575
+    },
+    {
+      "slug": "volumen-50",
+      "desde": 2600,
+      "hasta": 5200,
+      "citas": 2600,
+      "ms": 4034
+    }
+  ]
+}
