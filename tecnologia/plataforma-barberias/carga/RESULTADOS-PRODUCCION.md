@@ -14,9 +14,9 @@ Destino: `https://ayacuchobarber.shop/api/v1/publico/zero-fade` (EC2 `m7i-flex.l
 
 ## Scripts
 
-| Script | Qué hace |
-|---|---|
-| `carga/produccion/lectura-publica.js` | 4 usuarios virtuales, 60 s, pausa de 1 s. Umbrales: p95 < 800 ms y fallidas < 1 % |
+| Script                                 | Qué hace                                                                                                                                                             |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `carga/produccion/lectura-publica.js`  | 4 usuarios virtuales, 60 s, pausa de 1 s. Umbrales: p95 < 800 ms y fallidas < 1 %                                                                                    |
 | `carga/produccion/escalado-lectura.js` | Tasa de llegadas fija (`K6_TASA`, solicitudes por segundo). Imprime una línea `RESUMEN` con respuestas 200, 429, otros errores, iteraciones descartadas por k6 y p95 |
 
 ```bash
@@ -26,15 +26,15 @@ docker run --rm -i -e K6_TASA=100 -e K6_MAX_VUS=600 grafana/k6 run - < tecnologi
 
 ## Resultado 1: verificación básica (`lectura-publica.js`)
 
-| Métrica | Corrida 1 | Corrida 2 | Umbral |
-|---|---|---|---|
-| Solicitudes | 152 | 191 | - |
-| p95 de duración | 582,64 ms | 244,13 ms | < 800 ms |
-| Promedio / mediana | 260,52 / 222,31 ms | 178,76 / 169,76 ms | - |
-| Máximo | 863,59 ms | 325,62 ms | - |
-| Solicitudes fallidas | 1,31 % (2 de 152) | 0,00 % (0 de 191) | < 1 % |
-| Umbral de duración | Cumple | Cumple | |
-| Umbral de errores | **No cumple** | Cumple | |
+| Métrica              | Corrida 1          | Corrida 2          | Umbral   |
+| -------------------- | ------------------ | ------------------ | -------- |
+| Solicitudes          | 152                | 191                | -        |
+| p95 de duración      | 582,64 ms          | 244,13 ms          | < 800 ms |
+| Promedio / mediana   | 260,52 / 222,31 ms | 178,76 / 169,76 ms | -        |
+| Máximo               | 863,59 ms          | 325,62 ms          | -        |
+| Solicitudes fallidas | 1,31 % (2 de 152)  | 0,00 % (0 de 191)  | < 1 %    |
+| Umbral de duración   | Cumple             | Cumple             |          |
+| Umbral de errores    | **No cumple**      | Cumple             |          |
 
 Corrida 1: las 2 fallas fueron `connect: connection refused` en el puerto 443, en el segundo 22. Caddy llevaba más de 5 horas
 activo y `journalctl -u caddy` no registró entradas en esos 30 minutos, es decir, no hubo reinicio. La causa no se determinó;
@@ -45,14 +45,14 @@ es probable un corte puntual de la red del origen. La corrida 2, hecha minutos d
 Para esta medición se subió temporalmente `PUBLICO_LIMITE_POR_MINUTO` en el servidor (el valor por defecto del repo es 120);
 con el límite por defecto la prueba habría devuelto HTTP 429 y no habría medido el sistema. El valor se restaura al terminar.
 
-| Tasa pedida | Respuestas 200 | 200 por segundo | HTTP 429 | Otros errores | Descartadas por k6 | p95 |
-|---|---|---|---|---|---|---|
-| 30/s | 2655 | 29,5 | 0 | 38 | 8 | 273 ms |
-| 60/s | 5384 | 59,7 | 0 | 14 | 3 | 261 ms |
-| 100/s | 8971 | 99,5 | 0 | 11 | 19 | 347 ms |
-| 150/s | 13094 | 145,1 | 0 | 51 | 356 | 566 ms |
-| 250/s | 21469 | 206,2 | 0 | 39 | 992 | 828 ms |
-| 400/s | 27441 | 251,2 | 0 | 969 | 7594 | 2297 ms |
+| Tasa pedida | Respuestas 200 | 200 por segundo | HTTP 429 | Otros errores | Descartadas por k6 | p95     |
+| ----------- | -------------- | --------------- | -------- | ------------- | ------------------ | ------- |
+| 30/s        | 2655           | 29,5            | 0        | 38            | 8                  | 273 ms  |
+| 60/s        | 5384           | 59,7            | 0        | 14            | 3                  | 261 ms  |
+| 100/s       | 8971           | 99,5            | 0        | 11            | 19                 | 347 ms  |
+| 150/s       | 13094          | 145,1           | 0        | 51            | 356                | 566 ms  |
+| 250/s       | 21469          | 206,2           | 0        | 39            | 992                | 828 ms  |
+| 400/s       | 27441          | 251,2           | 0        | 969           | 7594               | 2297 ms |
 
 Lectura: hasta 100 solicitudes por segundo el servidor entrega lo que se le pide y el p95 se mantiene bajo 350 ms. Desde 150 por
 segundo k6 empieza a descartar iteraciones, y el p95 sube a 566 ms. Con 250 por segundo entrega 206 por segundo (p95 828 ms)
